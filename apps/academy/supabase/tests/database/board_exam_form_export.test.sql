@@ -12,7 +12,7 @@
 --
 -- Money is bigint paisa throughout (PKR 2,650 = 265000).
 begin;
-select plan(41);
+select plan(42);
 
 select public.provision_tenant('test-board-co', 'Board Co', 'owner@boardco.test');
 select id as tenant_id from public.tenant where slug = 'test-board-co' \gset
@@ -194,6 +194,9 @@ select lives_ok(format($$select public.complete_board_exam_form_export(%L, 3, 't
 
 -- Regenerating after the mid-cycle revision still prices the April session on the April schedule.
 select public.save_board_fee_schedule('PUNJAB', 2026, 'regular', 300000, 0, date '2026-06-01') as _v2 \gset
+select public.save_board_fee_schedule('FBISE', 2027, 'improvement', 300000, 0, date '2027-01-01') as _q_late \gset
+select public.save_board_fee_schedule('FBISE', 2027, 'improvement', 250000, 0, date '2026-09-01') as _q_early \gset
+select is((select effective_to from public.board_fee_schedule where id = :'_q_early'), date '2026-12-31', 'a back-dated version ends the day before the next version starts');
 select public.begin_board_exam_form_export(:'campus_id'::uuid, :'session_id'::uuid, 'PUNJAB', 2026) as run2 \gset
 select public.validate_board_exam_form_export(:'run2'::uuid) as _v \gset
 select is((select x -> 'cells' ->> 7 from jsonb_array_elements(public.fn_board_exam_form_rows(:'run2'::uuid)) x where x -> 'cells' ->> 0 = '700003'), '2650.00', 'AC4: a regenerated export uses the schedule in force on the session date, not the latest');

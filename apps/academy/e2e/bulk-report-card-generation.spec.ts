@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { pageReady } from './support/ready';
 import { createClient } from '@supabase/supabase-js';
 import { createHash, randomUUID } from 'node:crypto';
 
@@ -229,7 +230,7 @@ async function seed() {
 
 async function signIn(page: import('@playwright/test').Page, email: string) {
   await page.goto('/login');
-  await page.waitForLoadState('networkidle');
+  await pageReady(page);
   await page.getByLabel('Email').fill(email);
   await page.getByLabel('Password').fill(PASSWORD);
   await page.getByRole('button', { name: 'Sign in' }).click();
@@ -238,14 +239,13 @@ async function signIn(page: import('@playwright/test').Page, email: string) {
 
 async function openReportCards(page: import('@playwright/test').Page) {
   await page.goto('/exams/results');
-  await page.waitForLoadState('networkidle');
+  await pageReady(page);
   await page.getByTestId('report-card-section-select').selectOption({ label: 'Class 5 — A' });
   await page.getByTestId('open-report-cards').click();
   await expect(page.getByTestId('report-card-sheet')).toBeVisible();
 }
 
 test('a whole section prints in one action, skips who it cannot print, and re-runs only them', async ({ page }) => {
-  test.setTimeout(420_000);
 
   const { db, controllerEmail, termId, examSubjects, enrol, enterMarks, approve, withhold } = await seed();
 
@@ -285,7 +285,7 @@ test('a whole section prints in one action, skips who it cannot print, and re-ru
   await expect(page.getByTestId('report-card-batch-progress')).toBeVisible();
   await expect(page.getByTestId('report-card-batch-counts')).toHaveText(
     '2 produced, 2 skipped, 0 failed, of 4',
-    { timeout: 300_000 },
+    { timeout: 30_000 },
   );
   await expect(page.getByTestId('report-card-batch-status')).toHaveText('completed');
 
@@ -359,7 +359,7 @@ test('a whole section prints in one action, skips who it cannot print, and re-ru
   await page.getByTestId('retry-report-card-batch').click();
   await expect(page.getByTestId('report-card-batch-counts')).toHaveText(
     '3 produced, 1 skipped, 0 failed, of 4',
-    { timeout: 300_000 },
+    { timeout: 30_000 },
   );
 
   const { data: afterItems } = await db

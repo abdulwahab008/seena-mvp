@@ -1,8 +1,9 @@
 'use server';
 
 import { revalidatePath } from 'next/cache';
-import { createFeeHeadSchema } from '@/lib/validation';
+import { createFeeHeadSchema } from '@/lib/validation/fees';
 import { supabaseServer } from '@/lib/supabase/server';
+import { withFieldErrors } from '@/lib/field-errors';
 
 export type ActionState = { error: string | null };
 
@@ -30,7 +31,7 @@ export async function createFeeHead(_prev: ActionState, formData: FormData): Pro
     isRefundable: formData.get('isRefundable') === 'on',
     defaultFrequency: formData.get('defaultFrequency'),
   });
-  if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? 'Invalid input.' };
+  if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? 'Invalid input.', ...withFieldErrors(parsed.error) };
 
   const supabase = await supabaseServer();
   const { error } = await supabase.rpc('create_fee_head', {
@@ -61,6 +62,21 @@ export async function setFeeHeadActive(id: string, isActive: boolean, _prev: Act
     return { error: 'Could not update the fee head.' };
   }
 
+  revalidatePath('/fees/heads');
+  return { error: null };
+}
+
+export async function setFeeHeadRules(id: string, priority: number | null, treatment: 'none' | 'prorate' | null): Promise<ActionState> {
+  const supabase = await supabaseServer();
+  if (priority !== null) {
+    if (!Number.isInteger(priority) || priority < 1 || priority > 999) return { error: 'Payment order must be a whole number from 1 to 999.' };
+    const { error } = await supabase.rpc('set_fee_head_priority', { p_fee_head_id: id, p_priority: priority });
+    if (error) return { error: error.message.includes('FORBIDDEN') ? 'You do not have permission to change fee heads.' : 'Could not save the payment order.' };
+  }
+  if (treatment !== null) {
+    const { error } = await supabase.rpc('set_fee_head_withdrawal_treatment', { p_fee_head_id: id, p_treatment: treatment });
+    if (error) return { error: error.message.includes('FORBIDDEN') ? 'You do not have permission to change fee heads.' : 'Could not save the leaving rule.' };
+  }
   revalidatePath('/fees/heads');
   return { error: null };
 }

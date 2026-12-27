@@ -1,11 +1,12 @@
 import { test, expect } from '@playwright/test';
+import { pageReady } from './support/ready';
 import { seedFeesTenant, SEED_PASSWORD } from './support/fees-seed';
 
 // FR-L12: spend from the tin, hit the cap, count it, and have the Principal top it back up to the float.
 
 async function signIn(page: import('@playwright/test').Page, email: string) {
   await page.goto('/login');
-  await page.waitForLoadState('networkidle');
+  await pageReady(page);
   await page.getByLabel('Email').fill(email);
   await page.getByLabel('Password').fill(SEED_PASSWORD);
   await page.getByRole('button', { name: 'Sign in' }).click();
@@ -13,7 +14,6 @@ async function signIn(page: import('@playwright/test').Page, email: string) {
 }
 
 test('a counted replenishment restores the float after Principal sign-off', async ({ page, browser, baseURL }) => {
-  test.setTimeout(120000);
   const { db, email, tenant, campusId } = await seedFeesTenant(0, 'petty-e2e');
   const principalEmail = `principal-${tenant.slice(0, 8)}@petty-e2e.test`;
   const { data: principal } = await db.auth.admin.createUser({ email: principalEmail, password: SEED_PASSWORD, email_confirm: true });

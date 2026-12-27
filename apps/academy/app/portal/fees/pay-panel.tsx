@@ -5,6 +5,7 @@ import { Button } from '@/components/ui/button';
 import { initiatePayment } from './actions';
 import type { Checkout } from '@/lib/payments/gateways';
 import { t, type Lang } from '@/lib/i18n/messages';
+import { formatPkr } from '@/lib/format-money';
 
 const LABEL: Record<string, string> = { jazzcash: 'JazzCash', easypaisa: 'EasyPaisa', onelink: '1LINK' };
 
@@ -18,7 +19,7 @@ export type PayPanelProps = {
   lang: Lang;
 };
 
-const pkr = (paisa: number) => `PKR ${(paisa / 100).toLocaleString('en-PK', { minimumFractionDigits: 0, maximumFractionDigits: 2 })}`;
+const pkr = (paisa: number) => formatPkr(paisa);
 
 function submitRedirect(checkout: Extract<Checkout, { kind: 'redirect' }>) {
   const form = document.createElement('form');
@@ -40,18 +41,20 @@ export function PayPanel({ challanId, challanNo, status, balancePaisa, underReco
   const [error, setError] = useState<string | null>(null);
   const [voucher, setVoucher] = useState<string | null>(null);
 
-  if (status === 'paid') return null;
+  if (status === 'paid' || status === 'cancelled') return null;
 
   if (underReconciliation) {
     return (
-      <div className="rounded-md border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900" data-testid={`under-reconciliation-${challanNo}`}>
+      <div className="rounded-md border border-warning/30 bg-warning-muted p-3 text-sm text-foreground" data-testid={`under-reconciliation-${challanNo}`}>
         {t(lang, 'fees.underReconciliation')}. {t(lang, 'fees.doNotPayAgain')}
         <Button size="sm" className="ms-3" disabled data-testid={`pay-disabled-${challanNo}`}>
-          Pay online
+          {t(lang, 'fees.payOnline')}
         </Button>
       </div>
     );
   }
+
+  if (balancePaisa <= 0) return null;
 
   if (gateways.length === 0) {
     return (

@@ -1,6 +1,6 @@
 -- pgTAP tests for FR-K28: security deposit refund and no-dues clearance.
 begin;
-select plan(39);
+select plan(40);
 
 select public.provision_tenant('test-nodues-co', 'No Dues Co', 'owner@nodues.test');
 select id as tenant_id from public.tenant where slug = 'test-nodues-co' \gset
@@ -53,6 +53,7 @@ select set_config('request.jwt.claims', json_build_object('sub', :'acct_uid', 't
 select public.record_security_deposit(:'e1'::uuid, 500000::bigint, '2021-03-01'::date, 'cash', 'RCPT-2021-17') as dep1 \gset
 select public.record_security_deposit(:'e2'::uuid, 500000::bigint, '2022-03-01'::date, 'cash');
 select public.record_security_deposit(:'e3'::uuid, 500000::bigint, '2022-03-01'::date, 'cash');
+select throws_ok(format($$ select public.record_security_deposit(%L, 500000::bigint, app.fn_karachi_today() + 1, 'cash') $$, :'e1'), 'DATE_IN_FUTURE', 'a deposit can''t be dated in the future');
 select public.record_security_deposit(:'e4'::uuid, 500000::bigint, '2022-03-01'::date, 'cash');
 select is(public.security_deposit_balance(:'e1'::uuid), 500000::bigint, 'AC1: the 2021 deposit still reads 500000 paisa held');
 reset role;

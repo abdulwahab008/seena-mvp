@@ -1,11 +1,12 @@
 import { test, expect } from '@playwright/test';
+import { pageReady } from './support/ready';
 import { seedFeesTenant, SEED_PASSWORD } from './support/fees-seed';
 
 // FR-R05: log a repair with downtime and a capital improvement; the asset ledger shows cost, maintenance and NBV together.
 
 async function signIn(page: import('@playwright/test').Page, email: string) {
   await page.goto('/login');
-  await page.waitForLoadState('networkidle');
+  await pageReady(page);
   await page.getByLabel('Email').fill(email);
   await page.getByLabel('Password').fill(SEED_PASSWORD);
   await page.getByRole('button', { name: 'Sign in' }).click();
@@ -13,7 +14,6 @@ async function signIn(page: import('@playwright/test').Page, email: string) {
 }
 
 test('maintenance is logged against the asset, capital repairs raise its cost and downtime blocks availability', async ({ page }) => {
-  test.setTimeout(120000);
   const { owner$, db, email, tenant, campusId } = await seedFeesTenant(0, 'maint-e2e');
   const { data: assetId, error } = await owner$.rpc('create_asset', {
     p_campus_id: campusId, p_tag_no: 'GEN-01', p_name: 'Generator', p_category: 'other', p_purchased_on: '2026-01-10', p_capitalised_cost: 12000000, p_useful_life_months: 60,

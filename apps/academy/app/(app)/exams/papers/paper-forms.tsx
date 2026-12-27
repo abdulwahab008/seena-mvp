@@ -15,7 +15,7 @@ import {
   type BuildSetsInput,
   type CooldownSettingsInput,
   type PaperRequestFormInput,
-} from '@/lib/validation';
+} from '@/lib/validation/exams';
 import { buildSets, requestPaper, retryJob, saveCooldownSettings, savePattern } from './actions';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';

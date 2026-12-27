@@ -1,16 +1,33 @@
 import { supabaseServer } from '@/lib/supabase/server';
-import type { TimetableExportLayout } from '@/lib/validation';
+import { teachingStaff } from '@/lib/teaching-staff';
+import type { TimetableExportLayout } from '@/lib/validation/academic-setup';
 import { TimetableExportView, type ExportJobRow, type StaffOption, type VersionOption } from './timetable-export-view';
+import { frameRole } from '@/lib/frame';
+import { PageHeader } from '@/components/ui/page-header';
+
+export const metadata = { title: 'Timetable print & export' };
+
+// Whole batches of PDFs are printed from here, by a browser the server starts: allow it the
+// longest time limit (pdf-routes.mjs).
+export const maxDuration = 300;
 
 const ADMIN_ROLES = ['super_admin', 'owner', 'principal', 'vice_principal', 'exam_controller'];
 const TEACHING_ROLES = ['class_teacher', 'subject_teacher', 'head_of_department'];
 
+function ownTimetableLink(url: string | null): string | null {
+  if (!url) return null;
+  try {
+    const link = new URL(url);
+    const store = new URL(process.env.NEXT_PUBLIC_SUPABASE_URL ?? '');
+    return link.origin === store.origin && link.pathname.startsWith('/storage/v1/object/sign/timetable-exports/') ? url : null;
+  } catch {
+    return null;
+  }
+}
+
 export default async function TimetableExportPage() {
   const supabase = await supabaseServer();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-  const { data: appUser } = await supabase.from('app_user').select('app_role').eq('user_id', user!.id).single();
+  const { data: appUser } = await frameRole();
   const role = appUser?.app_role ?? 'none';
 
   const isAdmin = ADMIN_ROLES.includes(role);
@@ -45,31 +62,24 @@ export default async function TimetableExportPage() {
     versions = (versionRows ?? []) as unknown as VersionOption[];
 
     if (isAdmin) {
-      const { data: staffRows } = await supabase
-        .from('app_user')
-        .select('user_id, full_name')
-        .in('app_role', ['subject_teacher', 'class_teacher', 'head_of_department'])
-        .order('full_name');
-      staff = staffRows ?? [];
+      staff = await teachingStaff(supabase);
     }
 
+    // The latest 20 exports; the view says so under them (<LatestOnly>).
     const { data: jobRows } = await supabase
       .from('timetable_export_job')
       .select('id, layout, status, page_count, missing_glyph_count, font_family, download_url, download_expires_at, requested_at, error')
       .order('requested_at', { ascending: false })
       .limit(20);
-    jobs = (jobRows ?? []) as ExportJobRow[];
+    // The stored link is written by whoever asked for the export. Only a signed link to this
+    // app's own timetable store is shown as "Download"; anything else is left out, so nobody can
+    // plant a link to another site under that word.
+    jobs = ((jobRows ?? []) as ExportJobRow[]).map((j) => ({ ...j, download_url: ownTimetableLink(j.download_url) }));
   }
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-semibold">Timetable print &amp; export</h1>
-        <p className="text-sm text-muted-foreground">
-          FR-F15 — per-section and per-teacher sheets on A4 portrait, the master grid on A3 landscape, as a single PDF with a
-          signed download link valid for 24 hours.
-        </p>
-      </div>
+      <PageHeader title="Timetable print &amp; export" description="Per-section and per-teacher sheets on A4 portrait, the master grid on A3 landscape, as a single PDF with a signed download link valid for 24 hours." />
       {layouts.length === 0 ? (
         <p className="text-sm text-muted-foreground" data-testid="timetable-export-forbidden">
           Your role cannot export timetables.

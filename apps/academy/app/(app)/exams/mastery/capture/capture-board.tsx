@@ -1,5 +1,6 @@
 'use client';
 
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { useState } from 'react';
 import { toast } from 'sonner';
 import { readQuestionSheet, saveQuestionMarks, saveQuestions, type QuestionSheet } from './actions';
@@ -7,6 +8,7 @@ import { gridToRows, parseMark, type CaptureQuestion } from '@/lib/exams/mastery
 import type { MarkSectionOption } from '@/lib/exams/mark-query';
 import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
+import { FieldError, FieldErrorsScope, useFieldErrors } from '@/components/ui/field-errors';
 
 type Paper = { examSubjectId: string; sectionId: string; label: string };
 type Props = { sections: MarkSectionOption[]; papers: Paper[] };
@@ -20,6 +22,8 @@ export function CaptureBoard({ sections, papers }: Props) {
   const [draft, setDraft] = useState<DraftQuestion[]>([{ maxMarks: '', chapterNo: '', chapterTitle: '' }]);
   const [grid, setGrid] = useState<Record<string, Record<number, string>>>({});
   const [busy, setBusy] = useState(false);
+  // A problem with the questions or the marks goes under that table (audit UX-08); the database's refusals stay in the toast.
+  const fields = useFieldErrors();
 
   const sectionPapers = papers.filter((p) => p.sectionId === sectionId);
 
@@ -28,6 +32,7 @@ export function CaptureBoard({ sections, papers }: Props) {
     const r = await readQuestionSheet(paperId, sectionId);
     if (r.error || !r.sheet) return void toast.error(r.error ?? 'Could not open the paper.');
     setSheet(r.sheet);
+    fields.reset();
     const g: Record<string, Record<number, string>> = {};
     for (const s of r.sheet.students) {
       g[s.enrolment_id] = Object.fromEntries(Object.entries(s.marks).map(([k, v]) => [Number(k), String(v)]));
@@ -54,18 +59,30 @@ export function CaptureBoard({ sections, papers }: Props) {
       })),
     });
     setBusy(false);
-    if (r.error) return void toast.error(r.error);
+    if (r.error) {
+      const rest = fields.take(r);
+      if (rest) toast.error(rest);
+      return;
+    }
     toast.success(r.message ?? 'Saved.');
     await open();
   };
 
   const onSaveMarks = async () => {
     const rows = gridToRows(grid, questions);
-    if (rows.length === 0) return void toast.error('Enter at least one mark.');
+    if (rows.length === 0) {
+      const rest = fields.take({ error: 'Enter at least one mark.', fieldErrors: { rows: 'Enter at least one mark.' } });
+      if (rest) toast.error(rest);
+      return;
+    }
     setBusy(true);
     const r = await saveQuestionMarks({ examSubjectId: paperId, rows });
     setBusy(false);
-    if (r.error) return void toast.error(r.error);
+    if (r.error) {
+      const rest = fields.take(r);
+      if (rest) toast.error(rest);
+      return;
+    }
     toast.success(r.message ?? 'Saved.');
   };
 
@@ -122,49 +139,61 @@ export function CaptureBoard({ sections, papers }: Props) {
         <section className="space-y-3 rounded-md border p-4" data-testid="scheme-editor">
           <p className="font-medium">Define the questions</p>
           <p className="text-xs text-muted-foreground">One row per question, in paper order. Every question names its chapter.</p>
-          <table className="w-full text-sm">
-            <thead className="text-left text-muted-foreground">
-              <tr>
-                <th className="py-1">Q</th>
-                <th className="py-1">Marks</th>
-                <th className="py-1">Chapter no.</th>
-                <th className="py-1">Chapter title</th>
-              </tr>
-            </thead>
-            <tbody>
+          <Table compact id="cap-questions" {...fields.aria('questions', 'cap-questions')}>
+            <TableHeader>
+              <TableRow>
+                <TableHead>Q</TableHead>
+                <TableHead>Marks</TableHead>
+                <TableHead>Chapter no.</TableHead>
+                <TableHead>Chapter title</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
               {draft.map((d, i) => (
-                <tr key={i}>
-                  <td className="py-1">{i + 1}</td>
-                  <td className="py-1">
-                    <input
+                <TableRow key={i}>
+                  <TableCell>{i + 1}</TableCell>
+                  <TableCell>
+                    <input aria-label={`Question ${i + 1} marks`}
                       className="h-8 w-20 rounded-md border bg-background px-2"
                       inputMode="decimal"
                       value={d.maxMarks}
                       data-testid={`q-max-${i + 1}`}
-                      onChange={(e) => setDraft(draft.map((x, j) => (j === i ? { ...x, maxMarks: e.target.value } : x)))}
+                      onChange={(e) => {
+                        fields.clear('questions');
+                        setDraft(draft.map((x, j) => (j === i ? { ...x, maxMarks: e.target.value } : x)));
+                      }}
                     />
-                  </td>
-                  <td className="py-1">
-                    <input
+                  </TableCell>
+                  <TableCell>
+                    <input aria-label={`Question ${i + 1} chapter number`}
                       className="h-8 w-20 rounded-md border bg-background px-2"
                       inputMode="numeric"
                       value={d.chapterNo}
                       data-testid={`q-chapter-${i + 1}`}
-                      onChange={(e) => setDraft(draft.map((x, j) => (j === i ? { ...x, chapterNo: e.target.value } : x)))}
+                      onChange={(e) => {
+                        fields.clear('questions');
+                        setDraft(draft.map((x, j) => (j === i ? { ...x, chapterNo: e.target.value } : x)));
+                      }}
                     />
-                  </td>
-                  <td className="py-1">
-                    <input
+                  </TableCell>
+                  <TableCell>
+                    <input aria-label={`Question ${i + 1} chapter title`}
                       className="h-8 w-56 rounded-md border bg-background px-2"
                       value={d.chapterTitle}
                       data-testid={`q-title-${i + 1}`}
-                      onChange={(e) => setDraft(draft.map((x, j) => (j === i ? { ...x, chapterTitle: e.target.value } : x)))}
+                      onChange={(e) => {
+                        fields.clear('questions');
+                        setDraft(draft.map((x, j) => (j === i ? { ...x, chapterTitle: e.target.value } : x)));
+                      }}
                     />
-                  </td>
-                </tr>
+                  </TableCell>
+                </TableRow>
               ))}
-            </tbody>
-          </table>
+            </TableBody>
+          </Table>
+          <FieldErrorsScope fields={fields}>
+            <FieldError name="questions" forId="cap-questions" />
+          </FieldErrorsScope>
           <div className="flex gap-2">
             <Button
               variant="outline"
@@ -188,50 +217,54 @@ export function CaptureBoard({ sections, papers }: Props) {
             cell is &ldquo;not entered&rdquo;, never zero.
           </p>
           <div className="overflow-x-auto">
-            <table className="text-sm">
-              <thead className="text-left text-muted-foreground">
-                <tr>
-                  <th className="px-2 py-1">Student</th>
+            <Table compact id="cap-marks" {...fields.aria('rows', 'cap-marks')}>
+              <TableHeader>
+                <TableRow>
+                  <TableHead>Student</TableHead>
                   {sheet.questions.map((q) => (
-                    <th key={q.question_no} className="px-2 py-1" title={q.topic_tag}>
+                    <TableHead key={q.question_no} title={q.topic_tag}>
                       Q{q.question_no}
                       <span className="block text-xs font-normal">
                         /{Number(q.max_marks)} · {q.topic_tag}
                       </span>
-                    </th>
+                    </TableHead>
                   ))}
-                </tr>
-              </thead>
-              <tbody>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
                 {sheet.students.map((s) => (
-                  <tr key={s.enrolment_id} className="border-t" data-testid={`grid-${s.gr_number}`}>
-                    <td className="px-2 py-1">
+                  <TableRow key={s.enrolment_id} data-testid={`grid-${s.gr_number}`}>
+                    <TableCell>
                       {s.roll_no !== null ? `${s.roll_no}. ` : ''}
                       {s.student_name}
-                    </td>
+                    </TableCell>
                     {questions.map((q) => {
                       const value = grid[s.enrolment_id]?.[q.questionNo] ?? '';
                       const err = parseMark(value, q.maxMarks).error;
                       return (
-                        <td key={q.questionNo} className="px-1 py-1">
+                        <TableCell key={q.questionNo}>
                           <input
                             className={`h-8 w-16 rounded-md border bg-background px-2 ${err ? 'border-destructive' : ''}`}
                             inputMode="decimal"
                             value={value}
                             aria-label={`${s.student_name} question ${q.questionNo}`}
                             data-testid={`cell-${s.gr_number}-${q.questionNo}`}
-                            onChange={(e) =>
-                              setGrid({ ...grid, [s.enrolment_id]: { ...(grid[s.enrolment_id] ?? {}), [q.questionNo]: e.target.value } })
-                            }
+                            onChange={(e) => {
+                              fields.clear('rows');
+                              setGrid({ ...grid, [s.enrolment_id]: { ...(grid[s.enrolment_id] ?? {}), [q.questionNo]: e.target.value } });
+                            }}
                           />
-                        </td>
+                        </TableCell>
                       );
                     })}
-                  </tr>
+                  </TableRow>
                 ))}
-              </tbody>
-            </table>
+              </TableBody>
+            </Table>
           </div>
+          <FieldErrorsScope fields={fields}>
+            <FieldError name="rows" forId="cap-marks" />
+          </FieldErrorsScope>
           <Button disabled={busy} data-testid="save-marks" onClick={() => void onSaveMarks()}>
             {busy ? 'Saving…' : 'Save marks'}
           </Button>

@@ -5,7 +5,7 @@ import { useRouter } from 'next/navigation';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { toast } from 'sonner';
-import { moderationSchema, reverseModerationSchema, type ModerationInput, type ReverseModerationInput } from '@/lib/validation';
+import { moderationSchema, reverseModerationSchema, type ModerationInput, type ReverseModerationInput } from '@/lib/validation/exams';
 import { applyModeration, reverseModeration, type ModerationCapped } from './actions';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -63,7 +63,7 @@ export function ModerationForm({ examSubjectId, sectionId, cap }: { examSubjectI
           {result.capped.length > 0 ? (
             <div data-testid="capped-list">
               <p className="font-medium">Candidates who hit the component maximum or zero:</p>
-              <ul className="list-disc pl-5">
+              <ul className="list-disc ps-5">
                 {result.capped.map((c) => (
                   <li key={c.enrolment_id}>
                     {c.gr_number} {c.name}: {c.before} to {c.after}

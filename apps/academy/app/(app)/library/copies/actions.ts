@@ -3,21 +3,22 @@
 import { revalidatePath } from 'next/cache';
 import { z } from 'zod';
 import { supabaseServer } from '@/lib/supabase/server';
-import { libraryCopySchema, type LibraryCopyInput } from '@/lib/validation';
+import { libraryCopySchema, type LibraryCopyInput } from '@/lib/validation/library';
 import { libraryErrorMessage, parseCopyCsv, pkrToPaisa } from '@/lib/library';
 import { parseCsv } from '@/lib/student-import';
+import { withFieldErrors } from '@/lib/field-errors';
 
 type Result = { error: string | null };
 
 export async function registerCopy(input: LibraryCopyInput): Promise<Result> {
   const p = libraryCopySchema.safeParse(input);
-  if (!p.success) return { error: p.error.issues[0]?.message ?? 'Invalid input.' };
+  if (!p.success) return { error: p.error.issues[0]?.message ?? 'Invalid input.', ...withFieldErrors(p.error) };
   const supabase = await supabaseServer();
   const { error } = await supabase.rpc('register_library_copy', {
     p_title_id: p.data.titleId,
     p_campus_id: p.data.campusId,
     p_accession_no: p.data.accessionNo,
-    p_barcode: p.data.barcode,
+    p_barcode: p.data.barcode || p.data.accessionNo,
     p_shelf: p.data.shelf || undefined,
     p_purchase_cost: pkrToPaisa(p.data.purchaseCostPkr),
     p_acquired_on: p.data.acquiredOn || undefined,

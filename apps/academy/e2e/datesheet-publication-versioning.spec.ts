@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { pageReady } from './support/ready';
 import { randomUUID } from 'node:crypto';
 import { seedFeesTenant, SEED_PASSWORD } from './support/fees-seed';
 
@@ -6,7 +7,6 @@ import { seedFeesTenant, SEED_PASSWORD } from './support/fees-seed';
 // version 2 with a revised banner and the changed row highlighted, and version 1 stays retrievable.
 
 test('publish, revise and republish a datesheet; the parent sees the current version with a revised banner', async ({ page, browser, baseURL }) => {
-  test.setTimeout(150000);
   const { db, owner$, email, tenant, campusId, challans } = await seedFeesTenant(1, 'dsver-e2e');
   const { data: session } = await db.from('academic_session').select('id').eq('tenant_id', tenant).single();
   const { data: level } = await db.from('class_level').select('id').eq('tenant_id', tenant).eq('code', '1').single();
@@ -42,7 +42,7 @@ test('publish, revise and republish a datesheet; the parent sees the current ver
   const pctx = await browser.newContext({ baseURL: baseURL ?? undefined });
   const parent = await pctx.newPage();
   await parent.goto('/login');
-  await parent.waitForLoadState('networkidle');
+  await pageReady(parent);
   await parent.getByLabel('Email').fill(parentEmail);
   await parent.getByLabel('Password').fill(SEED_PASSWORD);
   await parent.getByRole('button', { name: 'Sign in' }).click();
@@ -53,7 +53,7 @@ test('publish, revise and republish a datesheet; the parent sees the current ver
   await expect(parent.getByTestId('portal-datesheet-empty')).toBeVisible();
 
   await page.goto('/login');
-  await page.waitForLoadState('networkidle');
+  await pageReady(page);
   await page.getByLabel('Email').fill(email);
   await page.getByLabel('Password').fill(SEED_PASSWORD);
   await page.getByRole('button', { name: 'Sign in' }).click();

@@ -1,6 +1,6 @@
 -- pgTAP tests for FR-S03: principal same-day operations dashboard.
 begin;
-select plan(19);
+select plan(26);
 
 select public.provision_tenant('test-today-co', 'Today Co', 'owner@todayco.test');
 select id as tenant_id from public.tenant where slug = 'test-today-co' \gset
@@ -10,6 +10,8 @@ select id as class1_id from public.class_level where tenant_id = :'tenant_id' an
 select public.provision_tenant('test-today-other', 'Other Today Co', 'owner@othertodayco.test');
 select id as other_tenant_id from public.tenant where slug = 'test-today-other' \gset
 insert into public.campus (tenant_id, code, name) values (:'tenant_id', 'T2', 'Other Campus') returning id as campus2_id \gset
+-- Every day is a school day here, so the tests below do not depend on the day they run.
+update public.campus set working_days = '{1,2,3,4,5,6,7}' where id = :'campus_id';
 
 select gen_random_uuid() as teacher1 \gset
 select gen_random_uuid() as teacher2 \gset
@@ -85,6 +87,27 @@ select is((select string_agg(student_name || '=' || coalesce(guardian_phone, 'no
 select ok((select gr_number is not null and section_name is not null from public.fn_today_absentees(:'campus_id'::uuid) limit 1), 'and the GR number and section');
 select is((select collected_today_paisa from public.v_principal_today where campus_id = :'campus_id'), 500000::bigint, 'AC: collected today = the confirmed receipt only (the cancelled 3,000 drops out)');
 select is((select pending_online_count from public.v_principal_today where campus_id = :'campus_id'), 1, 'AC: the online payment awaiting confirmation is counted separately, not as collected');
+
+-- ── a day the campus is closed ─────────────────────────────────────────
+select is((select closed_reason from public.v_principal_today where campus_id = :'campus_id'), null, 'on a school day the campus is not closed');
+reset role;
+update public.campus set working_days = array(select d::smallint from generate_series(1, 7) d where d <> extract(isodow from :'today'::date)) where id = :'campus_id';
+set local role authenticated;
+select is((select closed_reason from public.v_principal_today where campus_id = :'campus_id'), 'weekly_off', 'on its weekly day off the screen is told the campus is closed');
+select is((select count(*)::int from public.fn_unmarked_sections(:'campus_id'::uuid)), 0, 'and no section is listed as not having marked attendance');
+reset role;
+update public.campus set working_days = '{1,2,3,4,5,6,7}' where id = :'campus_id';
+insert into public.holiday_calendar (tenant_id, campus_id, holiday_date, name) values (:'tenant_id', :'campus_id', :'today', 'Founders Day');
+set local role authenticated;
+select is((select closed_reason from public.v_principal_today where campus_id = :'campus_id'), 'holiday:Founders Day', 'on a holiday it is told the holiday''s name');
+select is((select count(*)::int from public.fn_unmarked_sections(:'campus_id'::uuid)), 0, 'and again no section is listed');
+select is((select count(*)::int from public.fn_unmarked_sections(:'campus_id'::uuid, (:'today'::date - 1))), 6, 'the day before, when it was open and nobody marked, lists all six sections');
+select set_config('request.jwt.claims', json_build_object('tenant_id', :'other_tenant_id', 'app_role', 'principal', 'campus_ids', json_build_array(:'campus_id'))::text, true);
+select is(app.fn_campus_closed_reason(:'campus_id'::uuid, :'today'::date), null, 'another school is not told whether this campus is open');
+select set_config('request.jwt.claims', json_build_object('tenant_id', :'tenant_id', 'app_role', 'principal', 'campus_ids', json_build_array(:'campus_id'))::text, true);
+reset role;
+delete from public.holiday_calendar where tenant_id = :'tenant_id' and holiday_date = :'today';
+set local role authenticated;
 
 -- ── scope ─────────────────────────────────────────────────────────────────
 select is((select count(*)::int from public.v_principal_today), 1, 'the principal sees only their campus');

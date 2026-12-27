@@ -1,6 +1,11 @@
-import Link from 'next/link';
+import Link from '@/components/app-link';
 import { supabaseServer } from '@/lib/supabase/server';
 import { PeriodForm } from './period-form';
+import { DatePicker } from '@/components/ui/date-picker';
+import { AutoSubmit } from '@/components/ui/auto-submit';
+import { PageHeader } from '@/components/ui/page-header';
+
+export const metadata = { title: 'Period attendance' };
 
 type SearchParams = { date?: string; slot?: string };
 const STATUS = ['present', 'absent', 'late', 'half_day', 'excused'] as const;
@@ -15,6 +20,7 @@ export default async function PeriodAttendancePage({ searchParams }: { searchPar
   const date = /^\d{4}-\d{2}-\d{2}$/.test(sp.date ?? '') ? (sp.date as string) : today();
   const supabase = await supabaseServer();
   const { data: slots } = await supabase.rpc('period_attendance_slots', { p_date: date });
+  const { data: holiday } = await supabase.rpc('holidays_between', { p_from: date, p_to: date });
 
   let roster: { enrolmentId: string; name: string; grNumber: string; status: (typeof STATUS)[number] | null }[] = [];
   let rosterError: string | null = null;
@@ -26,25 +32,23 @@ export default async function PeriodAttendancePage({ searchParams }: { searchPar
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-semibold">Period attendance</h1>
-        <p className="text-sm text-muted-foreground">
-          FR-G03 — mark the students of your own period. The day is worked out from the periods overnight (none present = absent, under half = half day); a day mark made by hand is never overwritten.
-        </p>
-      </div>
+      <PageHeader title="Period attendance" description="Mark the students of your own period. The day is worked out from the periods overnight (none present = absent, under half = half day); a day mark made by hand is never overwritten." />
 
       <form method="get" className="flex flex-wrap items-end gap-3 text-sm">
         <label className="space-y-1">
           <span className="block text-muted-foreground">Date</span>
-          <input type="date" name="date" defaultValue={date} className="h-9 rounded-md border bg-background px-2" />
+          <DatePicker name="date" defaultValue={date} className="w-44" />
         </label>
         <button type="submit" className="h-9 rounded-md border px-3">
           Show my periods
         </button>
+        <AutoSubmit />
       </form>
 
       <div className="space-y-1 text-sm" data-testid="period-slots">
-        {(slots ?? []).length === 0 && <p className="text-muted-foreground">No periods of yours run on this date.</p>}
+        {(slots ?? []).length === 0 && (
+          <p className="text-muted-foreground">{holiday?.[0] ? `Holiday: ${holiday[0].name}. No periods to mark.` : 'No periods of yours run on this date.'}</p>
+        )}
         {(slots ?? []).map((s) => (
           <Link key={s.slot_id} href={`/attendance/periods?date=${date}&slot=${s.slot_id}`} className="flex justify-between rounded-md border px-3 py-2 hover:bg-muted" data-testid="period-slot">
             <span>

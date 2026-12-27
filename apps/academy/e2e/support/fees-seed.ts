@@ -41,8 +41,10 @@ export async function seedFeesTenant(students: number, label: string) {
     const s = must(await owner$.rpc('create_student', { p_campus_id: campus!.id, p_name_en: `${label} Kid ${i}`, p_dob: '2015-01-01', p_gender: 'male' }), 'student');
     enrolIds.push(must(await owner$.rpc('enrol_student', { p_section_id: section as string, p_student_id: s as string }), 'enrol') as string);
   }
-  const now = new Date();
-  must(await owner$.rpc('generate_challans', { p_campus_id: campus!.id, p_session_id: session!.id, p_period: new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 15)).toISOString().slice(0, 10), p_dry_run: false }), 'challans');
+  // The school's month, not UTC's: enrolments are dated in Pakistan time, and in the hours after
+  // midnight PKT a UTC month would bill the month before the children joined, producing no challans.
+  const period = `${new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Karachi' }).slice(0, 7)}-15`;
+  must(await owner$.rpc('generate_challans', { p_campus_id: campus!.id, p_session_id: session!.id, p_period: period, p_dry_run: false }), 'challans');
   const { data: challans } = await db.from('fee_challan').select('id, challan_no, enrolment_id').in('enrolment_id', enrolIds);
   return { db, owner$, email, tenant, campusId: campus!.id as string, challans: challans ?? [] };
 }

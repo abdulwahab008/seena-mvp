@@ -1,10 +1,10 @@
 import { test, expect } from '@playwright/test';
+import { pageReady } from './support/ready';
 import { seedFeesTenant, SEED_PASSWORD } from './support/fees-seed';
 
 // FR-H10: a teacher plans a week from the syllabus (date normalised to Monday), completes it, and the Principal sees it read-only.
 
 test('a teacher plans a week from the syllabus and completes it; the Principal sees it read-only', async ({ page, browser, baseURL }) => {
-  test.setTimeout(120000);
   const { db, owner$, tenant, campusId } = await seedFeesTenant(0, 'plan-e2e');
   const { data: session } = await db.from('academic_session').select('id').eq('tenant_id', tenant).single();
   const { data: section } = await db.from('class_section').select('id, class_level_id').eq('tenant_id', tenant).single();
@@ -28,7 +28,7 @@ test('a teacher plans a week from the syllabus and completes it; the Principal s
 
   const signIn = async (p: import('@playwright/test').Page, email: string) => {
     await p.goto('/login');
-    await p.waitForLoadState('networkidle');
+    await pageReady(p);
     await p.getByLabel('Email').fill(email);
     await p.getByLabel('Password').fill(SEED_PASSWORD);
     await p.getByRole('button', { name: 'Sign in' }).click();
@@ -46,6 +46,11 @@ test('a teacher plans a week from the syllabus and completes it; the Principal s
 
   const { data: week } = await db.from('lesson_plan').select('week_start_date').eq('tenant_id', tenant).single();
   expect(week!.week_start_date).toBe('2026-09-07');
+
+  // The teacher sharpens the objective before the week starts.
+  await page.getByLabel(/Learning objectives/).fill('Calculate speed from distance and time');
+  await page.getByRole('button', { name: 'Save changes' }).click();
+  await expect(page.getByTestId('plan-row')).toContainText('Calculate speed from distance and time');
 
   await page.getByTestId('complete-plan').click();
   await expect(page.getByTestId('plan-row')).toContainText('completed');

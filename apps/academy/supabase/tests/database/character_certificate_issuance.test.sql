@@ -16,7 +16,7 @@
 -- current session, the serial's year — is derived from the clock, because
 -- provision_tenant() dates its session off current_date.
 begin;
-select plan(58);
+select plan(59);
 
 select extract(year from current_date)::int as y0 \gset
 
@@ -620,6 +620,24 @@ select is(
 select lives_ok(
   format($$ select public.issue_character_certificate(%L, 'Good') $$, :'student_zain'),
   'and the student may simply be issued another one'
+);
+
+-- After the year-end promotion run a student also has next year's enrolment, in a session that has not started.
+-- A certificate issued before then is about the class they are in now.
+reset role;
+insert into public.academic_session (tenant_id, campus_id, name, starts_on, ends_on, is_current, status)
+values (:'tenant_id', :'campus_a', 'Next CC', current_date + 30, current_date + 395, false, 'planned')
+returning id as next_session \gset
+insert into public.class_section (tenant_id, campus_id, session_id, class_level_id, name, capacity)
+values (:'tenant_id', :'campus_a', :'next_session', :'class1_id', 'N', 40) returning id as next_section \gset
+insert into public.enrolment (tenant_id, campus_id, session_id, student_id, class_level_id, section_id, status, joined_on)
+values (:'tenant_id', :'campus_a', :'next_session', :'student_sara', :'class1_id', :'next_section', 'active', current_date + 30);
+set local role authenticated;
+select public.issue_character_certificate(:'student_sara'::uuid, 'Good')::text as sara_next_json \gset
+select is(
+  :'sara_next_json'::jsonb->'payload_snapshot'->'values'->>'enrolment.session_name',
+  (select name from public.academic_session where id = :'session_id'),
+  'a certificate issued before next year starts names the session the student is in now, not next year''s'
 );
 
 select * from finish();

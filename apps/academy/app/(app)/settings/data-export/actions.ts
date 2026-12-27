@@ -1,6 +1,6 @@
 'use server';
 
-import { headers } from 'next/headers';
+import { nudgeWorker } from '@/lib/worker-nudge';
 import { revalidatePath } from 'next/cache';
 import { supabaseServer } from '@/lib/supabase/server';
 
@@ -16,13 +16,8 @@ export async function requestTenantExport(): Promise<RequestTenantExportResult> 
     return { error: 'Could not start the export. Please try again.' };
   }
   void data;
-  const h = await headers();
-  const secret = process.env.EXPORT_WORKER_SECRET;
-  const host = h.get('host');
-  if (secret && host) {
-    const proto = process.env.NODE_ENV === 'production' ? 'https' : 'http';
-    void fetch(`${proto}://${host}/api/internal/exports/run`, { method: 'POST', headers: { 'x-worker-secret': secret } }).catch(() => undefined);
-  }
+  // Starts the worker now; the scheduler is the guarantee (lib/worker-nudge.ts).
+  await nudgeWorker('/api/internal/exports/run');
   revalidatePath('/settings/data-export');
   return { error: null };
 }

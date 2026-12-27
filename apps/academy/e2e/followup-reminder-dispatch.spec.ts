@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { pageReady } from './support/ready';
 import { createClient } from '@supabase/supabase-js';
 import { randomUUID } from 'node:crypto';
 
@@ -127,14 +128,14 @@ test('an owner queues follow-up and appointment reminders through the real UI, w
   const { email, password } = await seedReminderScenario();
 
   await page.goto('/login');
-  await page.waitForLoadState('networkidle');
+  await pageReady(page);
   await page.getByLabel('Email').fill(email);
   await page.getByLabel('Password').fill(password);
   await page.getByRole('button', { name: 'Sign in' }).click();
   await expect(page).toHaveURL(/\/dashboard$/);
 
   await page.goto('/admissions/reminders');
-  await page.waitForLoadState('networkidle');
+  await pageReady(page);
 
   await page.getByTestId('run-followup-queue').click();
   await expect(page.getByText('Follow-up reminders: 1 new row(s) processed.')).toBeVisible();

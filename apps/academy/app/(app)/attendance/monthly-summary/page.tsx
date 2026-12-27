@@ -1,19 +1,21 @@
 import { supabaseServer } from '@/lib/supabase/server';
 import { MonthlySummaryView } from './monthly-summary-view';
+import { pickActiveCampus } from '@/lib/campus-context';
+import { frameCampuses, frameRole } from '@/lib/frame';
+import { PageHeader } from '@/components/ui/page-header';
+
+export const metadata = { title: 'Monthly Attendance Summary' };
 
 const ADMIN_ROLES = ['super_admin', 'owner', 'principal'];
 
 export default async function MonthlyAttendanceSummaryPage() {
   const supabase = await supabaseServer();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
 
-  const { data: appUser } = await supabase.from('app_user').select('app_role').eq('user_id', user!.id).single();
+  const { data: appUser } = await frameRole();
   const isAdmin = !!appUser && ADMIN_ROLES.includes(appUser.app_role);
 
-  const { data: campuses } = await supabase.from('campus').select('id').eq('status', 'active').order('code').limit(1);
-  const campusId = campuses?.[0]?.id;
+  const { data: campuses } = await frameCampuses();
+  const campusId = (await pickActiveCampus(campuses))?.id;
 
   let sections: { id: string; label: string }[] = [];
   if (campusId) {
@@ -30,12 +32,7 @@ export default async function MonthlyAttendanceSummaryPage() {
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-semibold">Monthly Attendance Summary</h1>
-        <p className="text-sm text-muted-foreground">
-          FR-G14 — per-student working days, present days and attendance % for a section and month.
-        </p>
-      </div>
+      <PageHeader title="Monthly Attendance Summary" description="Per-student working days, present days and attendance % for a section and month." />
       {!campusId ? (
         <p className="text-sm text-muted-foreground">No active campus found.</p>
       ) : sections.length === 0 ? (

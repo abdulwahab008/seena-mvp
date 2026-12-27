@@ -1,8 +1,9 @@
 'use server';
 
 import { revalidatePath } from 'next/cache';
-import { bookInterviewSchema, submitScorecardSchema } from '@/lib/validation';
+import { bookInterviewSchema, submitScorecardSchema } from '@/lib/validation/admissions';
 import { supabaseServer } from '@/lib/supabase/server';
+import { withFieldErrors } from '@/lib/field-errors';
 
 export type BookState = { error: string | null; needsConfirmation: boolean };
 
@@ -19,7 +20,7 @@ export async function bookInterview(_prev: BookState, formData: FormData): Promi
     endsAt: formData.get('endsAt'),
     venue: formData.get('venue') || undefined,
   });
-  if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? 'Invalid input.', needsConfirmation: false };
+  if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? 'Invalid input.', ...withFieldErrors(parsed.error), needsConfirmation: false };
 
   const confirmDespiteLeave = formData.get('confirmDespiteLeave') === 'true';
 
@@ -37,6 +38,7 @@ export async function bookInterview(_prev: BookState, formData: FormData): Promi
       return { error: 'This panel member has approved leave covering this window.', needsConfirmation: true };
     }
     if (error.message.includes('PANEL_MEMBER_BUSY')) return { error: 'This panel member already has a booking that overlaps this window.', needsConfirmation: false };
+    if (error.message.includes('INTERVIEW_ALREADY_BOOKED')) return { error: 'This panel member already has an upcoming interview with this applicant. Cancel it before booking another.', needsConfirmation: false };
     if (error.message.includes('END_MUST_BE_AFTER_START')) return { error: 'End time must be after the start time.', needsConfirmation: false };
     if (error.message.includes('FORBIDDEN')) return { error: 'You do not have permission to book an interview.', needsConfirmation: false };
     return { error: 'Could not book the interview.', needsConfirmation: false };
@@ -97,7 +99,7 @@ export async function submitScorecard(_prev: { error: string | null }, formData:
     recommendation: formData.get('recommendation'),
     justification: formData.get('justification') || undefined,
   });
-  if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? 'Invalid input.' };
+  if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? 'Invalid input.', ...withFieldErrors(parsed.error) };
 
   const supabase = await supabaseServer();
   const { error } = await supabase.rpc('submit_interview_scorecard', {

@@ -1,10 +1,16 @@
-import Link from 'next/link';
+import { Table, TableBody, TableCell, TableRow } from '@/components/ui/table';
+import Link from '@/components/app-link';
+import { formatDatePk } from '@/lib/dates';
 import { notFound } from 'next/navigation';
 import { supabaseServer } from '@/lib/supabase/server';
-import { getCurrentActor, isHrWriter, one } from '@/lib/hr/current-role';
+import { isHrWriter, one } from '@/lib/hr/current-role';
 import { Badge } from '@/components/ui/badge';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { CompetenciesForm, PublishButton } from '../../appraisal-forms';
+import { frameActor } from '@/lib/frame';
+import { PageHeader } from '@/components/ui/page-header';
+
+export const metadata = { title: 'Appraisal cycle' };
 
 export const dynamic = 'force-dynamic';
 
@@ -13,16 +19,14 @@ type Report = {
   excluded: { staff_id: string; name: string; employee_code: string; service_days: number }[]; excluded_count: number; min_service_days: number; closes_on: string;
 };
 
-export default async function AppraisalCyclePage({ params }: { params: Promise<{ cycleId: string }> }) {
+export default async function AppraisalCyclePage({ params, searchParams }: { params: Promise<{ cycleId: string }>; searchParams: Promise<{ copyFrom?: string }> }) {
   const { cycleId } = await params;
+  const { copyFrom } = await searchParams;
   if (!/^[0-9a-f-]{36}$/i.test(cycleId)) notFound();
-  const actor = await getCurrentActor();
+  const actor = await frameActor();
   if (!isHrWriter(actor?.role)) {
     return (
-      <div className="space-y-2">
-        <h1 className="text-2xl font-semibold">Appraisal cycle</h1>
-        <p className="text-sm text-muted-foreground">Cycles are managed by HR and the Owner.</p>
-      </div>
+      <PageHeader title="Appraisal cycle" description="Cycles are managed by HR and the Owner." />
     );
   }
   const supabase = await supabaseServer();
@@ -41,6 +45,16 @@ export default async function AppraisalCyclePage({ params }: { params: Promise<{
   const raterName = new Map((raters ?? []).map((r) => [r.user_id, r.full_name]));
   const sum = (competencies ?? []).reduce((s, c) => s + Math.round(Number(c.weight_pct) * 100), 0) / 100;
   const text = (competencies ?? []).map((c) => `${c.name} | ${Number(c.weight_pct)}`).join('\n');
+  // A cycle's criteria work as a reusable review form: a draft can start from another cycle's.
+  const [{ data: otherCycles }, { data: copied }] = cycle.status === 'draft'
+    ? await Promise.all([
+        supabase.from('appraisal_cycle').select('id, name').neq('id', cycleId).order('opens_on', { ascending: false }),
+        copyFrom && /^[0-9a-f-]{36}$/i.test(copyFrom)
+          ? supabase.from('appraisal_competency').select('name, weight_pct').eq('cycle_id', copyFrom).order('sort_order')
+          : Promise.resolve({ data: null }),
+      ])
+    : [{ data: null }, { data: null }];
+  const startText = copied?.length ? copied.map((c) => `${c.name} | ${Number(c.weight_pct)}`).join('\n') : text;
 
   return (
     <div className="space-y-6">
@@ -50,11 +64,11 @@ export default async function AppraisalCyclePage({ params }: { params: Promise<{
             {cycle.name}
           </h1>
           <p className="text-sm text-muted-foreground">
-            {cycle.opens_on} to {cycle.closes_on} · staff need at least {cycle.min_service_days} days of service at {cycle.closes_on}
+            {formatDatePk(cycle.opens_on)} – {formatDatePk(cycle.closes_on)} · staff who joined less than {cycle.min_service_days} days before it closes are left out
           </p>
           <p className="text-sm">
-            <Link href="/staff/appraisals" className="underline">
-              All cycles
+            <Link href="/staff/appraisals" className="text-primary hover:underline">
+              ← All cycles
             </Link>
           </p>
         </div>
@@ -65,26 +79,42 @@ export default async function AppraisalCyclePage({ params }: { params: Promise<{
 
       <Card>
         <CardHeader>
-          <CardTitle className="text-base">Competencies and weights</CardTitle>
+          <CardTitle className="text-base">What each person is rated on</CardTitle>
         </CardHeader>
         <CardContent className="space-y-3 text-sm">
           {cycle.status === 'draft' ? (
             <>
-              <CompetenciesForm cycleId={cycleId} initialText={text} />
-              <p className="text-muted-foreground">Saved weights add up to {sum}. A cycle can only be published when they add up to exactly 100; publishing freezes the template.</p>
+              {(otherCycles ?? []).length > 0 && (
+                <form method="get" className="flex flex-wrap items-center gap-2">
+                  <select name="copyFrom" defaultValue={copyFrom ?? ''} aria-label="Copy criteria from" className="h-9 rounded-md border bg-background px-2">
+                    <option value="">Copy criteria from another cycle…</option>
+                    {(otherCycles ?? []).map((c) => (
+                      <option key={c.id} value={c.id}>
+                        {c.name}
+                      </option>
+                    ))}
+                  </select>
+                  <button type="submit" className="h-9 rounded-md border px-3">
+                    Copy
+                  </button>
+                  {copied?.length ? <span className="text-muted-foreground">Copied {copied.length} criteria. Save to keep them.</span> : null}
+                </form>
+              )}
+              <CompetenciesForm key={startText} cycleId={cycleId} initialText={startText} />
+              <p className="text-muted-foreground">Saved shares add up to {sum}%. The cycle can be published once they add up to exactly 100%; after that they can no longer change.</p>
               <PublishButton cycleId={cycleId} />
             </>
           ) : (
-            <table className="w-full" data-testid="competency-table">
-              <tbody>
+            <Table data-testid="competency-table">
+              <TableBody>
                 {(competencies ?? []).map((c) => (
-                  <tr key={c.id} className="border-b">
-                    <td className="py-1">{c.name}</td>
-                    <td className="py-1 text-right tabular-nums">{Number(c.weight_pct)}%</td>
-                  </tr>
+                  <TableRow key={c.id}>
+                    <TableCell>{c.name}</TableCell>
+                    <TableCell className="text-end tabular-nums">{Number(c.weight_pct)}%</TableCell>
+                  </TableRow>
                 ))}
-              </tbody>
-            </table>
+              </TableBody>
+            </Table>
           )}
         </CardContent>
       </Card>
@@ -119,7 +149,7 @@ export default async function AppraisalCyclePage({ params }: { params: Promise<{
             </div>
             {report.excluded_count > 0 && (
               <p className="text-muted-foreground" data-testid="report-excluded">
-                Not in this cycle (under {report.min_service_days} days of service at {report.closes_on}): {report.excluded.map((e) => `${e.name} (${e.service_days} days)`).join(', ')}. They are left out of every figure above.
+                Not in this cycle (under {report.min_service_days} days of service at {formatDatePk(report.closes_on)}): {report.excluded.map((e) => `${e.name} (${e.service_days} days)`).join(', ')}. They are left out of every figure above.
               </p>
             )}
           </CardContent>
@@ -142,7 +172,7 @@ export default async function AppraisalCyclePage({ params }: { params: Promise<{
                 </span>
                 <span className="flex items-center gap-2">
                   {a.total_score !== null && <strong>{Number(a.total_score).toFixed(2)}</strong>}
-                  <Badge variant="outline">{a.status.replace(/_/g, ' ')}</Badge>
+                  <Badge variant="outline">{a.status === 'in_progress' ? 'Being rated' : a.status.replace(/_/g, ' ')}</Badge>
                 </span>
               </div>
             ))}

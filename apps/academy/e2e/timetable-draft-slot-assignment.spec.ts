@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { pageReady } from './support/ready';
 import { createClient } from '@supabase/supabase-js';
 import { randomUUID } from 'node:crypto';
 
@@ -105,28 +106,27 @@ async function seedTenant() {
   return { ownerEmail, owner2Email, password };
 }
 
-test('an owner builds a draft timetable slot with prefill, sees SUBJECT_NOT_OFFERED and clear, and a co-builder sees it live', async ({ page, browser }) => {
+test('an owner builds a draft timetable slot with prefill, is only offered the class subjects, clears, and a co-builder sees it live', async ({ page, browser }) => {
   const { ownerEmail, owner2Email, password } = await seedTenant();
 
   await page.goto('/login');
-  await page.waitForLoadState('networkidle');
+  await pageReady(page);
   await page.getByLabel('Email').fill(ownerEmail);
   await page.getByLabel('Password').fill(password);
   await page.getByRole('button', { name: 'Sign in' }).click();
   await expect(page).toHaveURL(/\/dashboard$/);
 
   await page.goto('/academic-setup/timetable');
-  await page.waitForLoadState('networkidle');
+  await pageReady(page);
 
   await page.getByLabel('Name').fill('Draft v1');
   await page.getByTestId('create-version-button').click();
-  await expect(page.getByText('Draft v1 created.')).toBeVisible();
-  await page.waitForLoadState('networkidle');
+  await expect(page.getByText('Draft v1 started.')).toBeVisible();
 
   // AC: choosing Physics pre-fills the section's primary teacher and home
   // room, both still overridable (left as-is here).
   await page.getByTestId('slot-subject-trigger').click();
-  await page.getByRole('option', { name: 'Physics (PHY)' }).click();
+  await page.getByRole('option', { name: 'Physics' }).click();
   await expect(page.getByTestId('slot-staff-trigger')).toContainText('Physics Teacher');
   await expect(page.getByTestId('slot-room-trigger')).toContainText('Room 1 (R1)');
 
@@ -134,21 +134,16 @@ test('an owner builds a draft timetable slot with prefill, sees SUBJECT_NOT_OFFE
   await page.getByRole('option', { name: 'Monday', exact: true }).click();
   await page.getByTestId('slot-period-input').fill('3');
   await page.getByTestId('save-slot-button').click();
-  await expect(page.getByText('Slot saved.')).toBeVisible();
+  await expect(page.getByText('Period saved.')).toBeVisible();
 
   const cell = page.getByTestId('grid-cell-1-3');
-  await expect(cell).toContainText('PHY');
+  await expect(cell).toContainText('Physics');
   await expect(cell).toContainText('R1');
 
-  // AC: a subject absent from the class-subject map is rejected.
+  // AC: a subject the class doesn't take is not offered (the database refuses it too).
   await page.getByTestId('slot-subject-trigger').click();
-  await page.getByRole('option', { name: 'Urdu (URD)' }).click();
-  await page.getByTestId('slot-weekday-trigger').click();
-  await page.getByRole('option', { name: 'Tuesday', exact: true }).click();
-  await page.getByTestId('slot-period-input').fill('1');
-  await page.getByTestId('save-slot-button').click();
-  await expect(page.getByText('This subject is not on the curriculum map for this class level/stream.')).toBeVisible();
-  await expect(page.getByTestId('grid-cell-2-1')).toContainText('Free');
+  await expect(page.getByRole('option', { name: 'Urdu' })).toHaveCount(0);
+  await page.keyboard.press('Escape');
 
   // Co-builder, in a separate context, opens the same version and waits
   // for its realtime channel to actually be joined before the owner's
@@ -157,32 +152,32 @@ test('an owner builds a draft timetable slot with prefill, sees SUBJECT_NOT_OFFE
   const coBuilderContext = await browser.newContext();
   const coBuilderPage = await coBuilderContext.newPage();
   await coBuilderPage.goto('/login');
-  await coBuilderPage.waitForLoadState('networkidle');
+  await pageReady(coBuilderPage);
   await coBuilderPage.getByLabel('Email').fill(owner2Email);
   await coBuilderPage.getByLabel('Password').fill(password);
   await coBuilderPage.getByRole('button', { name: 'Sign in' }).click();
   await expect(coBuilderPage).toHaveURL(/\/dashboard$/);
 
   await coBuilderPage.goto('/academic-setup/timetable');
-  await coBuilderPage.waitForLoadState('networkidle');
+  await pageReady(coBuilderPage);
   await expect(coBuilderPage.getByTestId('timetable-realtime-status')).toHaveAttribute('data-status', 'SUBSCRIBED');
   await expect(coBuilderPage.getByTestId('grid-cell-4-2')).toContainText('Free');
 
   await page.getByTestId('slot-subject-trigger').click();
-  await page.getByRole('option', { name: 'Physics (PHY)' }).click();
+  await page.getByRole('option', { name: 'Physics' }).click();
   await page.getByTestId('slot-weekday-trigger').click();
   await page.getByRole('option', { name: 'Thursday', exact: true }).click();
   await page.getByTestId('slot-period-input').fill('2');
   await page.getByTestId('save-slot-button').click();
-  await expect(page.getByText('Slot saved.')).toBeVisible();
+  await expect(page.getByText('Period saved.')).toBeVisible();
 
   // AC: the co-builder's grid reflects the write live, no reload.
-  await expect(coBuilderPage.getByTestId('grid-cell-4-2')).toContainText('PHY', { timeout: 10000 });
+  await expect(coBuilderPage.getByTestId('grid-cell-4-2')).toContainText('Physics', { timeout: 10000 });
 
   // AC: clearing a slot deletes the row — the cell renders free again,
   // and this too propagates live to the co-builder.
   await page.getByTestId('clear-slot-1-3').click();
-  await expect(page.getByText('Slot cleared.')).toBeVisible();
+  await expect(page.getByText('Period cleared.')).toBeVisible();
   await expect(page.getByTestId('grid-cell-1-3')).toContainText('Free');
   await expect(coBuilderPage.getByTestId('grid-cell-1-3')).toContainText('Free', { timeout: 10000 });
 });

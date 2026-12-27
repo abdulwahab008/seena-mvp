@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { pageReady } from './support/ready';
 import { createClient } from '@supabase/supabase-js';
 import { randomUUID } from 'node:crypto';
 
@@ -22,7 +23,6 @@ test.describe('FR-N08: Moderated Teacher Remarks & Guardian Portal', () => {
   test('Complete remarks lifecycle: approval gating, versioning on edit, rejection feedback, and Urdu RTL rendering', async ({
     page,
   }) => {
-    test.setTimeout(90000);
     const db = createClient(SUPABASE_URL, SERVICE_ROLE_KEY, { auth: { persistSession: false } });
     const runId = randomUUID().slice(0, 8);
     const ownerEmail = `principal-${runId}@remarks-e2e.test`;
@@ -126,6 +126,21 @@ test.describe('FR-N08: Moderated Teacher Remarks & Guardian Portal', () => {
       });
     if (sgErr) throw sgErr;
 
+    // A class teacher of the section, who may write about Ali and no one else
+    const teacherEmail = `teacher-${runId}@remarks-e2e.test`;
+    const { data: teacherUser } = await db.auth.admin.createUser({ email: teacherEmail, password: PASSWORD, email_confirm: true });
+    await db.from('app_user').insert({ user_id: teacherUser.user!.id, tenant_id: tenant, app_role: 'class_teacher', full_name: 'Teacher Sana' });
+    await db.from('user_campus').insert({ user_id: teacherUser.user!.id, tenant_id: tenant, campus_id: campus!.id });
+    const { error: ctErr } = await db.from('section_class_teacher').insert({
+      tenant_id: tenant,
+      campus_id: campus!.id,
+      session_id: session!.id,
+      section_id: section!.id,
+      staff_id: teacherUser.user!.id,
+      effective_from: new Date(Date.now() - 86400000).toISOString().slice(0, 10),
+    });
+    if (ctErr) throw ctErr;
+
     // 5. Ensure campus portal policy has require_remark_approval = true
     await db.from('campus_portal_policy').upsert({
       campus_id: campus!.id,
@@ -136,7 +151,7 @@ test.describe('FR-N08: Moderated Teacher Remarks & Guardian Portal', () => {
     const signInAs = async (email: string, targetPath: string) => {
       await page.context().clearCookies();
       await page.goto(`/login?redirectTo=${encodeURIComponent(targetPath)}`);
-      await page.waitForLoadState('networkidle');
+      await pageReady(page);
       // The sign-in identifier takes an email or a GR number (FR-N09), so it is a
       // type="text" input; find it by its label rather than by input type.
       await page.getByLabel('Email').fill(email);
@@ -148,33 +163,34 @@ test.describe('FR-N08: Moderated Teacher Remarks & Guardian Portal', () => {
     // ── STEP 1: Teacher/Principal logs in and submits a remark ──
     await signInAs(ownerEmail, '/staff/remarks');
 
-    // Navigate to Staff Remarks & Moderation desk
     await page.goto('/staff/remarks');
-    await page.waitForLoadState('networkidle');
-    await expect(page.locator('h1')).toContainText('Student Remarks & Moderation');
+    await pageReady(page);
+    await expect(page.locator('h1')).toContainText('Notes for parents');
 
-    // Compose remark
-    await page.getByRole('button', { name: '+ Compose Remark' }).click();
+    const writeNote = async (text: string, urdu = false) => {
+      await page.getByRole('tab', { name: 'Write a note' }).click();
+      await page.getByLabel('Student', { exact: true }).selectOption(studentId);
+      if (urdu) await page.getByRole('button', { name: 'اردو' }).click();
+      await page.getByLabel('Note', { exact: true }).fill(text);
+      await page.getByRole('button', { name: 'Send note' }).click();
+      await expect(page.getByRole('tab', { name: 'Write a note' })).toHaveAttribute('aria-selected', 'false');
+    };
+
     const remarkBody1 = 'Ali demonstrated great curiosity and improvement in mathematics this week.';
-    await page.getByPlaceholder('Enter observation, feedback, or commendation...').fill(remarkBody1);
-    await page.getByRole('button', { name: 'Submit for Moderation' }).click();
-
-    // Verify remark shows in directory as pending
-    await expect(page.getByText('All Remarks & History')).toBeVisible();
-    await expect(page.getByText('pending').first()).toBeVisible();
+    await writeNote(remarkBody1);
+    await expect(page.getByTestId('note-row').filter({ hasText: remarkBody1 })).toContainText('Waiting for principal');
 
     // ── STEP 2: Verify Remark is ABSENT from Guardian Portal before approval (AC 1) ──
     await signInAs(parentEmail, '/portal/remarks');
-    await expect(page.getByRole('heading', { name: 'Teacher Remarks' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Teacher remarks' })).toBeVisible();
     await expect(page.getByText('No teacher remarks have been published for your child yet.')).toBeVisible();
     await expect(page.getByText(remarkBody1)).not.toBeVisible();
 
     // ── STEP 3: Principal approves remark (AC 1) ──
     await signInAs(ownerEmail, '/staff/remarks');
-    await page.getByRole('button', { name: /Moderation Queue/ }).click();
-    await expect(page.getByText(remarkBody1)).toBeVisible();
-    await page.getByRole('button', { name: 'Approve for Guardians' }).click();
-    await expect(page.getByText('No pending remarks awaiting moderation.')).toBeVisible();
+    await page.getByRole('tab', { name: /To check/ }).click();
+    await page.getByTestId('check-row').filter({ hasText: remarkBody1 }).getByRole('button', { name: 'Approve' }).click();
+    await expect(page.getByText('Nothing to check.')).toBeVisible();
 
     // ── STEP 4: Guardian now sees the approved remark in Portal (AC 1) ──
     await signInAs(parentEmail, '/portal/remarks');
@@ -183,57 +199,52 @@ test.describe('FR-N08: Moderated Teacher Remarks & Guardian Portal', () => {
 
     // ── STEP 5: Teacher edits remark -> creates new pending version, old version stays visible (AC 2) ──
     await signInAs(ownerEmail, '/staff/remarks');
-    await page.getByRole('button', { name: 'All Remarks & History' }).click();
-    await page.getByRole('button', { name: 'Edit / New Version' }).first().click();
-    await expect(page.getByRole('heading', { name: 'Edit Remark (Create New Version)' })).toBeVisible();
-
+    await page.getByRole('tab', { name: 'All notes' }).click();
+    await page.getByTestId('note-row').filter({ hasText: remarkBody1 }).getByRole('button', { name: 'Change' }).click();
+    const dialog = page.getByRole('dialog');
     const remarkBody2 = 'Ali achieved top score in mathematics and assisted his peers enthusiastically.';
-    await page.locator('textarea').fill(remarkBody2);
-    await page.getByRole('button', { name: 'Save as New Version' }).click();
-    await expect(page.getByRole('heading', { name: 'Edit Remark (Create New Version)' })).not.toBeVisible();
+    await dialog.getByLabel('Note', { exact: true }).fill(remarkBody2);
+    await dialog.getByRole('button', { name: 'Save' }).click();
+    await expect(page.getByTestId('note-row').filter({ hasText: remarkBody2 })).toContainText('Parents still see the earlier approved version');
 
     // Guardian Portal must STILL show remarkBody1, NOT remarkBody2 (AC 2)
     await signInAs(parentEmail, '/portal/remarks');
     await expect(page.getByText(remarkBody1)).toBeVisible();
     await expect(page.getByText(remarkBody2)).not.toBeVisible();
 
-    // ── STEP 6: Principal rejects version 2 with reason (AC 3) ──
+    // ── STEP 6: Principal sends version 2 back with a reason (AC 3) ──
     await signInAs(ownerEmail, '/staff/remarks');
-    await page.getByRole('button', { name: /Moderation Queue/ }).click();
-    await expect(page.getByText(remarkBody2)).toBeVisible();
-    await page.getByRole('button', { name: 'Reject...' }).click();
-    await expect(page.getByRole('heading', { name: 'Reject Remark' })).toBeVisible();
-
+    await page.getByRole('tab', { name: /To check/ }).click();
+    await page.getByTestId('check-row').filter({ hasText: remarkBody2 }).getByRole('button', { name: 'Send back' }).click();
     const rejectReasonText = 'Please keep remarks concise and focus on individual progress.';
-    await page.getByPlaceholder(/maintain positive developmental tone/).fill(rejectReasonText);
-    await page.getByRole('button', { name: 'Confirm Rejection' }).click();
-    await expect(page.getByRole('heading', { name: 'Reject Remark' })).not.toBeVisible();
+    await page.getByRole('dialog').getByLabel('What should the teacher change?').fill(rejectReasonText);
+    await page.getByRole('dialog').getByRole('button', { name: 'Send back' }).click();
+    await expect(page.getByText('Nothing to check.')).toBeVisible();
 
-    // Verify teacher sees feedback in directory
-    await page.getByRole('button', { name: 'All Remarks & History' }).click();
+    // The author sees the reason
+    await page.getByRole('tab', { name: 'All notes' }).click();
     await expect(page.getByText(rejectReasonText)).toBeVisible();
 
     // ── STEP 7: Submit Urdu Remark and verify RTL at 360px viewport width (AC 4) ──
-    await page.getByRole('button', { name: '+ Compose Remark' }).click();
-    await page.getByLabel('اردو (Urdu)').check();
     const urduRemarkText = 'طالب علم نے اردو املا اور خوشخطی میں نمایاں پیش رفت کی ہے۔';
-    await page.locator('textarea').fill(urduRemarkText);
-    await page.getByRole('button', { name: 'Submit for Moderation' }).click();
-    await expect(page.getByRole('heading', { name: 'Teacher Remarks Directory' })).toBeVisible();
+    await writeNote(urduRemarkText, true);
+    await page.getByRole('tab', { name: /To check/ }).click();
+    await page.getByTestId('check-row').filter({ hasText: urduRemarkText }).getByRole('button', { name: 'Approve' }).click();
+    await expect(page.getByText('Nothing to check.')).toBeVisible();
 
-    // Switch to Moderation Queue and approve
-    await page.getByRole('button', { name: /Moderation Queue/ }).click();
-    await expect(page.getByRole('heading', { name: 'Pending Approval Queue' })).toBeVisible();
-    await expect(page.getByText(urduRemarkText)).toBeVisible();
-    await page.getByRole('button', { name: 'Approve for Guardians' }).click();
-    await expect(page.getByText('No pending remarks awaiting moderation.')).toBeVisible();
+    // ── STEP 8: A class teacher writes only about their own class ──
+    await signInAs(teacherEmail, '/staff/remarks');
+    await expect(page.getByRole('tab', { name: /To check/ })).toHaveCount(0);
+    await writeNote('Ali read aloud confidently in class today.');
+    await expect(page.getByText('Note sent to the principal to check.')).toBeVisible();
+    await expect(page.getByTestId('note-row')).toHaveCount(1);
 
     // Switch to mobile viewport (360px) and view as Parent
     await page.setViewportSize({ width: 360, height: 640 });
     await signInAs(parentEmail, '/portal/remarks');
 
     await page.goto('/portal/remarks');
-    await page.waitForLoadState('networkidle');
+    await pageReady(page);
 
     // Verify Urdu remark rendered RTL without horizontal overflow / clipping
     const urduBlock = page.locator('div[dir="rtl"]', { hasText: urduRemarkText });

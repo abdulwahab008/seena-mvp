@@ -4,8 +4,36 @@
     {
       "name": "academy-dev",
       "runtimeExecutable": "npm",
-      "runtimeArgs": ["run", "dev", "--prefix", "apps/academy"],
+      "runtimeArgs": [
+        "run",
+        "dev",
+        "--prefix",
+        "apps/academy"
+      ],
       "port": 3011
+    },
+    {
+      "name": "academy-prod-db",
+      "runtimeExecutable": "pnpm",
+      "runtimeArgs": [
+        "--dir",
+        "/Users/apple/Projects/seena-bell-setup/apps/academy",
+        "exec",
+        "next",
+        "dev",
+        "--port",
+        "3012"
+      ],
+      "port": 3012
+    },
+    {
+      "name": "academy-local-db",
+      "runtimeExecutable": "bash",
+      "runtimeArgs": [
+        "-c",
+        "set -a; . /private/tmp/claude-501/-Users-apple-Projects-Seena-Exams/d709385a-2a46-46c7-be60-b2257a87c709/scratchpad/.env.local.localdb; set +a; [ \"$NEXT_PUBLIC_SUPABASE_URL\" = http://127.0.0.1:54321 ] || exit 1; cd /Users/apple/Projects/seena-bell-setup/apps/academy && NEXT_DIST_DIR=.next-local exec pnpm exec next dev --port 3013"
+      ],
+      "port": 3013
     }
   ]
 }

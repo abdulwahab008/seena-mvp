@@ -1,5 +1,6 @@
 'use client';
 
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { useState, useTransition } from 'react';
 import { toast } from 'sonner';
 import { loadMonthlySummary, recomputeMonthlyAttendance, type SummaryRow } from './actions';
@@ -109,40 +110,53 @@ export function MonthlySummaryView({
           <p className="text-sm text-muted-foreground">No summary computed yet for this section/month.</p>
         ) : (
           <div className="overflow-x-auto rounded-lg border">
-            <table className="w-full text-sm">
-              <thead>
-                <tr className="border-b bg-muted/50 text-left">
-                  <th className="p-2">Student</th>
-                  <th className="p-2">Working days</th>
-                  <th className="p-2">Present</th>
-                  <th className="p-2">Absent</th>
-                  <th className="p-2">Late</th>
-                  <th className="p-2">Half day</th>
-                  <th className="p-2">Leave</th>
-                  <th className="p-2">Attendance %</th>
-                  <th className="p-2">Status</th>
-                </tr>
-              </thead>
-              <tbody>
+            <p className="border-b p-2 text-xs text-muted-foreground" data-testid="summary-formula">
+              Attendance % is the days attended out of the days the register was taken, up to today. A day with no register does not count against a student; fill it in from
+              the Attendance Register.
+            </p>
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead>Student</TableHead>
+                  <TableHead>School days so far</TableHead>
+                  <TableHead>Register taken</TableHead>
+                  <TableHead>Present</TableHead>
+                  <TableHead>Absent</TableHead>
+                  <TableHead>Late</TableHead>
+                  <TableHead>Half day</TableHead>
+                  <TableHead>Leave</TableHead>
+                  <TableHead>Attendance %</TableHead>
+                  <TableHead>Status</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
                 {rows.map((r) => (
-                  <tr key={r.enrolmentId} className="border-b" data-testid={`summary-row-${r.enrolmentId}`}>
-                    <td className="p-2">
+                  <TableRow key={r.enrolmentId} data-testid={`summary-row-${r.enrolmentId}`}>
+                    <TableCell>
                       {r.name} <span className="text-muted-foreground">({r.grNumber})</span>
-                    </td>
-                    <td className="p-2">{r.workingDays}</td>
-                    <td className="p-2">{r.presentDays}</td>
-                    <td className="p-2">{r.absentDays}</td>
-                    <td className="p-2">{r.lateCount}</td>
-                    <td className="p-2">{r.halfDayCount}</td>
-                    <td className="p-2">{r.leaveDays}</td>
-                    <td className="p-2" data-testid={`summary-pct-${r.enrolmentId}`}>
+                    </TableCell>
+                    <TableCell>{r.workingDays}</TableCell>
+                    <TableCell data-testid={`summary-marked-${r.enrolmentId}`}>
+                      {r.markedDays}
+                      {r.markedDays < r.workingDays && (
+                        <span className="ms-1 text-xs text-warning" title="The register was not taken on every school day">
+                          ({r.workingDays - r.markedDays} missing)
+                        </span>
+                      )}
+                    </TableCell>
+                    <TableCell>{r.presentDays}</TableCell>
+                    <TableCell>{r.absentDays}</TableCell>
+                    <TableCell>{r.lateCount}</TableCell>
+                    <TableCell>{r.halfDayCount}</TableCell>
+                    <TableCell>{r.leaveDays}</TableCell>
+                    <TableCell data-testid={`summary-pct-${r.enrolmentId}`}>
                       {r.attendancePct === null ? '—' : `${r.attendancePct}%`}
-                    </td>
-                    <td className="p-2">{r.stale ? <span className="text-amber-700">Stale</span> : 'Current'}</td>
-                  </tr>
+                    </TableCell>
+                    <TableCell>{r.stale ? <span className="text-warning">Stale</span> : 'Current'}</TableCell>
+                  </TableRow>
                 ))}
-              </tbody>
-            </table>
+              </TableBody>
+            </Table>
           </div>
         ))}
     </div>

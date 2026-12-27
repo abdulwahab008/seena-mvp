@@ -1,11 +1,11 @@
 import { test, expect } from '@playwright/test';
+import { pageReady } from './support/ready';
 import { seedFeesTenant, SEED_PASSWORD } from './support/fees-seed';
 
 // FR-S04: click a dashboard number, see the rows behind it, get a reconciliation
 // notice when the aggregate is stale, and export with the same filters.
 
 test('the owner drills from the outstanding KPI to the challan rows, sees the stale-aggregate notice and exports', async ({ page }) => {
-  test.setTimeout(120000);
   const { db, email, tenant, campusId, challans } = await seedFeesTenant(3, 'drill-e2e');
 
   // Real aggregates, then one made stale: as if a back-dated receipt arrived after the refresh.
@@ -20,7 +20,7 @@ test('the owner drills from the outstanding KPI to the challan rows, sees the st
   expect(staleError).toBeNull();
 
   await page.goto('/login');
-  await page.waitForLoadState('networkidle');
+  await pageReady(page);
   await page.getByLabel('Email').fill(email);
   await page.getByLabel('Password').fill(SEED_PASSWORD);
   await page.getByRole('button', { name: 'Sign in' }).click();

@@ -132,6 +132,9 @@ select throws_ok(
 
 -- ── create_substitution ──────────────────────────────────────────────
 
+select public.upsert_timetable_slot(:'version_id'::uuid, :'section_b_id'::uuid, :'monday'::smallint, 2::smallint, :'physics_id'::uuid) as slot_no_teacher \gset
+-- Cover is for a published timetable in force that day.
+select public.publish_timetable(:'version_id'::uuid, '2026-08-01'::date, 'short in this test');
 select public.create_substitution(:'slot_a_p1'::uuid, '2026-08-03'::date, :'teacher_c_user_id'::uuid, 'leave') as sub_id \gset
 select ok(:'sub_id' is not null, 'AC: assigning a free, qualified candidate creates a substitution row');
 select is(
@@ -182,7 +185,6 @@ select throws_ok(
   'AC-adjacent: assigning a substitute who is busy elsewhere at that clock time is rejected even though the UI already filtered them out'
 );
 
-select public.upsert_timetable_slot(:'version_id'::uuid, :'section_b_id'::uuid, :'monday'::smallint, 2::smallint, :'physics_id'::uuid) as slot_no_teacher \gset
 select throws_ok(
   format(
     $$ select public.create_substitution(%L, '2026-08-03'::date, %L, 'leave') $$,

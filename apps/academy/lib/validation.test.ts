@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
+import { z } from 'zod';
 import { markApprovalError, markEntryError, markUnlockError, ocrReviewError } from '@/lib/exams/errors';
 import {
+  bankQuestionSchema,
   cancelOcrJobSchema,
   markSourceLabel,
   ocrReviewProgressMessage,
@@ -23,46 +25,39 @@ import {
   examSubjectTotalMax,
   EXAM_SETUP_PENDING,
   PASS_EXCEEDS_MAX,
-  pctToBasisPoints,
   formatWeightPct,
   upsertExamTermSchema,
+  pctToBasisPoints,
+} from './validation/exams';
+import {
   provisionTenantSchema,
   slugSchema,
+  uploadBrandingAssetSchema,
+  setTenantThemeSchema,
+} from './validation/school';
+import {
   createCampusSchema,
   createSessionSchema,
   termsSchema,
-  createEnquirySchema,
-  createStudentSchema,
-  issueOfferSchema,
-  respondToOfferSchema,
-  createFeeHeadSchema,
-  addStructureLineSchema,
-  proposeFeePlanOverrideSchema,
-  createConcessionSchemeSchema,
-  requestConcessionAwardSchema,
-  decideConcessionAwardSchema,
-  postLedgerEntrySchema,
-  reverseLedgerEntrySchema,
-  generateChallansSchema,
-  createLateFeeRuleSchema,
-  previewLateFeeSchema,
-  setFeePolicySchema,
-  setSiblingDiscountSchemeSchema,
-  createNextStructureVersionSchema,
-  updateStructureLineAmountSchema,
-  setChallanTemplateSchema,
-  recordPaymentSchema,
-  lookupChallanSchema,
-  collectCashPaymentSchema,
-  printReceiptSchema,
-  collectionReportSchema,
-  finaliseCashBookDaySchema,
   upsertClassSubjectSchema,
   createRoomSchema,
   declareCompetencySchema,
   suggestSubstitutesSchema,
   cloneAcademicStructureSchema,
-  startRolloverSchema,
+  setAttendancePolicySchema,
+  bellSegmentSchema,
+  createBellTemplateSchema,
+  createBellCalendarRuleSchema,
+  createTimetableVersionSchema,
+  upsertTimetableSlotSchema,
+  createTeachableSubjectSchema,
+  assignSubstitutionSchema,
+  publishTimetableSchema,
+} from './validation/academic-setup';
+import {
+  createEnquirySchema,
+  issueOfferSchema,
+  respondToOfferSchema,
   setDocumentRequirementSchema,
   setDocumentSubmissionSchema,
   createTestSittingSchema,
@@ -78,27 +73,47 @@ import {
   recordAdmissionFeePaymentSchema,
   waiveAdmissionFeeSchema,
   enrolFromOfferSchema,
-  uploadBrandingAssetSchema,
-  setTenantThemeSchema,
-  setAttendancePolicySchema,
+} from './validation/admissions';
+import {
+  createStudentSchema,
+  proposeFeePlanOverrideSchema,
+  requestConcessionAwardSchema,
+  decideConcessionAwardSchema,
+  postLedgerEntrySchema,
+  reverseLedgerEntrySchema,
+  recordPaymentSchema,
+  startRolloverSchema,
+  buildGalleryExportSchema,
+} from './validation/students';
+import {
+  createFeeHeadSchema,
+  addStructureLineSchema,
+  createConcessionSchemeSchema,
+  generateChallansSchema,
+  createLateFeeRuleSchema,
+  previewLateFeeSchema,
+  setFeePolicySchema,
+  setSiblingDiscountSchemeSchema,
+  createNextStructureVersionSchema,
+  updateStructureLineSchema,
+  bulkFeePlanOverrideSchema,
+  setChallanTemplateSchema,
+  lookupChallanSchema,
+  collectCashPaymentSchema,
+  printReceiptSchema,
+  collectionReportSchema,
+  finaliseCashBookDaySchema,
+} from './validation/fees';
+import {
   bulkMarkAttendanceSchema,
   requestAttendanceCorrectionSchema,
   decideAttendanceCorrectionSchema,
   recomputeMonthlyAttendanceSchema,
   dispatchAbsenteeNotificationsSchema,
-  createHomeworkSchema,
-  bellSegmentSchema,
-  createBellTemplateSchema,
-  createBellCalendarRuleSchema,
-  createTimetableVersionSchema,
-  upsertTimetableSlotSchema,
-  createTeachableSubjectSchema,
-  assignSubstitutionSchema,
-  publishTimetableSchema,
-  requestAuditExportSchema,
-  recordConsentSchema,
-  buildGalleryExportSchema,
-} from './validation';
+} from './validation/attendance';
+import { createHomeworkSchema } from './validation/teaching';
+import { requestAuditExportSchema } from './validation/reports';
+import { recordConsentSchema } from './validation/common';
 
 describe('slugSchema', () => {
   it('accepts a valid lowercase slug', () => {
@@ -167,10 +182,23 @@ describe('createSessionSchema', () => {
 });
 
 describe('termsSchema', () => {
-  const term = (name: string, weightage: number) => ({ name, startsOn: '2027-01-01', endsOn: '2027-04-30', weightage });
+  const term = (name: string, weightage: number, month = 1) => ({
+    name,
+    startsOn: `2027-${String(month).padStart(2, '0')}-01`,
+    endsOn: `2027-${String(month).padStart(2, '0')}-28`,
+    weightage,
+  });
 
   it('accepts terms summing to exactly 100', () => {
-    expect(termsSchema.safeParse({ terms: [term('First', 30), term('Mid', 30), term('Final', 40)] }).success).toBe(true);
+    expect(termsSchema.safeParse({ terms: [term('First', 30, 1), term('Mid', 30, 2), term('Final', 40, 3)] }).success).toBe(true);
+  });
+
+  it('rejects overlapping terms', () => {
+    expect(termsSchema.safeParse({ terms: [term('First', 50, 1), term('Final', 50, 1)] }).success).toBe(false);
+  });
+
+  it('rejects a term that ends before it starts', () => {
+    expect(termsSchema.safeParse({ terms: [{ name: 'First', startsOn: '2027-03-01', endsOn: '2027-02-01', weightage: 100 }] }).success).toBe(false);
   });
 
   it('rejects terms summing to 95 (matches the DB TERM_WEIGHTAGE_SUM check)', () => {
@@ -190,11 +218,11 @@ describe('termsSchema', () => {
 
 describe('createEnquirySchema', () => {
   const base = {
-    campusId: '11111111-1111-1111-1111-111111111111',
-    sessionId: '22222222-2222-2222-2222-222222222222',
+    campusId: '11111111-1111-4111-8111-111111111111',
+    sessionId: '22222222-2222-4222-8222-222222222222',
     childName: 'Ali Khan',
     dob: '2020-01-01',
-    classAppliedId: '33333333-3333-3333-3333-333333333333',
+    classAppliedId: '33333333-3333-4333-8333-333333333333',
     parentName: 'Ahmed Khan',
     phone: '03001234567',
     whatsappOptIn: false,
@@ -220,7 +248,7 @@ describe('createEnquirySchema', () => {
 
 describe('createStudentSchema', () => {
   const base = {
-    campusId: '11111111-1111-1111-1111-111111111111',
+    campusId: '11111111-1111-4111-8111-111111111111',
     nameEn: 'Ali Khan',
     dob: '2015-01-01',
     gender: 'male' as const,
@@ -237,10 +265,20 @@ describe('createStudentSchema', () => {
   it('rejects an invalid gender value', () => {
     expect(createStudentSchema.safeParse({ ...base, gender: 'unknown' }).success).toBe(false);
   });
+
+  it('accepts a B-Form of 13 digits with or without dashes, or none', () => {
+    expect(createStudentSchema.safeParse({ ...base, bFormNo: '3520212345678' }).success).toBe(true);
+    expect(createStudentSchema.safeParse({ ...base, bFormNo: '35202-1234567-8' }).success).toBe(true);
+    expect(createStudentSchema.safeParse({ ...base, bFormNo: '' }).success).toBe(true);
+  });
+
+  it('rejects a B-Form that does not have 13 digits', () => {
+    expect(createStudentSchema.safeParse({ ...base, bFormNo: '123abc' }).success).toBe(false);
+  });
 });
 
 describe('issueOfferSchema', () => {
-  const base = { applicationId: '11111111-1111-1111-1111-111111111111', feeAmount: 5000 };
+  const base = { applicationId: '11111111-1111-4111-8111-111111111111', feeAmount: 5000 };
 
   it('accepts a valid fee amount', () => {
     expect(issueOfferSchema.safeParse(base).success).toBe(true);
@@ -256,7 +294,7 @@ describe('issueOfferSchema', () => {
 });
 
 describe('respondToOfferSchema', () => {
-  const base = { offerId: '11111111-1111-1111-1111-111111111111', response: 'accepted' as const };
+  const base = { offerId: '11111111-1111-4111-8111-111111111111', response: 'accepted' as const };
 
   it('accepts an acceptance with no reason', () => {
     expect(respondToOfferSchema.safeParse(base).success).toBe(true);
@@ -293,9 +331,9 @@ describe('createFeeHeadSchema', () => {
 
 describe('addStructureLineSchema', () => {
   const base = {
-    structureId: '11111111-1111-1111-1111-111111111111',
-    classId: '22222222-2222-2222-2222-222222222222',
-    feeHeadId: '33333333-3333-3333-3333-333333333333',
+    structureId: '11111111-1111-4111-8111-111111111111',
+    classFromId: '22222222-2222-4222-8222-222222222222',
+    feeHeadId: '33333333-3333-4333-8333-333333333333',
     amountRupees: 5000,
     frequency: 'monthly' as const,
     months: [0, 1, 2],
@@ -319,7 +357,7 @@ describe('addStructureLineSchema', () => {
 });
 
 describe('proposeFeePlanOverrideSchema', () => {
-  const base = { lineId: '11111111-1111-1111-1111-111111111111', amountRupees: 4000, reason: 'board approved staff rate' };
+  const base = { lineId: '11111111-1111-4111-8111-111111111111', amountRupees: 4000, reason: 'board approved staff rate' };
 
   it('accepts a valid override proposal', () => {
     expect(proposeFeePlanOverrideSchema.safeParse(base).success).toBe(true);
@@ -337,7 +375,7 @@ describe('createConcessionSchemeSchema', () => {
     nameUr: 'دوسرا بہن بھائی',
     calcType: 'percentage' as const,
     value: 10,
-    applicableHeadIds: ['11111111-1111-1111-1111-111111111111'],
+    applicableHeadIds: ['11111111-1111-4111-8111-111111111111'],
     requiresDocument: false,
   };
 
@@ -360,7 +398,7 @@ describe('createConcessionSchemeSchema', () => {
 
 describe('requestConcessionAwardSchema', () => {
   const base = {
-    schemeId: '11111111-1111-1111-1111-111111111111',
+    schemeId: '11111111-1111-4111-8111-111111111111',
     value: 10,
     effectiveFrom: '2026-09-01',
     effectiveTo: '2027-03-31',
@@ -376,7 +414,7 @@ describe('requestConcessionAwardSchema', () => {
 });
 
 describe('decideConcessionAwardSchema', () => {
-  const base = { awardId: '11111111-1111-1111-1111-111111111111', approve: true };
+  const base = { awardId: '11111111-1111-4111-8111-111111111111', approve: true };
 
   it('accepts an approval with no reason', () => {
     expect(decideConcessionAwardSchema.safeParse(base).success).toBe(true);
@@ -406,7 +444,7 @@ describe('postLedgerEntrySchema', () => {
 });
 
 describe('reverseLedgerEntrySchema', () => {
-  const base = { ledgerId: '11111111-1111-1111-1111-111111111111', reason: 'cheque returned unpaid by MCB 12-08' };
+  const base = { ledgerId: '11111111-1111-4111-8111-111111111111', reason: 'cheque returned unpaid by MCB 12-08' };
 
   it('accepts a reason of 15+ characters', () => {
     expect(reverseLedgerEntrySchema.safeParse(base).success).toBe(true);
@@ -419,8 +457,8 @@ describe('reverseLedgerEntrySchema', () => {
 
 describe('generateChallansSchema', () => {
   const base = {
-    campusId: '11111111-1111-1111-1111-111111111111',
-    sessionId: '22222222-2222-2222-2222-222222222222',
+    campusId: '11111111-1111-4111-8111-111111111111',
+    sessionId: '22222222-2222-4222-8222-222222222222',
     period: '2026-08',
     dryRun: false,
   };
@@ -440,8 +478,8 @@ describe('generateChallansSchema', () => {
 
 describe('createLateFeeRuleSchema', () => {
   const base = {
-    campusId: '11111111-1111-1111-1111-111111111111',
-    sessionId: '22222222-2222-2222-2222-222222222222',
+    campusId: '11111111-1111-4111-8111-111111111111',
+    sessionId: '22222222-2222-4222-8222-222222222222',
     graceDays: 3,
   };
 
@@ -451,6 +489,15 @@ describe('createLateFeeRuleSchema', () => {
 
   it('rejects a per_day rule with no amount', () => {
     expect(createLateFeeRuleSchema.safeParse({ ...base, basis: 'per_day' }).success).toBe(false);
+  });
+
+  it('rejects a per_day rule whose amount box was left blank', () => {
+    expect(createLateFeeRuleSchema.safeParse({ ...base, basis: 'per_day', amountRupees: '', capRupees: '' }).success).toBe(false);
+  });
+
+  it('leaves a blank cap unset rather than zero', () => {
+    const r = createLateFeeRuleSchema.safeParse({ ...base, basis: 'flat', amountRupees: 200, capRupees: '' });
+    expect(r.success && r.data.capRupees).toBeUndefined();
   });
 
   it('accepts a percentage rule with a percentage', () => {
@@ -469,7 +516,7 @@ describe('createLateFeeRuleSchema', () => {
 describe('previewLateFeeSchema', () => {
   it('accepts a valid challan id and date', () => {
     expect(
-      previewLateFeeSchema.safeParse({ challanId: '11111111-1111-1111-1111-111111111111', asOf: '2026-08-20' }).success
+      previewLateFeeSchema.safeParse({ challanId: '11111111-1111-4111-8111-111111111111', asOf: '2026-08-20' }).success
     ).toBe(true);
   });
 
@@ -493,7 +540,7 @@ describe('setFeePolicySchema', () => {
 });
 
 describe('setSiblingDiscountSchemeSchema', () => {
-  const base = { schemeId: '11111111-1111-1111-1111-111111111111' };
+  const base = { schemeId: '11111111-1111-4111-8111-111111111111' };
 
   it('accepts rank 2 and above', () => {
     expect(setSiblingDiscountSchemeSchema.safeParse({ ...base, siblingRank: 2 }).success).toBe(true);
@@ -509,30 +556,32 @@ describe('createNextStructureVersionSchema', () => {
   it('accepts a valid prior structure id and effective date', () => {
     expect(
       createNextStructureVersionSchema.safeParse({
-        priorStructureId: '11111111-1111-1111-1111-111111111111',
+        priorStructureId: '11111111-1111-4111-8111-111111111111',
         effectiveFrom: '2027-01-01',
       }).success
     ).toBe(true);
   });
 });
 
-describe('updateStructureLineAmountSchema', () => {
-  it('accepts a non-negative amount', () => {
-    expect(
-      updateStructureLineAmountSchema.safeParse({ lineId: '11111111-1111-1111-1111-111111111111', amountRupees: 5500 }).success
-    ).toBe(true);
+describe('updateStructureLineSchema', () => {
+  const base = { lineId: '11111111-1111-4111-8111-111111111111', amountRupees: 5500, frequency: 'one_time' as const, months: [3] };
+
+  it('accepts a changed amount, frequency and months', () => {
+    expect(updateStructureLineSchema.safeParse(base).success).toBe(true);
   });
 
   it('rejects a negative amount', () => {
-    expect(
-      updateStructureLineAmountSchema.safeParse({ lineId: '11111111-1111-1111-1111-111111111111', amountRupees: -1 }).success
-    ).toBe(false);
+    expect(updateStructureLineSchema.safeParse({ ...base, amountRupees: -1 }).success).toBe(false);
+  });
+
+  it('rejects no months selected', () => {
+    expect(updateStructureLineSchema.safeParse({ ...base, months: [] }).success).toBe(false);
   });
 });
 
 describe('setChallanTemplateSchema', () => {
   const base = {
-    campusId: '11111111-1111-1111-1111-111111111111',
+    campusId: '11111111-1111-4111-8111-111111111111',
     bankName: 'MCB Bank',
     bankAccountTitle: 'ABC School Trust',
     bankAccountNo: '1234567890',
@@ -579,7 +628,7 @@ describe('lookupChallanSchema', () => {
 
 describe('collectCashPaymentSchema', () => {
   const base = {
-    challanId: '11111111-1111-1111-1111-111111111111',
+    challanId: '11111111-1111-4111-8111-111111111111',
     amountRupees: 5000,
     mode: 'cash' as const,
     clientIdempotencyKey: 'a-uuid-or-similar-key',
@@ -600,7 +649,7 @@ describe('collectCashPaymentSchema', () => {
 
 describe('printReceiptSchema', () => {
   it('accepts a valid receipt id', () => {
-    expect(printReceiptSchema.safeParse({ receiptId: '11111111-1111-1111-1111-111111111111' }).success).toBe(true);
+    expect(printReceiptSchema.safeParse({ receiptId: '11111111-1111-4111-8111-111111111111' }).success).toBe(true);
   });
 
   it('rejects a non-uuid receipt id', () => {
@@ -609,7 +658,7 @@ describe('printReceiptSchema', () => {
 });
 
 describe('collectionReportSchema', () => {
-  const base = { campusId: '11111111-1111-1111-1111-111111111111', from: '2026-08-01', to: '2026-08-31' };
+  const base = { campusId: '11111111-1111-4111-8111-111111111111', from: '2026-08-01', to: '2026-08-31' };
 
   it('accepts a valid date range', () => {
     expect(collectionReportSchema.safeParse(base).success).toBe(true);
@@ -635,19 +684,19 @@ describe('collectionReportSchema', () => {
 describe('finaliseCashBookDaySchema', () => {
   it('accepts a valid campus id and date', () => {
     expect(
-      finaliseCashBookDaySchema.safeParse({ campusId: '11111111-1111-1111-1111-111111111111', bookDate: '2026-08-12' }).success
+      finaliseCashBookDaySchema.safeParse({ campusId: '11111111-1111-4111-8111-111111111111', bookDate: '2026-08-12' }).success
     ).toBe(true);
   });
 
   it('rejects a missing book date', () => {
-    expect(finaliseCashBookDaySchema.safeParse({ campusId: '11111111-1111-1111-1111-111111111111', bookDate: '' }).success).toBe(
+    expect(finaliseCashBookDaySchema.safeParse({ campusId: '11111111-1111-4111-8111-111111111111', bookDate: '' }).success).toBe(
       false
     );
   });
 });
 
 describe('upsertClassSubjectSchema', () => {
-  const base = { subjectId: '11111111-1111-1111-1111-111111111111', weeklyPeriods: 6, isCompulsory: true };
+  const base = { subjectId: '11111111-1111-4111-8111-111111111111', weeklyPeriods: 6, isCompulsory: true };
 
   it('accepts a valid compulsory mapping with no elective fields', () => {
     expect(upsertClassSubjectSchema.safeParse(base).success).toBe(true);
@@ -718,8 +767,8 @@ describe('createRoomSchema', () => {
 
 describe('declareCompetencySchema', () => {
   const base = {
-    staffId: '11111111-1111-1111-1111-111111111111',
-    subjectId: '22222222-2222-2222-2222-222222222222',
+    staffId: '11111111-1111-4111-8111-111111111111',
+    subjectId: '22222222-2222-4222-8222-222222222222',
     minClassOrdinal: 9,
     maxClassOrdinal: 12,
   };
@@ -745,14 +794,14 @@ describe('suggestSubstitutesSchema', () => {
   it('accepts a valid subject and class', () => {
     expect(
       suggestSubstitutesSchema.safeParse({
-        subjectId: '11111111-1111-1111-1111-111111111111',
-        classLevelId: '22222222-2222-2222-2222-222222222222',
+        subjectId: '11111111-1111-4111-8111-111111111111',
+        classLevelId: '22222222-2222-4222-8222-222222222222',
       }).success
     ).toBe(true);
   });
 
   it('rejects a missing class', () => {
-    expect(suggestSubstitutesSchema.safeParse({ subjectId: '11111111-1111-1111-1111-111111111111', classLevelId: '' }).success).toBe(
+    expect(suggestSubstitutesSchema.safeParse({ subjectId: '11111111-1111-4111-8111-111111111111', classLevelId: '' }).success).toBe(
       false
     );
   });
@@ -760,9 +809,9 @@ describe('suggestSubstitutesSchema', () => {
 
 describe('cloneAcademicStructureSchema', () => {
   const base = {
-    campusId: '11111111-1111-1111-1111-111111111111',
-    fromSessionId: '22222222-2222-2222-2222-222222222222',
-    toSessionId: '33333333-3333-3333-3333-333333333333',
+    campusId: '11111111-1111-4111-8111-111111111111',
+    fromSessionId: '22222222-2222-4222-8222-222222222222',
+    toSessionId: '33333333-3333-4333-8333-333333333333',
   };
 
   it('accepts distinct source and target sessions', () => {
@@ -780,9 +829,9 @@ describe('cloneAcademicStructureSchema', () => {
 
 describe('startRolloverSchema', () => {
   const base = {
-    campusId: '11111111-1111-1111-1111-111111111111',
-    fromSessionId: '22222222-2222-2222-2222-222222222222',
-    toSessionId: '33333333-3333-3333-3333-333333333333',
+    campusId: '11111111-1111-4111-8111-111111111111',
+    fromSessionId: '22222222-2222-4222-8222-222222222222',
+    toSessionId: '33333333-3333-4333-8333-333333333333',
   };
 
   it('accepts distinct source and target sessions', () => {
@@ -800,7 +849,7 @@ describe('startRolloverSchema', () => {
 
 describe('setDocumentRequirementSchema', () => {
   const base = {
-    campusId: '11111111-1111-1111-1111-111111111111',
+    campusId: '11111111-1111-4111-8111-111111111111',
     minClassOrdinal: 7,
     maxClassOrdinal: 13,
     docType: 'transfer_certificate',
@@ -827,7 +876,7 @@ describe('setDocumentRequirementSchema', () => {
 
 describe('setDocumentSubmissionSchema', () => {
   const base = {
-    applicationId: '11111111-1111-1111-1111-111111111111',
+    applicationId: '11111111-1111-4111-8111-111111111111',
     docType: 'passport_photo',
     status: 'uploaded',
     uploadedCount: 2,
@@ -843,17 +892,17 @@ describe('setDocumentSubmissionSchema', () => {
 
   it('accepts a promised status with a deadline', () => {
     expect(
-      setDocumentSubmissionSchema.safeParse({ ...base, status: 'promised', promisedDeadline: '2026-09-01' }).success
+      setDocumentSubmissionSchema.safeParse({ ...base, status: 'promised', promisedDeadline: '2099-09-01' }).success
     ).toBe(true);
   });
 });
 
 describe('createTestSittingSchema', () => {
   const base = {
-    campusId: '11111111-1111-1111-1111-111111111111',
-    sessionId: '22222222-2222-2222-2222-222222222222',
-    classLevelId: '33333333-3333-3333-3333-333333333333',
-    startsAt: '2026-08-10T09:00',
+    campusId: '11111111-1111-4111-8111-111111111111',
+    sessionId: '22222222-2222-4222-8222-222222222222',
+    classLevelId: '33333333-3333-4333-8333-333333333333',
+    startsAt: '2099-08-10T09:00',
     capacity: 30,
   };
 
@@ -867,6 +916,7 @@ describe('createTestSittingSchema', () => {
 
   it('rejects a missing start time', () => {
     expect(createTestSittingSchema.safeParse({ ...base, startsAt: '' }).success).toBe(false);
+    expect(createTestSittingSchema.safeParse({ ...base, startsAt: '2020-01-05T09:00' }).success).toBe(false);
   });
 
   it('rejects a missing class', () => {
@@ -876,8 +926,8 @@ describe('createTestSittingSchema', () => {
 
 describe('allocateTestSeatSchema', () => {
   const base = {
-    sittingId: '11111111-1111-1111-1111-111111111111',
-    applicationId: '22222222-2222-2222-2222-222222222222',
+    sittingId: '11111111-1111-4111-8111-111111111111',
+    applicationId: '22222222-2222-4222-8222-222222222222',
   };
 
   it('accepts a valid allocation', () => {
@@ -890,7 +940,7 @@ describe('allocateTestSeatSchema', () => {
 });
 
 describe('setTestScoreSchema', () => {
-  const base = { candidateId: '11111111-1111-1111-1111-111111111111', subjectCode: 'math', obtained: 40, total: 50 };
+  const base = { candidateId: '11111111-1111-4111-8111-111111111111', subjectCode: 'math', obtained: 40, total: 50 };
 
   it('accepts a valid score', () => {
     expect(setTestScoreSchema.safeParse(base).success).toBe(true);
@@ -914,7 +964,7 @@ describe('setTestScoreSchema', () => {
 });
 
 describe('setTestAttendanceSchema', () => {
-  const base = { candidateId: '11111111-1111-1111-1111-111111111111', attendance: 'absent' };
+  const base = { candidateId: '11111111-1111-4111-8111-111111111111', attendance: 'absent' };
 
   it('accepts a valid attendance value', () => {
     expect(setTestAttendanceSchema.safeParse(base).success).toBe(true);
@@ -927,10 +977,10 @@ describe('setTestAttendanceSchema', () => {
 
 describe('bookInterviewSchema', () => {
   const base = {
-    applicationId: '11111111-1111-1111-1111-111111111111',
-    panelUserId: '22222222-2222-2222-2222-222222222222',
-    startsAt: '2026-08-10T11:00',
-    endsAt: '2026-08-10T11:20',
+    applicationId: '11111111-1111-4111-8111-111111111111',
+    panelUserId: '22222222-2222-4222-8222-222222222222',
+    startsAt: '2099-08-10T11:00',
+    endsAt: '2099-08-10T11:20',
   };
 
   it('accepts a valid booking', () => {
@@ -938,7 +988,8 @@ describe('bookInterviewSchema', () => {
   });
 
   it('rejects an end time at or before the start time', () => {
-    expect(bookInterviewSchema.safeParse({ ...base, endsAt: '2026-08-10T10:00' }).success).toBe(false);
+    expect(bookInterviewSchema.safeParse({ ...base, endsAt: '2099-08-10T10:00' }).success).toBe(false);
+    expect(bookInterviewSchema.safeParse({ ...base, startsAt: '2020-01-05T09:00', endsAt: '2020-01-05T09:20' }).success).toBe(false);
   });
 
   it('rejects a missing panel member', () => {
@@ -948,7 +999,7 @@ describe('bookInterviewSchema', () => {
 
 describe('cancelInterviewSchema', () => {
   it('accepts a valid id', () => {
-    expect(cancelInterviewSchema.safeParse({ interviewId: '11111111-1111-1111-1111-111111111111' }).success).toBe(true);
+    expect(cancelInterviewSchema.safeParse({ interviewId: '11111111-1111-4111-8111-111111111111' }).success).toBe(true);
   });
 
   it('rejects a non-uuid id', () => {
@@ -958,7 +1009,7 @@ describe('cancelInterviewSchema', () => {
 
 describe('submitScorecardSchema', () => {
   const base = {
-    interviewId: '11111111-1111-1111-1111-111111111111',
+    interviewId: '11111111-1111-4111-8111-111111111111',
     scores: { communication: 4, confidence: 4, academic_readiness: 3, parental_engagement: 4, overall_impression: 3 },
     recommendation: 'accept',
   };
@@ -986,7 +1037,7 @@ describe('submitScorecardSchema', () => {
 });
 
 describe('uploadDocumentSchema', () => {
-  const base = { applicationId: '11111111-1111-1111-1111-111111111111', docType: 'b_form' };
+  const base = { applicationId: '11111111-1111-4111-8111-111111111111', docType: 'b_form' };
 
   it('accepts a valid upload with no B-Form number', () => {
     expect(uploadDocumentSchema.safeParse(base).success).toBe(true);
@@ -1006,7 +1057,7 @@ describe('uploadDocumentSchema', () => {
 });
 
 describe('rejectDocumentSchema', () => {
-  const base = { documentId: '11111111-1111-1111-1111-111111111111', reason: 'Blurred scan' };
+  const base = { documentId: '11111111-1111-4111-8111-111111111111', reason: 'Blurred scan' };
 
   it('accepts a valid rejection', () => {
     expect(rejectDocumentSchema.safeParse(base).success).toBe(true);
@@ -1048,7 +1099,7 @@ describe('publicEnquirySchema', () => {
 });
 
 describe('recordAdmissionFeePaymentSchema', () => {
-  const base = { offerId: '11111111-1111-1111-1111-111111111111', amountRupees: 25000, mode: 'cash' as const };
+  const base = { offerId: '11111111-1111-4111-8111-111111111111', amountRupees: 25000, mode: 'cash' as const };
 
   it('accepts a valid payment', () => {
     expect(recordAdmissionFeePaymentSchema.safeParse(base).success).toBe(true);
@@ -1065,7 +1116,7 @@ describe('recordAdmissionFeePaymentSchema', () => {
 });
 
 describe('waiveAdmissionFeeSchema', () => {
-  const base = { offerId: '11111111-1111-1111-1111-111111111111', reason: 'Approved staff-child hardship waiver' };
+  const base = { offerId: '11111111-1111-4111-8111-111111111111', reason: 'Approved staff-child hardship waiver' };
 
   it('accepts a valid waiver reason', () => {
     expect(waiveAdmissionFeeSchema.safeParse(base).success).toBe(true);
@@ -1078,10 +1129,10 @@ describe('waiveAdmissionFeeSchema', () => {
 
 describe('enrolFromOfferSchema', () => {
   const base = {
-    offerId: '11111111-1111-1111-1111-111111111111',
-    sectionId: '22222222-2222-2222-2222-222222222222',
+    offerId: '11111111-1111-4111-8111-111111111111',
+    sectionId: '22222222-2222-4222-8222-222222222222',
     gender: 'male' as const,
-    paymentId: '33333333-3333-3333-3333-333333333333',
+    paymentId: '33333333-3333-4333-8333-333333333333',
   };
 
   it('accepts a payment-funded enrolment', () => {
@@ -1090,7 +1141,7 @@ describe('enrolFromOfferSchema', () => {
 
   it('accepts a waiver-funded enrolment', () => {
     const { paymentId: _paymentId, ...rest } = base;
-    expect(enrolFromOfferSchema.safeParse({ ...rest, waiverId: '44444444-4444-4444-4444-444444444444' }).success).toBe(true);
+    expect(enrolFromOfferSchema.safeParse({ ...rest, waiverId: '44444444-4444-4444-8444-444444444444' }).success).toBe(true);
   });
 
   it('rejects neither a payment nor a waiver', () => {
@@ -1099,7 +1150,7 @@ describe('enrolFromOfferSchema', () => {
   });
 
   it('rejects both a payment and a waiver at once', () => {
-    expect(enrolFromOfferSchema.safeParse({ ...base, waiverId: '44444444-4444-4444-4444-444444444444' }).success).toBe(false);
+    expect(enrolFromOfferSchema.safeParse({ ...base, waiverId: '44444444-4444-4444-8444-444444444444' }).success).toBe(false);
   });
 
   it('rejects a missing section', () => {
@@ -1115,7 +1166,7 @@ describe('uploadBrandingAssetSchema', () => {
   });
 
   it('accepts a campus-scoped upload', () => {
-    expect(uploadBrandingAssetSchema.safeParse({ ...base, campusId: '11111111-1111-1111-1111-111111111111' }).success).toBe(true);
+    expect(uploadBrandingAssetSchema.safeParse({ ...base, campusId: '11111111-1111-4111-8111-111111111111' }).success).toBe(true);
   });
 
   it('rejects an unknown asset type', () => {
@@ -1143,8 +1194,8 @@ describe('setTenantThemeSchema', () => {
 
 describe('setAttendancePolicySchema', () => {
   const base = {
-    campusId: '11111111-1111-1111-1111-111111111111',
-    sessionId: '22222222-2222-2222-2222-222222222222',
+    campusId: '11111111-1111-4111-8111-111111111111',
+    sessionId: '22222222-2222-4222-8222-222222222222',
     mode: 'daily' as const,
     startTime: '08:00',
     lateThresholdMinutes: 15,
@@ -1174,7 +1225,7 @@ describe('setAttendancePolicySchema', () => {
 });
 
 describe('bulkMarkAttendanceSchema', () => {
-  const base = { sectionId: '11111111-1111-1111-1111-111111111111', attendanceDate: '2026-08-01', exceptions: [] as unknown[] };
+  const base = { sectionId: '11111111-1111-4111-8111-111111111111', attendanceDate: '2026-08-01', exceptions: [] as unknown[] };
 
   it('accepts zero exceptions', () => {
     expect(bulkMarkAttendanceSchema.safeParse(base).success).toBe(true);
@@ -1184,7 +1235,7 @@ describe('bulkMarkAttendanceSchema', () => {
     expect(
       bulkMarkAttendanceSchema.safeParse({
         ...base,
-        exceptions: [{ enrolmentId: '22222222-2222-2222-2222-222222222222', status: 'absent' }],
+        exceptions: [{ enrolmentId: '22222222-2222-4222-8222-222222222222', status: 'absent' }],
       }).success
     ).toBe(true);
   });
@@ -1193,7 +1244,7 @@ describe('bulkMarkAttendanceSchema', () => {
     expect(
       bulkMarkAttendanceSchema.safeParse({
         ...base,
-        exceptions: [{ enrolmentId: '22222222-2222-2222-2222-222222222222', status: 'tardy' }],
+        exceptions: [{ enrolmentId: '22222222-2222-4222-8222-222222222222', status: 'tardy' }],
       }).success
     ).toBe(false);
   });
@@ -1201,7 +1252,7 @@ describe('bulkMarkAttendanceSchema', () => {
 
 describe('requestAttendanceCorrectionSchema', () => {
   const base = {
-    enrolmentId: '11111111-1111-1111-1111-111111111111',
+    enrolmentId: '11111111-1111-4111-8111-111111111111',
     attendanceDate: '2026-08-01',
     newStatus: 'present' as const,
     reason: 'Was marked absent by mistake',
@@ -1221,7 +1272,7 @@ describe('requestAttendanceCorrectionSchema', () => {
 });
 
 describe('decideAttendanceCorrectionSchema', () => {
-  const base = { correctionId: '11111111-1111-1111-1111-111111111111', note: 'Confirmed with the parent note on file' };
+  const base = { correctionId: '11111111-1111-4111-8111-111111111111', note: 'Confirmed with the parent note on file' };
 
   it('accepts a valid decision', () => {
     expect(decideAttendanceCorrectionSchema.safeParse(base).success).toBe(true);
@@ -1233,7 +1284,7 @@ describe('decideAttendanceCorrectionSchema', () => {
 });
 
 describe('recomputeMonthlyAttendanceSchema', () => {
-  const base = { campusId: '11111111-1111-1111-1111-111111111111', year: 2026, month: 8 };
+  const base = { campusId: '11111111-1111-4111-8111-111111111111', year: 2026, month: 8 };
 
   it('accepts a valid campus/year/month', () => {
     expect(recomputeMonthlyAttendanceSchema.safeParse(base).success).toBe(true);
@@ -1249,7 +1300,7 @@ describe('recomputeMonthlyAttendanceSchema', () => {
 });
 
 describe('dispatchAbsenteeNotificationsSchema', () => {
-  const base = { campusId: '11111111-1111-1111-1111-111111111111', date: '2026-08-01' };
+  const base = { campusId: '11111111-1111-4111-8111-111111111111', date: '2026-08-01' };
 
   it('accepts a valid campus/date', () => {
     expect(dispatchAbsenteeNotificationsSchema.safeParse(base).success).toBe(true);
@@ -1262,8 +1313,8 @@ describe('dispatchAbsenteeNotificationsSchema', () => {
 
 describe('createHomeworkSchema', () => {
   const base = {
-    sectionId: '11111111-1111-1111-1111-111111111111',
-    subjectId: '22222222-2222-2222-2222-222222222222',
+    sectionId: '11111111-1111-4111-8111-111111111111',
+    subjectId: '22222222-2222-4222-8222-222222222222',
     title: 'Chapter 3 exercises',
     assignedDate: '2026-08-01',
     dueDate: '2026-08-08',
@@ -1315,6 +1366,8 @@ describe('bellSegmentSchema', () => {
   it('rejects a segment where end is not after start', () => {
     expect(bellSegmentSchema.safeParse({ kind: 'TEACHING', startTime: '08:40', endTime: '08:00' }).success).toBe(false);
     expect(bellSegmentSchema.safeParse({ kind: 'TEACHING', startTime: '08:00', endTime: '08:00' }).success).toBe(false);
+    expect(bellSegmentSchema.safeParse({ kind: 'TEACHING', startTime: '08:00', endTime: '11:00' }).success).toBe(true);
+    expect(bellSegmentSchema.safeParse({ kind: 'TEACHING', startTime: '08:00', endTime: '23:00' }).success).toBe(false);
   });
 });
 
@@ -1350,7 +1403,7 @@ describe('createBellTemplateSchema', () => {
 });
 
 describe('createBellCalendarRuleSchema', () => {
-  const base = { shift: 'MORNING' as const, bellTemplateId: '11111111-1111-1111-1111-111111111111', weekday: 5 };
+  const base = { shift: 'MORNING' as const, bellTemplateId: '11111111-1111-4111-8111-111111111111', weekday: 5 };
 
   it('accepts a Friday (weekday 5) rule with default precedence', () => {
     const result = createBellCalendarRuleSchema.safeParse(base);
@@ -1379,7 +1432,7 @@ describe('createTimetableVersionSchema', () => {
 });
 
 describe('upsertTimetableSlotSchema', () => {
-  const base = { weekday: 1, periodNo: 3, subjectId: '11111111-1111-1111-1111-111111111111' };
+  const base = { weekday: 1, periodNo: 3, subjectId: '11111111-1111-4111-8111-111111111111' };
 
   it('accepts a slot with no teacher/room override', () => {
     const result = upsertTimetableSlotSchema.safeParse(base);
@@ -1418,10 +1471,10 @@ describe('upsertTimetableSlotSchema', () => {
 
 describe('createTeachableSubjectSchema', () => {
   const base = {
-    staffId: '11111111-1111-1111-1111-111111111111',
-    subjectId: '22222222-2222-2222-2222-222222222222',
-    classLevelFromId: '33333333-3333-3333-3333-333333333333',
-    classLevelToId: '44444444-4444-4444-4444-444444444444',
+    staffId: '11111111-1111-4111-8111-111111111111',
+    subjectId: '22222222-2222-4222-8222-222222222222',
+    classLevelFromId: '33333333-3333-4333-8333-333333333333',
+    classLevelToId: '44444444-4444-4444-8444-444444444444',
   };
 
   it('accepts a grant with no stream restriction', () => {
@@ -1443,9 +1496,9 @@ describe('createTeachableSubjectSchema', () => {
 
 describe('assignSubstitutionSchema', () => {
   const base = {
-    slotId: '11111111-1111-1111-1111-111111111111',
+    slotId: '11111111-1111-4111-8111-111111111111',
     subDate: '2026-08-03',
-    substituteStaffId: '22222222-2222-2222-2222-222222222222',
+    substituteStaffId: '22222222-2222-4222-8222-222222222222',
     reason: 'leave',
   };
 
@@ -1484,7 +1537,7 @@ describe('requestAuditExportSchema', () => {
   });
 
   it('accepts an explicit campus filter', () => {
-    const result = requestAuditExportSchema.safeParse({ ...base, campusId: '11111111-1111-1111-1111-111111111111' });
+    const result = requestAuditExportSchema.safeParse({ ...base, campusId: '11111111-1111-4111-8111-111111111111' });
     expect(result.success).toBe(true);
   });
 
@@ -1504,9 +1557,9 @@ describe('requestAuditExportSchema', () => {
 
 describe('recordConsentSchema', () => {
   const base = {
-    studentId: '11111111-1111-1111-1111-111111111111',
+    studentId: '11111111-1111-4111-8111-111111111111',
     purposeCode: 'student_photo_marketing',
-    guardianId: '22222222-2222-2222-2222-222222222222',
+    guardianId: '22222222-2222-4222-8222-222222222222',
     decision: 'granted',
     channel: 'counter',
   };
@@ -1534,12 +1587,12 @@ describe('recordConsentSchema', () => {
 
 describe('buildGalleryExportSchema', () => {
   it('accepts a whole campus', () => {
-    expect(buildGalleryExportSchema.safeParse({ campusId: '11111111-1111-1111-1111-111111111111' }).success).toBe(true);
+    expect(buildGalleryExportSchema.safeParse({ campusId: '11111111-1111-4111-8111-111111111111' }).success).toBe(true);
   });
 
   it('accepts an empty section filter as "no section filter"', () => {
     expect(
-      buildGalleryExportSchema.safeParse({ campusId: '11111111-1111-1111-1111-111111111111', sectionId: '' }).success,
+      buildGalleryExportSchema.safeParse({ campusId: '11111111-1111-4111-8111-111111111111', sectionId: '' }).success,
     ).toBe(true);
   });
 
@@ -1580,8 +1633,8 @@ describe('exam term weightage, as basis points', () => {
 
 describe('upsertExamTermSchema', () => {
   const base = {
-    campusId: '11111111-1111-1111-1111-111111111111',
-    sessionId: '22222222-2222-2222-2222-222222222222',
+    campusId: '11111111-1111-4111-8111-111111111111',
+    sessionId: '22222222-2222-4222-8222-222222222222',
     code: 'T1',
     name: 'First Term',
     sequence: 1,
@@ -1663,8 +1716,8 @@ describe('exam subject components', () => {
 
 describe('upsertExamSubjectSchema', () => {
   const base = {
-    examTermId: '11111111-1111-1111-1111-111111111111',
-    classSubjectId: '22222222-2222-2222-2222-222222222222',
+    examTermId: '11111111-1111-4111-8111-111111111111',
+    classSubjectId: '22222222-2222-4222-8222-222222222222',
     components: [
       { component: 'theory' as const, maxMarks: 65, passMarks: 23 },
       { component: 'practical' as const, maxMarks: 20, passMarks: 7 },
@@ -2014,5 +2067,68 @@ describe('FR-I14 OCR review', () => {
     expect(markApprovalError('1 candidate has an OCR mark no teacher has confirmed: GR-0007')).toBe(
       '1 candidate has an OCR mark no teacher has confirmed: GR-0007',
     );
+  });
+});
+
+describe('bulkFeePlanOverrideSchema', () => {
+  const base = { lineIds: ['11111111-1111-4111-8111-111111111111'], amountRupees: 2500, reason: 'Staff child', approve: false };
+
+  it('accepts a change for selected students', () => {
+    expect(bulkFeePlanOverrideSchema.safeParse(base).success).toBe(true);
+  });
+
+  it('rejects no students selected', () => {
+    expect(bulkFeePlanOverrideSchema.safeParse({ ...base, lineIds: [] }).success).toBe(false);
+  });
+
+  it('rejects a blank reason', () => {
+    expect(bulkFeePlanOverrideSchema.safeParse({ ...base, reason: '  ' }).success).toBe(false);
+  });
+});
+
+
+describe('bankQuestionSchema', () => {
+  const base = { classSubjectId: '00000000-0000-4000-8000-000000000000', chapter: 'Ch.1', marks: 1, text: 'Unit of force?', optionA: '', optionB: '', optionC: '', optionD: '', answer: '', difficulty: 'medium' as const };
+  it('needs four options and a correct option for an MCQ', () => {
+    expect(bankQuestionSchema.safeParse({ ...base, type: 'mcq' }).success).toBe(false);
+    expect(bankQuestionSchema.safeParse({ ...base, type: 'mcq', optionA: 'N', optionB: 'J', optionC: 'W', optionD: 'Pa' }).success).toBe(false);
+    expect(bankQuestionSchema.safeParse({ ...base, type: 'mcq', optionA: 'N', optionB: 'J', optionC: 'W', optionD: 'Pa', answer: 'A' }).success).toBe(true);
+  });
+  it('accepts a short question without options or answer', () => {
+    expect(bankQuestionSchema.safeParse({ ...base, type: 'short', marks: 2 }).success).toBe(true);
+  });
+});
+
+describe('addStructureLineSchema months vs frequency', () => {
+  const base = {
+    structureId: '11111111-1111-4111-8111-111111111111',
+    classFromId: '22222222-2222-4222-8222-222222222222',
+    feeHeadId: '33333333-3333-4333-8333-333333333333',
+    amountRupees: 1500,
+  };
+  const all = Array.from({ length: 12 }, (_, i) => i);
+
+  it('rejects a quarterly fee billed in all 12 months', () => {
+    expect(addStructureLineSchema.safeParse({ ...base, frequency: 'quarterly', months: all }).success).toBe(false);
+  });
+
+  it('accepts a quarterly fee billed in 4 months and a monthly fee in 12', () => {
+    expect(addStructureLineSchema.safeParse({ ...base, frequency: 'quarterly', months: [0, 3, 6, 9] }).success).toBe(true);
+    expect(addStructureLineSchema.safeParse({ ...base, frequency: 'monthly', months: all }).success).toBe(true);
+  });
+
+  it('rejects an annual fee billed in more than 2 months', () => {
+    expect(addStructureLineSchema.safeParse({ ...base, frequency: 'annual', months: [3, 4, 5] }).success).toBe(false);
+  });
+});
+
+describe('plain error wording', () => {
+  it('says a bare min(0) number cannot be negative', () => {
+    const r = z.object({ n: z.number().min(0) }).safeParse({ n: -1 });
+    expect(r.success ? '' : r.error.issues[0]?.message).toBe('Cannot be negative');
+  });
+  it('keeps a schema’s own message', () => {
+    const r = z.object({ n: z.number().min(0, 'Own message') }).safeParse({ n: -1 });
+    expect(r.success ? '' : r.error.issues[0]?.message).toBe('Own message');
   });
 });

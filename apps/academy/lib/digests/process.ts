@@ -7,6 +7,7 @@ type Db = SupabaseClient<Database>;
 
 const claimedSchema = z.object({
   delivery_id: z.string().uuid(),
+  tenant_id: z.string().uuid().nullable().optional(),
   channel: z.enum(['email', 'sms', 'whatsapp']),
   language_code: z.string(),
   to_msisdn: z.string().nullable(),
@@ -28,6 +29,7 @@ export function toMessage(row: z.infer<typeof claimedSchema>): DigestMessage {
     body: row.body ?? '',
     variables: row.variables ?? [],
     templateName: row.template_name ?? null,
+    tenantId: row.tenant_id ?? null,
   };
 }
 

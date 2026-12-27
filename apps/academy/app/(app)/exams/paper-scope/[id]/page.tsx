@@ -1,8 +1,11 @@
-import Link from 'next/link';
+import { humanize } from '@/lib/utils';
+import Link from '@/components/app-link';
 import { notFound } from 'next/navigation';
 import { supabaseServer } from '@/lib/supabase/server';
 import { Badge } from '@/components/ui/badge';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+
+export const metadata = { title: 'Paper scope' };
 
 const one = <T,>(v: T | T[] | null): T | null => (Array.isArray(v) ? (v[0] ?? null) : v);
 
@@ -32,10 +35,10 @@ export default async function PaperDetailPage({ params }: { params: Promise<{ id
           ← All papers
         </Link>
         <h1 className="text-2xl font-semibold">{paper.title}</h1>
-        <p className="flex items-center gap-2 text-sm text-muted-foreground">
+        <p className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
           {one(paper.class_level)?.name_en} · {one(paper.subject)?.name_en}
-          <Badge variant={paper.status === 'generated' ? 'success' : 'outline'}>{paper.status}</Badge>
-          {paper.untaught_override && <Badge variant="outline">includes untaught chapters (override confirmed)</Badge>}
+          <Badge variant={paper.status === 'generated' ? 'success' : 'outline'}>{humanize(paper.status)}</Badge>
+          {paper.untaught_override && <Badge variant="outline">Includes chapters not yet taught</Badge>}
         </p>
         {paper.error && <p className="text-sm text-destructive">{paper.error}</p>}
       </div>

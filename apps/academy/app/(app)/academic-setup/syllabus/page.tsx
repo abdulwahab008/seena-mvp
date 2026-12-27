@@ -1,15 +1,21 @@
 import { supabaseServer } from '@/lib/supabase/server';
-import { BOARDS } from '@/lib/validation';
+import { BOARDS } from '@/lib/validation/common';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { CloneForm, UnitForm, UnitList, type UnitRow } from './syllabus-editor';
+import { pickActiveCampus } from '@/lib/campus-context';
+import { AutoSubmit } from '@/components/ui/auto-submit';
+import { frameCampuses } from '@/lib/frame';
+import { PageHeader } from '@/components/ui/page-header';
+
+export const metadata = { title: 'Annual syllabus' };
 
 type SearchParams = { class?: string; subject?: string; board?: string; session?: string };
 
 export default async function SyllabusPage({ searchParams }: { searchParams: Promise<SearchParams> }) {
   const sp = await searchParams;
   const supabase = await supabaseServer();
-  const { data: campuses } = await supabase.from('campus').select('id').eq('status', 'active').order('code').limit(1);
-  const campusId = campuses?.[0]?.id;
+  const { data: campuses } = await frameCampuses();
+  const campusId = (await pickActiveCampus(campuses))?.id;
   const [{ data: classes }, { data: subjects }, { data: sessions }] = await Promise.all([
     supabase.from('class_level').select('id, name_en').eq('is_active', true).order('ordinal'),
     supabase.from('subject').select('id, name_en').eq('is_active', true).order('name_en'),
@@ -24,12 +30,13 @@ export default async function SyllabusPage({ searchParams }: { searchParams: Pro
   if (campusId && classId && subjectId && sessionId) {
     const { data } = await supabase
       .from('syllabus_unit')
-      .select('id, sequence, title, title_ur, planned_periods, target_month, topics:syllabus_topic(id, sequence, title, planned_periods)')
+      .select('id, sequence, title, title_ur, planned_periods, target_month, topics:syllabus_topic(id, sequence, title, planned_periods), chapters:syllabus_unit_source_chapter(id, source_book, source_chapter)')
       .eq('campus_id', campusId).eq('session_id', sessionId).eq('class_level_id', classId).eq('subject_id', subjectId).eq('board', board)
       .order('sequence');
     units = (data ?? []).map((u) => ({
       id: u.id, sequence: u.sequence, title: u.title, titleUr: u.title_ur, plannedPeriods: u.planned_periods, targetMonth: u.target_month,
       topics: [...(u.topics ?? [])].sort((a, b) => a.sequence - b.sequence).map((t) => ({ id: t.id, sequence: t.sequence, title: t.title, plannedPeriods: t.planned_periods })),
+      chapters: (u.chapters ?? []).map((c) => ({ id: c.id, book: c.source_book, chapter: c.source_chapter })),
     }));
   }
 
@@ -48,12 +55,7 @@ export default async function SyllabusPage({ searchParams }: { searchParams: Pro
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-semibold">Annual syllabus</h1>
-        <p className="text-sm text-muted-foreground">
-          FR-H08 — chapters and topics per class, subject and board, in order. FBISE and Punjab Board versions of the same subject sit side by side; copying to a new session keeps every chapter&apos;s lineage and moves its target month a year on.
-        </p>
-      </div>
+      <PageHeader title="Annual syllabus" description="Chapters and topics per class, subject and board, in order. FBISE and Punjab Board versions of the same subject sit side by side; copying to a new session keeps every chapter&apos;s lineage and moves its target month a year on." />
 
       <form method="get" className="flex flex-wrap items-end gap-3 text-sm">
         {select('Class', classId, (classes ?? []).map((c) => ({ id: c.id, label: c.name_en })))}
@@ -63,6 +65,7 @@ export default async function SyllabusPage({ searchParams }: { searchParams: Pro
         <button type="submit" className="h-9 rounded-md border px-3">
           Show
         </button>
+        <AutoSubmit />
       </form>
 
       {campusId && classId && subjectId && sessionId ? (

@@ -1,0 +1,56 @@
+import { notFound } from 'next/navigation';
+import { supabaseServer } from '@/lib/supabase/server';
+import { one } from '@/lib/hr/current-role';
+import { pickActiveCampus } from '@/lib/campus-context';
+import { todayPk } from '@/lib/dates';
+import { EmptyState } from '@/components/ui/empty-state';
+import { roleLabel } from '@/lib/staff-roles';
+import { StaffAttendanceDate, StaffRegister, type StaffMark } from './staff-register';
+import { frameActor, frameCampuses } from '@/lib/frame';
+import { PageHeader } from '@/components/ui/page-header';
+
+export const metadata = { title: 'Staff attendance' };
+
+export const dynamic = 'force-dynamic';
+
+const MARKING_ROLES = ['super_admin', 'owner', 'principal', 'hr_manager'];
+
+export default async function StaffAttendancePage({ searchParams }: { searchParams: Promise<{ date?: string }> }) {
+  const actor = await frameActor();
+  if (!actor || !MARKING_ROLES.includes(actor.role)) notFound();
+  const raw = (await searchParams).date;
+  const date = raw && /^\d{4}-\d{2}-\d{2}$/.test(raw) ? raw : todayPk();
+
+  const supabase = await supabaseServer();
+  const { data: campuses } = await frameCampuses();
+  const campus = await pickActiveCampus(campuses);
+  if (!campus) return <EmptyState title="No campus selected" description="Choose a campus from the switcher at the top." />;
+
+  const [{ data: staffRows }, { data: marks }] = await Promise.all([
+    supabase.from('staff').select('id, full_name, employee_code, login_role, designation:designation_id(name_en)').eq('campus_id', campus.id).eq('employment_status', 'active').order('full_name'),
+    supabase.from('staff_attendance').select('staff_id, status, source').eq('campus_id', campus.id).eq('att_date', date),
+  ]);
+  const byStaff = new Map((marks ?? []).map((m) => [m.staff_id, m]));
+  const staff: StaffMark[] = (staffRows ?? []).map((s) => ({
+    id: s.id,
+    name: s.full_name,
+    code: s.employee_code,
+    role: one(s.designation)?.name_en ?? (s.login_role ? roleLabel(s.login_role) : null),
+    status: byStaff.get(s.id)?.status ?? null,
+    source: byStaff.get(s.id)?.source ?? null,
+  }));
+
+  return (
+    <div className="mx-auto max-w-5xl space-y-5">
+      <div className="flex flex-wrap items-end justify-between gap-3">
+        <PageHeader title="Staff attendance" description={<>{campus.name}. Approved leave and biometric punches are kept.</>} className="mb-0" />
+        <StaffAttendanceDate date={date} max={todayPk()} />
+      </div>
+      {staff.length === 0 ? (
+        <EmptyState title="No active staff" description="Register staff under Staff first." />
+      ) : (
+        <StaffRegister key={date} campusId={campus.id} date={date} staff={staff} savedCount={(marks ?? []).length} />
+      )}
+    </div>
+  );
+}

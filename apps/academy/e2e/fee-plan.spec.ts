@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { pageReady } from './support/ready';
 import { createClient } from '@supabase/supabase-js';
 import { randomUUID } from 'node:crypto';
 
@@ -86,26 +87,24 @@ test('enrolling a student auto-builds a fee plan, and an override needs approval
   const { email, password } = await seedOwnerWithPublishedStructure();
 
   await page.goto('/login');
-  await page.waitForLoadState('networkidle');
+  await pageReady(page);
   await page.getByLabel('Email').fill(email);
   await page.getByLabel('Password').fill(password);
   await page.getByRole('button', { name: 'Sign in' }).click();
   await expect(page).toHaveURL(/\/dashboard$/);
 
-  await page.goto('/students');
-  await page.waitForLoadState('networkidle');
+  await page.goto('/students?admit=1');
+  await pageReady(page);
   await page.getByTestId('student-gender-trigger').click();
   await page.getByRole('option', { name: 'Female', exact: true }).click();
   await page.getByLabel('Name', { exact: true }).fill('Fee Plan Child');
   await page.getByLabel('Date of birth').fill('2015-04-12');
+  await page.getByTestId('student-section-trigger').click();
+  await page.getByRole('option', { name: 'Class 1 A', exact: true }).click();
   await page.getByRole('button', { name: 'Admit student' }).click();
   await expect(page).toHaveURL(/\/students\/[0-9a-f-]+$/);
 
   // FR-K04: enrolling auto-snapshots the published structure's applicable line.
-  await page.getByTestId('enrol-section-trigger').click();
-  await page.getByRole('option', { name: 'Class 1 · A' }).click();
-  await page.getByRole('button', { name: 'Enrol into section' }).click();
-  await expect(page.getByText('Enrolled.')).toBeVisible();
 
   const feeLine = page.getByTestId('fee-plan-line-TUITION');
   await expect(feeLine).toBeVisible();

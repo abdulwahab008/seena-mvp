@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { pageReady } from './support/ready';
 import { seedFeesTenant, SEED_PASSWORD } from './support/fees-seed';
 
 // FR-J04: end-of-session promotion decisions derived from the annual result by
@@ -9,7 +10,6 @@ import { seedFeesTenant, SEED_PASSWORD } from './support/fees-seed';
 //   AC4  overriding Detained -> Promoted on trial stores the actor and reason.
 
 test('the rule produces Compartment and Detained, and an override is recorded', async ({ page }) => {
-  test.setTimeout(120000);
   const { db, email, tenant, campusId, challans } = await seedFeesTenant(2, 'promo-e2e');
   const { data: session } = await db.from('academic_session').select('id').eq('tenant_id', tenant).single();
   const { data: section } = await db.from('class_section').select('id, class_level_id').eq('tenant_id', tenant).single();
@@ -56,7 +56,7 @@ test('the rule produces Compartment and Detained, and an override is recorded', 
   expect(error).toBeNull();
 
   await page.goto('/login');
-  await page.waitForLoadState('networkidle');
+  await pageReady(page);
   await page.getByLabel('Email').fill(email);
   await page.getByLabel('Password').fill(SEED_PASSWORD);
   await page.getByRole('button', { name: 'Sign in' }).click();

@@ -2,10 +2,12 @@
 
 import { useState, useTransition } from 'react';
 import { useForm, Controller } from 'react-hook-form';
+import type { z } from 'zod';
 import { zodResolver } from '@hookform/resolvers/zod';
+import Link from '@/components/app-link';
 import { toast } from 'sonner';
 import { setAttendancePolicy, previewAttendanceStatus } from './actions';
-import { setAttendancePolicySchema, ATTENDANCE_MODES, type SetAttendancePolicyInput } from '@/lib/validation';
+import { setAttendancePolicySchema, ATTENDANCE_MODES, type SetAttendancePolicyInput } from '@/lib/validation/academic-setup';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -16,7 +18,6 @@ export type PolicyRow = {
   lateThresholdMinutes: number;
   lockWindowHours: number;
   mode: string;
-  saturdayWorking: boolean;
 } | null;
 
 function StatusPreview({ campusId, sessionId }: { campusId: string; sessionId: string }) {
@@ -57,7 +58,7 @@ export function PolicyForm({ campusId, sessionId, current }: { campusId: string;
     handleSubmit,
     control,
     formState: { errors },
-  } = useForm<SetAttendancePolicyInput>({
+  } = useForm<z.input<typeof setAttendancePolicySchema>, unknown, SetAttendancePolicyInput>({
     resolver: zodResolver(setAttendancePolicySchema),
     defaultValues: {
       campusId,
@@ -66,7 +67,6 @@ export function PolicyForm({ campusId, sessionId, current }: { campusId: string;
       startTime: current?.startTime ?? '08:00',
       lateThresholdMinutes: current?.lateThresholdMinutes ?? 15,
       lockWindowHours: current?.lockWindowHours ?? 24,
-      saturdayWorking: current?.saturdayWorking ?? false,
     },
   });
 
@@ -80,7 +80,6 @@ export function PolicyForm({ campusId, sessionId, current }: { campusId: string;
     if (values.halfDayCutoffTime) fd.set('halfDayCutoffTime', values.halfDayCutoffTime);
     fd.set('lockWindowHours', String(values.lockWindowHours));
     if (values.minAttendancePct !== undefined) fd.set('minAttendancePct', String(values.minAttendancePct));
-    fd.set('saturdayWorking', String(values.saturdayWorking));
 
     startTransition(async () => {
       const result = await setAttendancePolicy({ error: null }, fd);
@@ -92,7 +91,7 @@ export function PolicyForm({ campusId, sessionId, current }: { campusId: string;
   return (
     <div className="space-y-4">
       {!current && (
-        <p className="rounded-lg border border-amber-300 bg-amber-50 p-3 text-sm text-amber-800" data-testid="attendance-policy-unconfigured">
+        <p className="rounded-lg border border-warning/30 bg-warning-muted p-3 text-sm text-foreground" data-testid="attendance-policy-unconfigured">
           Attendance policy not configured for this session — contact your Principal.
         </p>
       )}
@@ -141,10 +140,13 @@ export function PolicyForm({ campusId, sessionId, current }: { campusId: string;
           <Label htmlFor="minAttendancePct">Min attendance % (optional)</Label>
           <Input id="minAttendancePct" type="number" min={0} max={100} {...register('minAttendancePct')} />
         </div>
-        <label className="flex items-end gap-2 self-end pb-2 text-sm">
-          <input type="checkbox" {...register('saturdayWorking')} />
-          Saturday is a working day
-        </label>
+        <p className="self-end pb-2 text-sm text-muted-foreground">
+          School days are set on{' '}
+          <Link href="/academic-setup/bell-templates" className="underline">
+            School timings
+          </Link>
+          .
+        </p>
         <Button type="submit" disabled={pending} className="col-span-full w-fit" data-testid="attendance-policy-save">
           {pending ? 'Saving…' : 'Save policy'}
         </Button>

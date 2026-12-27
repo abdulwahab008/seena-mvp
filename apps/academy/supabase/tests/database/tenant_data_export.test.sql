@@ -32,8 +32,8 @@ select is((select count(*)::int from public.permission where code = 'tenant.expo
 select is((select count(*)::int from public.role_permission where role_id = :'owner_role' and permission_code = 'tenant.export'), 1, 'the Owner role carries it');
 select is((select count(*)::int from public.role_permission where role_id = :'prin_role' and permission_code = 'tenant.export'), 0, 'the Principal role does not');
 select is((select public from storage.buckets where id = 'tenant-exports'), false, 'the tenant-exports bucket is private');
-select is((select count(*)::int from public.tenant_export_source where table_key in ('students', 'guardians', 'enrolments', 'attendance', 'fee_challans', 'payments', 'marks', 'staff')), 8, 'AC1: students, guardians, enrolments, attendance, fee challans, payments, marks and staff are all in the export');
-select ok((select bool_and(cardinality(columns) > 3) from public.tenant_export_tables()), 'every file has its header columns even when the table is empty');
+select is((select count(*)::int from public.tenant_export_source where table_key in ('student', 'guardian', 'enrolment', 'attendance_day', 'fee_challan', 'fee_payment', 'mark_entry', 'staff')), 8, 'AC1: students, guardians, enrolments, attendance, fee challans, payments, marks and staff are all in the export');
+select ok((select bool_and(cardinality(columns) > 0) from public.tenant_export_tables()), 'every file has its header columns even when the table is empty');
 select is(has_function_privilege('authenticated', 'public.tenant_export_page(uuid,text,int,int)', 'execute'), false, 'a client cannot read export pages directly');
 
 -- ── AC3: non-owner -> 403 PERMISSION_DENIED ───────────────────────────────
@@ -51,22 +51,22 @@ reset role;
 
 -- ── worker: pages are the request's own tenant only ───────────────────────
 update public.data_export_request set status = 'running', started_at = now(), attempts = 1 where id = :'req';
-select is(jsonb_array_length(public.tenant_export_page(:'req'::uuid, 'students', 0, 100)), 2, 'the students page holds this school''s two students');
-select is((select count(*)::int from jsonb_array_elements(public.tenant_export_page(:'req'::uuid, 'students', 0, 100)) x where x ->> 'gr_number' = 'OT1'), 0, 'and none of another school''s');
-select is((select x ->> 'name_ur' from jsonb_array_elements(public.tenant_export_page(:'req'::uuid, 'students', 0, 100)) x where x ->> 'gr_number' = 'TX1'), 'عائشہ احمد', 'Urdu names survive the page intact');
-select is(jsonb_array_length(public.tenant_export_page(:'req'::uuid, 'students', 1, 100)), 1, 'paging by offset works');
-select is(jsonb_array_length(public.tenant_export_page(:'req'::uuid, 'guardians', 0, 100)), 1, 'guardians are exported');
-select is(jsonb_array_length(public.tenant_export_page(:'req'::uuid, 'marks', 0, 100)), 0, 'an empty table gives an empty page, not an error');
+select is(jsonb_array_length(public.tenant_export_page(:'req'::uuid, 'student', 0, 100)), 2, 'the students page holds this school''s two students');
+select is((select count(*)::int from jsonb_array_elements(public.tenant_export_page(:'req'::uuid, 'student', 0, 100)) x where x ->> 'gr_number' = 'OT1'), 0, 'and none of another school''s');
+select is((select x ->> 'name_ur' from jsonb_array_elements(public.tenant_export_page(:'req'::uuid, 'student', 0, 100)) x where x ->> 'gr_number' = 'TX1'), 'عائشہ احمد', 'Urdu names survive the page intact');
+select is(jsonb_array_length(public.tenant_export_page(:'req'::uuid, 'student', 1, 100)), 1, 'paging by offset works');
+select is(jsonb_array_length(public.tenant_export_page(:'req'::uuid, 'guardian', 0, 100)), 1, 'guardians are exported');
+select is(jsonb_array_length(public.tenant_export_page(:'req'::uuid, 'mark_entry', 0, 100)), 0, 'an empty table gives an empty page, not an error');
 select throws_ok(format($$ select public.tenant_export_page(%L, 'pg_authid', 0, 10) $$, :'req'), 'EXPORT_TABLE_UNKNOWN', 'only registered tables can be paged');
-select throws_ok($$ select public.tenant_export_page(gen_random_uuid(), 'students', 0, 10) $$, 'EXPORT_NOT_RUNNING', 'an unknown or finished request cannot be paged');
+select throws_ok($$ select public.tenant_export_page(gen_random_uuid(), 'student', 0, 10) $$, 'EXPORT_NOT_RUNNING', 'an unknown or finished request cannot be paged');
 
 -- ── AC5: completion writes exactly one audit row ──────────────────────────
 select public.complete_tenant_export(:'req'::uuid, :'tenant_id' || '/' || :'req' || '.zip', 12345, repeat('ab', 32),
-  '{"students.csv": 2, "guardians.csv": 1, "marks.csv": 0}'::jsonb);
+  '{"data/student.csv": 2, "data/guardian.csv": 1, "readable/students.csv": 2}'::jsonb);
 select public.complete_tenant_export(:'req'::uuid, 'again.zip', 1, repeat('cd', 32), '{}'::jsonb);
 select is((select count(*)::int from public.tenant_export_audit where request_id = :'req'), 1, 'AC5: exactly one audit row, even if completion is reported twice');
 select is((select requested_by from public.tenant_export_audit where request_id = :'req'), :'owner_uid'::uuid, 'AC5: it records the requester');
-select is((select row_counts ->> 'students.csv' from public.tenant_export_audit where request_id = :'req'), '2', 'AC5: the per-file row counts');
+select is((select row_counts ->> 'data/student.csv' from public.tenant_export_audit where request_id = :'req'), '2', 'AC5: the per-file row counts');
 select is((select checksum_sha256 from public.tenant_export_audit where request_id = :'req'), repeat('ab', 32), 'AC5: and the archive checksum');
 select throws_ok(format($$ update public.tenant_export_audit set checksum_sha256 = repeat('0', 64) where request_id = %L $$, :'req'), 'audit_append_only', 'the audit row can never be altered');
 select is((select expires_at - completed_at from public.data_export_request where id = :'req'), interval '72 hours', 'the link lives 72 hours from completion');

@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { pageReady } from './support/ready';
 import { createClient } from '@supabase/supabase-js';
 import { randomUUID } from 'node:crypto';
 import { makeSolidPng } from './fixtures/png';
@@ -32,38 +33,36 @@ test('an owner uploads a branding logo — too-small is refused, a valid one act
   const { email, password } = await seedOwner();
 
   await page.goto('/login');
-  await page.waitForLoadState('networkidle');
+  await pageReady(page);
   await page.getByLabel('Email').fill(email);
   await page.getByLabel('Password').fill(password);
   await page.getByRole('button', { name: 'Sign in' }).click();
   await expect(page).toHaveURL(/\/dashboard$/);
 
   await page.goto('/branding');
-  await page.waitForLoadState('networkidle');
+  await pageReady(page);
 
   // AC1: a logo narrower than the required minimum is rejected, naming it.
-  await page.getByTestId('branding-file-input').setInputFiles({
+  await page.getByTestId('branding-file-input-logo').setInputFiles({
     name: 'small-logo.png',
     mimeType: 'image/png',
     buffer: makeSolidPng(400, 300),
   });
-  await page.getByTestId('branding-upload-submit').click();
   await expect(page.getByText('Image is too small — minimum width for a logo is 600px.')).toBeVisible();
   await expect(page.locator('[data-testid^="branding-asset-row-"]')).toHaveCount(0);
 
   // AC2/AC3: a valid tenant-wide logo uploads, activates, and is listed.
-  await page.getByTestId('branding-file-input').setInputFiles({
+  await page.getByTestId('branding-file-input-logo').setInputFiles({
     name: 'logo.png',
     mimeType: 'image/png',
     buffer: makeSolidPng(800, 600),
   });
-  await page.getByTestId('branding-upload-submit').click();
-  await expect(page.getByText('Branding asset uploaded.')).toBeVisible();
+  await expect(page.getByText('Picture uploaded.')).toBeVisible();
 
   const row = page.locator('[data-testid^="branding-asset-row-"]');
   await expect(row).toBeVisible();
-  await expect(row).toContainText('logo · Tenant-wide');
-  await expect(row).toContainText('v1 · 800×600px');
+  await expect(row).toContainText('Logo');
+  await expect(row).toContainText('800×600px · version 1');
 
   const testId = await row.getAttribute('data-testid');
   const assetId = testId!.replace('branding-asset-row-', '');
@@ -80,8 +79,9 @@ test('an owner uploads a branding logo — too-small is refused, a valid one act
   expect(imageResponse.headers.get('content-type')).toBe('image/png');
 
   // Theme colours save independently of the asset flow.
+  await page.getByText('Colours', { exact: true }).click();
   await page.locator('#theme-primary').fill('#112233');
   await page.locator('#theme-secondary').fill('#445566');
   await page.getByTestId('theme-save').click();
-  await expect(page.getByText('Theme saved.')).toBeVisible();
+  await expect(page.getByText('Colours saved.')).toBeVisible();
 });

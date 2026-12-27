@@ -2,10 +2,11 @@
 
 import { useTransition } from 'react';
 import { useForm, Controller } from 'react-hook-form';
+import type { z } from 'zod';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { toast } from 'sonner';
 import { createConcessionScheme } from './actions';
-import { createConcessionSchemeSchema, CONCESSION_CALC_TYPES, type CreateConcessionSchemeInput } from '@/lib/validation';
+import { createConcessionSchemeSchema, CONCESSION_CALC_TYPES, type CreateConcessionSchemeInput } from '@/lib/validation/fees';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -21,7 +22,7 @@ export function CreateSchemeForm({ feeHeads }: { feeHeads: FeeHead[] }) {
     control,
     reset,
     formState: { errors },
-  } = useForm<CreateConcessionSchemeInput>({
+  } = useForm<z.input<typeof createConcessionSchemeSchema>, unknown, CreateConcessionSchemeInput>({
     resolver: zodResolver(createConcessionSchemeSchema),
     defaultValues: { calcType: 'percentage', requiresDocument: false, applicableHeadIds: [] },
   });
@@ -47,7 +48,7 @@ export function CreateSchemeForm({ feeHeads }: { feeHeads: FeeHead[] }) {
   });
 
   return (
-    <form onSubmit={onSubmit} className="grid grid-cols-2 gap-3 rounded-lg border p-4 md:grid-cols-4" noValidate>
+    <form onSubmit={onSubmit} className="grid grid-cols-2 gap-3 md:grid-cols-4" noValidate>
       <div className="space-y-1">
         <Label htmlFor="code">Code</Label>
         <Input id="code" placeholder="SIBLING2" {...register('code')} />
@@ -70,7 +71,7 @@ export function CreateSchemeForm({ feeHeads }: { feeHeads: FeeHead[] }) {
           name="calcType"
           render={({ field }) => (
             <Select value={field.value} onValueChange={field.onChange}>
-              <SelectTrigger data-testid="concession-calc-type-trigger">
+              <SelectTrigger id="calcType" data-testid="concession-calc-type-trigger">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>

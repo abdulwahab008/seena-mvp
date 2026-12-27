@@ -1,6 +1,8 @@
 import { test, expect } from '@playwright/test';
+import { pageReady } from './support/ready';
 import { createClient } from '@supabase/supabase-js';
 import { randomUUID } from 'node:crypto';
+import { pkNow } from './support/pk-time';
 
 const SUPABASE_URL = process.env.NEXT_PUBLIC_SUPABASE_URL ?? 'http://127.0.0.1:54321';
 const SERVICE_ROLE_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY!;
@@ -117,26 +119,24 @@ test('a teacher publishes homework and a parent sees it live in the portal feed,
   // AFTER INSERT trigger needs a JWT, the established gotcha this whole
   // suite works around the same way.
   await page.goto('/login');
-  await page.waitForLoadState('networkidle');
+  await pageReady(page);
   await page.getByLabel('Email').fill(ownerEmail);
   await page.getByLabel('Password').fill(password);
   await page.getByRole('button', { name: 'Sign in' }).click();
   await expect(page).toHaveURL(/\/dashboard$/);
 
-  await page.goto('/students');
-  await page.waitForLoadState('networkidle');
+  await page.goto('/students?admit=1');
+  await pageReady(page);
   await page.getByTestId('student-gender-trigger').click();
   await page.getByRole('option', { name: 'Male', exact: true }).click();
   await page.getByLabel('Name', { exact: true }).fill('Homework E2E Kid');
   await page.getByLabel('Date of birth').fill('2015-04-12');
+  await page.getByTestId('student-section-trigger').click();
+  await page.getByRole('option', { name: 'Class 1 A', exact: true }).click();
   await page.getByRole('button', { name: 'Admit student' }).click();
   await expect(page.getByText('Homework E2E Kid admitted.')).toBeVisible();
   await expect(page).toHaveURL(/\/students\/[0-9a-f-]+$/);
   const studentId = page.url().split('/students/')[1];
-  await page.getByTestId('enrol-section-trigger').click();
-  await page.getByRole('option', { name: 'Class 1 · A' }).click();
-  await page.getByRole('button', { name: 'Enrol into section' }).click();
-  await expect(page.getByText('Enrolled.')).toBeVisible();
 
   const { data: guardian, error: eg } = await admin
     .from('guardian')
@@ -154,16 +154,16 @@ test('a teacher publishes homework and a parent sees it live in the portal feed,
   const teacherContext = await browser.newContext();
   const teacherPage = await teacherContext.newPage();
   await teacherPage.goto('/login');
-  await teacherPage.waitForLoadState('networkidle');
+  await pageReady(teacherPage);
   await teacherPage.getByLabel('Email').fill(teacherEmail);
   await teacherPage.getByLabel('Password').fill(password);
   await teacherPage.getByRole('button', { name: 'Sign in' }).click();
   await expect(teacherPage).toHaveURL(/\/dashboard$/);
 
   await teacherPage.goto('/homework');
-  await teacherPage.waitForLoadState('networkidle');
+  await pageReady(teacherPage);
 
-  const today = new Date().toISOString().slice(0, 10);
+  const today = pkNow().toISOString().slice(0, 10);
   const pastDue = new Date(Date.now() - 10 * 86400000).toISOString().slice(0, 10);
   const pastAssigned = new Date(Date.now() - 20 * 86400000).toISOString().slice(0, 10);
   const futureDue = new Date(Date.now() + 5 * 86400000).toISOString().slice(0, 10);
@@ -198,18 +198,18 @@ test('a teacher publishes homework and a parent sees it live in the portal feed,
   const guardianContext = await browser.newContext();
   const guardianPage = await guardianContext.newPage();
   await guardianPage.goto('/login');
-  await guardianPage.waitForLoadState('networkidle');
+  await pageReady(guardianPage);
   await guardianPage.getByLabel('Email').fill(guardianEmail);
   await guardianPage.getByLabel('Password').fill(password);
   await guardianPage.getByRole('button', { name: 'Sign in' }).click();
   // Sign-in has no role-specific destination, so a parent is aimed at the
   // staff dashboard like anyone else; (app)/layout.tsx recognises a session
   // with no app_user row but a linked guardian row and forwards it to the
-  // portal rather than to /no-school.
-  await expect(guardianPage).toHaveURL(/\/portal\/homework$/);
+  // portal's home screen rather than to /no-school.
+  await expect(guardianPage).toHaveURL(/\/portal\/home$/);
 
   await guardianPage.goto('/portal/homework');
-  await guardianPage.waitForLoadState('networkidle');
+  await pageReady(guardianPage);
 
   await expect(guardianPage.getByTestId('homework-feed-Overdue lab report')).toBeVisible();
   await expect(guardianPage.getByTestId('homework-feed-Chapter 3 exercises')).toBeVisible();

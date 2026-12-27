@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { pageReady } from './support/ready';
 import { seedFeesTenant, SEED_PASSWORD } from './support/fees-seed';
 
 // FR-Q02: a bed holds one student; a second request is refused; a transfer moves the stay in one step.
@@ -11,7 +12,6 @@ const addDays = (iso: string, n: number): string => {
 };
 
 test('allocating the same bed twice is refused and a transfer moves the stay', async ({ page }) => {
-  test.setTimeout(150000);
   const { db, owner$, email, tenant, campusId } = await seedFeesTenant(2, 'bed-e2e');
   const block = await owner$.rpc('create_hostel_block', { p_campus_id: campusId, p_code: 'IQ', p_name: 'Iqbal Block', p_gender: 'male', p_rooms: 20, p_beds_per_room: 4 });
   expect(block.error).toBeNull();
@@ -22,7 +22,7 @@ test('allocating the same bed twice is refused and a transfer moves the stay', a
   expect(students).toHaveLength(2);
 
   await page.goto('/login');
-  await page.waitForLoadState('networkidle');
+  await pageReady(page);
   await page.getByLabel('Email').fill(email);
   await page.getByLabel('Password').fill(SEED_PASSWORD);
   await page.getByRole('button', { name: 'Sign in' }).click();
@@ -40,7 +40,7 @@ test('allocating the same bed twice is refused and a transfer moves the stay', a
   await form.getByLabel(/Bed code/).fill('IQ-105-B3');
   await form.getByLabel(/Starts on/).fill(second);
   await page.getByTestId('bed-form-submit').click();
-  await expect(page.getByTestId('bed-form-error')).toContainText('BED_TAKEN');
+  await expect(page.getByTestId('bed-form-error')).toContainText('That bed is already taken');
 
   const transfer = page.getByTestId('transfer-form');
   await transfer.getByLabel(/GR number/).fill(students![0]!.gr_number);

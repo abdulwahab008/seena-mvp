@@ -1,7 +1,9 @@
 'use client';
 
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { useState, useTransition } from 'react';
 import { useForm, Controller } from 'react-hook-form';
+import type { z } from 'zod';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { toast } from 'sonner';
 import { declareCompetency, verifyCompetency, suggestSubstitutes, type SubstituteCandidate } from './actions';
@@ -10,11 +12,11 @@ import {
   suggestSubstitutesSchema,
   type DeclareCompetencyInput,
   type SuggestSubstitutesInput,
-} from '@/lib/validation';
+} from '@/lib/validation/academic-setup';
 import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { PersonPicker } from '@/components/ui/person-picker';
 
 type StaffOption = { id: string; full_name: string };
 type SubjectOption = { id: string; name_en: string };
@@ -31,17 +33,22 @@ type CompetencyRow = {
 export function CompetencyRegistry({
   staff,
   subjects,
+  staffNames = staff,
+  subjectNames = subjects,
   classLevels,
   competencies,
 }: {
   staff: StaffOption[];
   subjects: SubjectOption[];
+  /** Everyone and every subject, so a row for someone no longer offered (or a retired subject) still shows a name. */
+  staffNames?: StaffOption[];
+  subjectNames?: SubjectOption[];
   classLevels: ClassLevelOption[];
   competencies: CompetencyRow[];
 }) {
   const [pending, startTransition] = useTransition();
-  const staffName = (id: string) => staff.find((s) => s.id === id)?.full_name ?? id;
-  const subjectName = (id: string) => subjects.find((s) => s.id === id)?.name_en ?? id;
+  const staffName = (id: string) => staffNames.find((s) => s.id === id)?.full_name ?? 'Former staff member';
+  const subjectName = (id: string) => subjectNames.find((s) => s.id === id)?.name_en ?? 'Removed subject';
   const classLabel = (ordinal: number) => classLevels.find((c) => c.ordinal === ordinal)?.name_en ?? `ordinal ${ordinal}`;
 
   const {
@@ -49,7 +56,7 @@ export function CompetencyRegistry({
     control,
     reset,
     formState: { errors },
-  } = useForm<DeclareCompetencyInput>({ resolver: zodResolver(declareCompetencySchema) });
+  } = useForm<z.input<typeof declareCompetencySchema>, unknown, DeclareCompetencyInput>({ resolver: zodResolver(declareCompetencySchema) });
 
   const onDeclare = handleSubmit((values) => {
     const fd = new FormData();
@@ -106,18 +113,14 @@ export function CompetencyRegistry({
             control={control}
             name="staffId"
             render={({ field }) => (
-              <Select value={field.value} onValueChange={field.onChange}>
-                <SelectTrigger data-testid="competency-staff-trigger">
-                  <SelectValue placeholder="Select a teacher" />
-                </SelectTrigger>
-                <SelectContent>
-                  {staff.map((s) => (
-                    <SelectItem key={s.id} value={s.id}>
-                      {s.full_name}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
+              <PersonPicker
+                id="staffId"
+                data-testid="competency-staff-trigger"
+                value={field.value}
+                onValueChange={field.onChange}
+                placeholder="Select a teacher"
+                options={staff.map((s) => ({ value: s.id, label: s.full_name }))}
+              />
             )}
           />
           {errors.staffId && <p className="text-xs text-destructive">{errors.staffId.message}</p>}
@@ -129,7 +132,7 @@ export function CompetencyRegistry({
             name="subjectId"
             render={({ field }) => (
               <Select value={field.value} onValueChange={field.onChange}>
-                <SelectTrigger data-testid="competency-subject-trigger">
+                <SelectTrigger id="subjectId" data-testid="competency-subject-trigger">
                   <SelectValue placeholder="Select a subject" />
                 </SelectTrigger>
                 <SelectContent>
@@ -150,8 +153,8 @@ export function CompetencyRegistry({
             control={control}
             name="minClassOrdinal"
             render={({ field }) => (
-              <Select value={field.value?.toString()} onValueChange={(v) => field.onChange(Number(v))}>
-                <SelectTrigger data-testid="competency-min-class-trigger">
+              <Select value={field.value === undefined ? '' : String(field.value)} onValueChange={(v) => field.onChange(Number(v))}>
+                <SelectTrigger id="minClassOrdinal" data-testid="competency-min-class-trigger">
                   <SelectValue placeholder="From" />
                 </SelectTrigger>
                 <SelectContent>
@@ -164,6 +167,7 @@ export function CompetencyRegistry({
               </Select>
             )}
           />
+          {errors.minClassOrdinal && <p className="text-xs text-destructive">{errors.minClassOrdinal.message}</p>}
         </div>
         <div className="space-y-1">
           <Label htmlFor="maxClassOrdinal">To class</Label>
@@ -171,8 +175,8 @@ export function CompetencyRegistry({
             control={control}
             name="maxClassOrdinal"
             render={({ field }) => (
-              <Select value={field.value?.toString()} onValueChange={(v) => field.onChange(Number(v))}>
-                <SelectTrigger data-testid="competency-max-class-trigger">
+              <Select value={field.value === undefined ? '' : String(field.value)} onValueChange={(v) => field.onChange(Number(v))}>
+                <SelectTrigger id="maxClassOrdinal" data-testid="competency-max-class-trigger">
                   <SelectValue placeholder="To" />
                 </SelectTrigger>
                 <SelectContent>
@@ -193,26 +197,26 @@ export function CompetencyRegistry({
       </form>
 
       <div className="rounded-lg border">
-        <table className="w-full text-sm">
-          <thead>
-            <tr className="border-b text-left text-muted-foreground">
-              <th className="p-2">Teacher</th>
-              <th className="p-2">Subject</th>
-              <th className="p-2">Range</th>
-              <th className="p-2">Source</th>
-              <th className="p-2" />
-            </tr>
-          </thead>
-          <tbody>
+        <Table>
+          <TableHeader>
+            <TableRow>
+              <TableHead>Teacher</TableHead>
+              <TableHead>Subject</TableHead>
+              <TableHead>Range</TableHead>
+              <TableHead>Source</TableHead>
+              <TableHead />
+            </TableRow>
+          </TableHeader>
+          <TableBody>
             {competencies.map((c) => (
-              <tr key={c.id} data-testid={`competency-row-${staffName(c.staff_id)}-${subjectName(c.subject_id)}`} className="border-b last:border-0">
-                <td className="p-2">{staffName(c.staff_id)}</td>
-                <td className="p-2">{subjectName(c.subject_id)}</td>
-                <td className="p-2">
+              <TableRow key={c.id} data-testid={`competency-row-${staffName(c.staff_id)}-${subjectName(c.subject_id)}`} className="last:border-0">
+                <TableCell>{staffName(c.staff_id)}</TableCell>
+                <TableCell>{subjectName(c.subject_id)}</TableCell>
+                <TableCell>
                   {classLabel(c.min_class_ordinal)} – {classLabel(c.max_class_ordinal)}
-                </td>
-                <td className="p-2 text-muted-foreground">{c.source}</td>
-                <td className="p-2">
+                </TableCell>
+                <TableCell className="text-muted-foreground">{c.source}</TableCell>
+                <TableCell>
                   {c.source !== 'VERIFIED' && (
                     <Button
                       type="button"
@@ -224,18 +228,18 @@ export function CompetencyRegistry({
                       Verify
                     </Button>
                   )}
-                </td>
-              </tr>
+                </TableCell>
+              </TableRow>
             ))}
             {competencies.length === 0 && (
-              <tr>
-                <td className="p-2 text-muted-foreground" colSpan={5}>
+              <TableRow>
+                <TableCell className="text-muted-foreground" colSpan={5}>
                   No competencies declared yet.
-                </td>
-              </tr>
+                </TableCell>
+              </TableRow>
             )}
-          </tbody>
-        </table>
+          </TableBody>
+        </Table>
       </div>
 
       <div className="space-y-3 rounded-lg border p-4">
@@ -248,7 +252,7 @@ export function CompetencyRegistry({
               name="subjectId"
               render={({ field }) => (
                 <Select value={field.value} onValueChange={field.onChange}>
-                  <SelectTrigger data-testid="find-substitute-subject-trigger">
+                  <SelectTrigger id="findSubjectId" data-testid="find-substitute-subject-trigger">
                     <SelectValue placeholder="Select a subject" />
                   </SelectTrigger>
                   <SelectContent>
@@ -270,7 +274,7 @@ export function CompetencyRegistry({
               name="classLevelId"
               render={({ field }) => (
                 <Select value={field.value} onValueChange={field.onChange}>
-                  <SelectTrigger data-testid="find-substitute-class-trigger">
+                  <SelectTrigger id="findClassLevelId" data-testid="find-substitute-class-trigger">
                     <SelectValue placeholder="Select a class" />
                   </SelectTrigger>
                   <SelectContent>
@@ -296,7 +300,7 @@ export function CompetencyRegistry({
             {candidates.map((cand) => (
               <li key={cand.staff_id} data-testid={`substitute-candidate-${cand.full_name}`}>
                 {cand.full_name} — {cand.source}
-                {cand.out_of_range && <span className="ml-2 rounded-full border px-2 py-0.5 text-xs text-muted-foreground">out of class range</span>}
+                {cand.out_of_range && <span className="ms-2 rounded-full border px-2 py-0.5 text-xs text-muted-foreground">out of class range</span>}
               </li>
             ))}
           </ul>

@@ -9,10 +9,10 @@ import { createHash } from 'node:crypto';
  * so that finding a certificate takes as long as not finding one.
  */
 
-export type VerifyState = 'valid' | 'cancelled' | 'not_found' | 'rate_limited';
+export type VerifyState = 'valid' | 'cancelled' | 'not_found' | 'rate_limited' | 'unavailable';
 
 export type VerifyResult = {
-  http_status: 200 | 404 | 429;
+  http_status: 200 | 404 | 429 | 503;
   state: VerifyState;
   headline: string;
 };
@@ -53,6 +53,7 @@ const COLOUR: Record<VerifyState, { fg: string; bg: string }> = {
   valid: { fg: '#14532d', bg: '#dcfce7' },
   cancelled: { fg: '#991b1b', bg: '#fee2e2' },
   not_found: { fg: '#334155', bg: '#f1f5f9' },
+  unavailable: { fg: '#334155', bg: '#f1f5f9' },
   rate_limited: { fg: '#92400e', bg: '#fef3c7' },
 };
 

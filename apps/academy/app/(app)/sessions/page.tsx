@@ -1,11 +1,16 @@
 import { supabaseServer } from '@/lib/supabase/server';
 import { SessionList, type SessionRow } from './session-list';
 import { CreateSessionForm } from './create-session-form';
+import { pickActiveCampus } from '@/lib/campus-context';
+import { frameCampuses } from '@/lib/frame';
+import { PageHeader } from '@/components/ui/page-header';
+
+export const metadata = { title: 'School Years' };
 
 export default async function SessionsPage() {
   const supabase = await supabaseServer();
 
-  const { data: campuses } = await supabase.from('campus').select('id, name').eq('status', 'active').order('code');
+  const { data: campuses } = await frameCampuses();
   const { data: sessions } = await supabase
     .from('academic_session')
     .select('id, name, starts_on, ends_on, status, is_current, campus:campus_id(name), academic_term(name, starts_on, ends_on, weightage)')
@@ -22,15 +27,12 @@ export default async function SessionsPage() {
     terms: s.academic_term ?? [],
   }));
 
-  const firstCampus = campuses?.[0];
+  const firstCampus = (await pickActiveCampus(campuses));
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-semibold">Academic Sessions</h1>
-        <p className="text-sm text-muted-foreground">FR-A04/FR-A05 — one current session per campus, and its terms.</p>
-      </div>
-      {firstCampus && <CreateSessionForm campusId={firstCampus.id} />}
+      <PageHeader title="School Years" description="Add your school years and their terms. Mark one as current." />
+      {firstCampus && <CreateSessionForm campusId={firstCampus.id} campusName={firstCampus.name} />}
       <SessionList sessions={rows} />
     </div>
   );

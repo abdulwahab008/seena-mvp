@@ -1,6 +1,6 @@
 -- pgTAP tests for FR-S07: custom report builder.
 begin;
-select plan(41);
+select plan(42);
 
 select public.provision_tenant('test-builder-co', 'Builder Co', 'owner@builder.test');
 select id as tenant_id from public.tenant where slug = 'test-builder-co' \gset
@@ -52,13 +52,14 @@ select is((select prosecdef from pg_proc where oid = 'app.fn_report_plan(text,js
 set local role authenticated;
 select set_config('request.jwt.claims', json_build_object('sub', :'owner_uid', 'tenant_id', :'tenant_id', 'app_role', 'owner', 'campus_ids', json_build_array(:'campus_a', :'campus_b'))::text, true);
 select is((select count(*)::int from public.fn_report_columns('ds_student_enrolment')), 28, 'the owner''s picker shows all 28 columns');
-select is((select count(*)::int from public.fn_report_datasets()), 3, 'and all three datasets');
+select is((select count(*)::int from public.fn_report_datasets()), 4, 'and all four datasets (Student Balances was added in audit step 3.33b)');
 
 -- ── AC1: select columns, filter class = 9 AND group = Pre-Medical, group by section ──
 select public.save_report('Pre-Med by section', 'ds_student_enrolment',
   '{"columns":["gr_number","student_name","section_name"],"filters":[{"column":"class_code","op":"eq","value":"9"},{"column":"group_name","op":"eq","value":"Pre-Medical"}],"group_by":["section_name"]}'::jsonb, true) as r_group \gset
 select public.save_report('Pre-Med list', 'ds_student_enrolment',
   '{"columns":["gr_number","student_name","section_name","class_name","group_name"],"filters":[{"column":"class_code","op":"eq","value":"9"},{"column":"group_name","op":"eq","value":"Pre-Medical"}],"order_by":[{"column":"gr_number"}]}'::jsonb, true) as r_list \gset
+select throws_ok($$ select public.save_report('pre-med LIST ', 'ds_student_enrolment', '{"columns":["gr_number"]}'::jsonb, false) $$, 'REPORT_NAME_DUPLICATE', 'you can''t save two reports with the same name');
 select is((select jsonb_array_length(public.fn_run_saved_report(:'r_group'::uuid) -> 'rows')), 3, 'AC1: grouped by section: 9-A, 9-B (campus A) and 9-X (campus B) for the owner');
 select is((select (public.fn_run_saved_report(:'r_group'::uuid) -> 'rows' -> 0 ->> 'row_count')::int), 200, 'AC1: with the row count per section');
 select is((select jsonb_array_length(public.fn_run_saved_report(:'r_list'::uuid) -> 'rows')), 100, 'AC1: the preview is the first 100 rows');
@@ -98,7 +99,8 @@ select throws_ok($$ select public.save_report('Sneaky', 'ds_student_enrolment', 
 select throws_ok($$ select public.fn_preview_report('ds_student_enrolment', '{"columns":["gr_number"],"filters":[{"column":"guardian_cnic","op":"eq","value":"35202-1234567-1"}]}'::jsonb) $$, 'column_not_permitted', 'AC3: and so is a filter on it (it would leak the value by probing)');
 select set_config('request.jwt.claims', json_build_object('sub', :'owner_uid', 'tenant_id', :'tenant_id', 'app_role', 'owner', 'campus_ids', json_build_array(:'campus_a', :'campus_b'))::text, true);
 select public.save_report('With CNIC', 'ds_student_enrolment', '{"columns":["gr_number","guardian_cnic"],"filters":[{"column":"gr_number","op":"eq","value":"BR0001"}]}'::jsonb, true) as r_cnic \gset
-select is((public.fn_run_saved_report(:'r_cnic'::uuid) -> 'rows' -> 0 ->> 'guardian_cnic'), '35202-1234567-1', 'the owner, who may, sees the CNIC');
+-- Audit step 3.33b (HR-08): on screen the value is hidden even for a role that may use the column; it leaves only through the recorded export.
+select is((public.fn_run_saved_report(:'r_cnic'::uuid) -> 'rows' -> 0 ->> 'guardian_cnic'), '••••', 'the owner, who may use the column, can run the report; the CNIC itself is hidden on screen');
 select set_config('request.jwt.claims', json_build_object('sub', :'acct_uid', 'tenant_id', :'tenant_id', 'app_role', 'accountant', 'campus_ids', json_build_array(:'campus_a'))::text, true);
 select throws_ok(format($$ select public.fn_run_saved_report(%L) $$, :'r_cnic'), 'column_not_permitted', 'AC3: a shared report containing it is refused when the accountant runs it');
 

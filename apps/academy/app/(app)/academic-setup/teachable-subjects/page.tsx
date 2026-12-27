@@ -1,6 +1,9 @@
 import { supabaseServer } from '@/lib/supabase/server';
 import { CreateTeachableSubjectForm } from './create-teachable-subject-form';
 import { TeachableSubjectList, type GrantRow } from './teachable-subject-list';
+import { PageHeader } from '@/components/ui/page-header';
+
+export const metadata = { title: 'Teachable Subjects' };
 
 export default async function TeachableSubjectsPage() {
   const supabase = await supabaseServer();
@@ -23,13 +26,7 @@ export default async function TeachableSubjectsPage() {
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-semibold">Teachable Subjects</h1>
-        <p className="text-sm text-muted-foreground">
-          FR-D03 — which subjects and grades each teacher is approved to teach. The timetable builder blocks an
-          out-of-scope assignment unless a Principal overrides it with a reason.
-        </p>
-      </div>
+      <PageHeader title="Teachable Subjects" description="Which subjects and grades each teacher is approved to teach. The timetable builder blocks an out-of-scope assignment unless a Principal overrides it with a reason." />
       <CreateTeachableSubjectForm staff={staff ?? []} subjects={subjects ?? []} classLevels={classLevels ?? []} streams={streams ?? []} />
       <TeachableSubjectList grants={(grants ?? []) as unknown as GrantRow[]} />
     </div>

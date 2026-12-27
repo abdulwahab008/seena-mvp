@@ -1,8 +1,12 @@
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { supabaseServer } from '@/lib/supabase/server';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { SpecForm } from '@/components/spec-form';
-import { currentRole, loose, pickCampus, TRANSPORT_STAFF } from '@/lib/transport/rpc';
-import { assignTrip } from './actions';
+import { currentRole, pickCampus, TRANSPORT_STAFF } from '@/lib/transport/rpc';
+import { assignTrip, endAssignment } from './actions';
+import { PageHeader } from '@/components/ui/page-header';
+
+export const metadata = { title: 'Vehicle and crew assignment' };
 
 export const dynamic = 'force-dynamic';
 
@@ -10,7 +14,7 @@ type Assignment = { assignment_id: string; route_id: string; shift: string; effe
 
 export default async function AssignmentsPage({ searchParams }: { searchParams: Promise<{ campus_id?: string }> }) {
   const sp = await searchParams;
-  const supabase = loose(await supabaseServer());
+  const supabase = await supabaseServer();
   const [campus, role] = await Promise.all([pickCampus(supabase, sp.campus_id), currentRole(supabase)]);
   if (!campus) return <p className="text-sm text-muted-foreground">No campus is assigned to you.</p>;
   const canManage = TRANSPORT_STAFF.includes(role);
@@ -29,47 +33,67 @@ export default async function AssignmentsPage({ searchParams }: { searchParams: 
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-semibold">Vehicle and crew assignment</h1>
-        <p className="text-sm text-muted-foreground">
-          FR-P02 and FR-P03 — a vehicle with an expired required document, or a driver with an expired or too-low licence, cannot be assigned. A Principal can override a blocked vehicle with a recorded reason.
-        </p>
-      </div>
+      <PageHeader title="Vehicle and crew assignment" description="A vehicle with an expired required document, or a driver with an expired or too-low licence, cannot be assigned. A Principal can override a blocked vehicle with a recorded reason." />
       <Card>
         <CardHeader>
           <CardTitle className="text-base">In service today</CardTitle>
         </CardHeader>
         <CardContent>
-          <table className="w-full text-sm" data-testid="assignment-list">
-            <thead>
-              <tr className="text-left text-muted-foreground">
-                <th className="py-1">Route</th>
-                <th>Vehicle</th>
-                <th>Driver</th>
-                <th>Conductor</th>
-                <th>Attendant</th>
-                <th>Dates</th>
-              </tr>
-            </thead>
-            <tbody>
+          <Table data-testid="assignment-list">
+            <TableHeader>
+              <TableRow>
+                <TableHead>Route</TableHead>
+                <TableHead>Vehicle</TableHead>
+                <TableHead>Driver</TableHead>
+                <TableHead>Conductor</TableHead>
+                <TableHead>Attendant</TableHead>
+                <TableHead>Dates</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
               {((current ?? []) as Assignment[]).map((a) => (
-                <tr key={a.assignment_id} className="border-t" data-testid="assignment-row">
-                  <td className="py-1">{routeName.get(a.route_id) ?? a.route_id}</td>
-                  <td>
+                <TableRow key={a.assignment_id} data-testid="assignment-row">
+                  <TableCell>{routeName.get(a.route_id) ?? a.route_id}</TableCell>
+                  <TableCell>
                     {a.vehicle_reg_no} ({a.seat_capacity})
-                  </td>
-                  <td>{a.driver_name}</td>
-                  <td>{a.conductor_name ?? '-'}</td>
-                  <td>{a.attendant_name ?? '-'}</td>
-                  <td>
+                  </TableCell>
+                  <TableCell>{a.driver_name}</TableCell>
+                  <TableCell>{a.conductor_name ?? '-'}</TableCell>
+                  <TableCell>{a.attendant_name ?? '-'}</TableCell>
+                  <TableCell>
                     {a.effective_from} to {a.effective_to ?? 'open'}
-                  </td>
-                </tr>
+                  </TableCell>
+                </TableRow>
               ))}
-            </tbody>
-          </table>
+            </TableBody>
+          </Table>
         </CardContent>
       </Card>
+      {canManage && ((current ?? []) as Assignment[]).length > 0 && (
+        <Card>
+          <CardHeader>
+            <CardTitle className="text-base">End an assignment</CardTitle>
+          </CardHeader>
+          <CardContent>
+            <SpecForm
+              testId="end-assignment-form"
+              submitLabel="End assignment"
+              action={endAssignment}
+              columns={2}
+              fields={[
+                {
+                  name: 'assignmentId',
+                  label: 'Assignment',
+                  type: 'select',
+                  required: true,
+                  options: ((current ?? []) as Assignment[]).map((a) => ({ value: a.assignment_id, label: `${routeName.get(a.route_id) ?? 'Route'} · ${a.vehicle_reg_no} · ${a.driver_name}` })),
+                },
+                { name: 'lastDay', label: 'Last day', type: 'date', required: true },
+              ]}
+            />
+          </CardContent>
+        </Card>
+      )}
       {canManage && (
         <Card>
           <CardHeader>

@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { pageReady } from './support/ready';
 import { seedFeesTenant, SEED_PASSWORD } from './support/fees-seed';
 
 // FR-H02: type sniffing, size and count limits, signed-URL redirect, and object cleanup on delete.
@@ -7,7 +8,6 @@ const SECRET = process.env.EXPORT_WORKER_SECRET!;
 const pdf = (size = 2000) => Buffer.concat([Buffer.from('%PDF-1.4\n'), Buffer.alloc(size, 0x20)]);
 
 test('a teacher attaches files within limits and deleting the assignment removes the objects', async ({ page, request }) => {
-  test.setTimeout(120000);
   const { db, owner$, email, tenant, campusId } = await seedFeesTenant(0, 'hwatt-e2e');
   const { data: session } = await db.from('academic_session').select('id').eq('tenant_id', tenant).single();
   const { data: section } = await db.from('class_section').select('id').eq('tenant_id', tenant).single();
@@ -21,7 +21,7 @@ test('a teacher attaches files within limits and deleting the assignment removes
   expect(error).toBeNull();
 
   await page.goto('/login');
-  await page.waitForLoadState('networkidle');
+  await pageReady(page);
   await page.getByLabel('Email').fill(email);
   await page.getByLabel('Password').fill(SEED_PASSWORD);
   await page.getByRole('button', { name: 'Sign in' }).click();
@@ -66,7 +66,7 @@ test('a teacher attaches files within limits and deleting the assignment removes
         const { data } = await db.storage.from('homework-attachments').list(`${tenant}/${campusId}/${session!.id}/${hw!.id}`);
         return data?.length ?? 0;
       },
-      { timeout: 60000 },
+      { timeout: 30_000 },
     )
     .toBe(0);
 });

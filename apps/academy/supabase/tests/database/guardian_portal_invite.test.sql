@@ -116,6 +116,12 @@ select throws_ok(
   'an unknown token cannot activate any account'
 );
 
+-- Activation needs the code: the server records a right one, and the session is one opened by
+-- typing it (the auth service marks such a session "otp").
+reset role;
+select public.register_guardian_otp_attempt((:'invite1b_result'::jsonb ->> 'token'), 'verify_succeeded');
+set local role authenticated;
+select set_config('request.jwt.claims', json_build_object('sub', :'guardian1_auth_uid', 'amr', json_build_array(json_build_object('method', 'otp', 'timestamp', 1)))::text, true);
 select public.activate_guardian_account((:'invite1b_result'::jsonb ->> 'token')) as activated_guardian_id \gset
 select is(:'activated_guardian_id'::uuid, :'guardian1_id'::uuid, 'activation returns the correct guardian id');
 
@@ -199,6 +205,8 @@ select is(
   'a guardian with no failed attempts is not locked'
 );
 
+-- wrong and right codes are written down by the server only, never by the caller
+reset role;
 select public.register_guardian_otp_attempt((:'invite2b_result'::jsonb ->> 'token'), 'verify_failed') from generate_series(1, 4);
 select is(
   (select (to_jsonb(p) ->> 'locked')::boolean from public.get_guardian_invite_preview((:'invite2b_result'::jsonb ->> 'token')) p),

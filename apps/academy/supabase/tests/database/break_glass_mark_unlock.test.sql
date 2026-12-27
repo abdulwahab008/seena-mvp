@@ -17,7 +17,7 @@
 -- born-pending guard that stops an INSERT walking around the approval, the
 -- security_event alert, and tenant isolation.
 begin;
-select plan(66);
+select plan(67);
 
 select public.provision_tenant('test-break-glass-co', 'Break Glass Co', 'owner@breakglass.test');
 select id as tenant_id from public.tenant where slug = 'test-break-glass-co' \gset
@@ -149,13 +149,12 @@ select throws_ok(
   'a set cannot carry two live justifications at once'
 );
 
--- An Owner who raised a request cannot approve it either — the rule is about
--- the person, not the role.
+-- A Principal who raised a request cannot approve it either: only the Owner may decide their own.
 reset role;
 set local role authenticated;
 select set_config(
   'request.jwt.claims',
-  json_build_object('tenant_id', :'tenant_id', 'app_role', 'owner',
+  json_build_object('tenant_id', :'tenant_id', 'app_role', 'principal',
                     'campus_ids', json_build_array(:'campus_a'), 'sub', :'controller_uid')::text,
   true
 );
@@ -637,6 +636,18 @@ select throws_ok(
   'a teacher cannot even raise a break-glass request'
 );
 select is((select count(*)::int from public.mark_unlock_request), 0, 'RLS: nor read one');
+
+-- A school run by its owner alone: the owner may decide a request they raised themselves.
+reset role;
+set local role authenticated;
+select set_config(
+  'request.jwt.claims',
+  json_build_object('tenant_id', :'tenant_id', 'app_role', 'owner',
+                    'campus_ids', json_build_array(:'campus_a'), 'sub', :'owner_uid')::text,
+  true
+);
+select public.request_mark_unlock(:'es_mth', :'sec9b', 'Owner correcting a mis-keyed total') as req_own \gset
+select lives_ok(format($$ select public.reject_mark_unlock(%L, 'Checked, no change needed') $$, :'req_own'), 'the owner can decide a request they raised');
 
 select * from finish();
 rollback;

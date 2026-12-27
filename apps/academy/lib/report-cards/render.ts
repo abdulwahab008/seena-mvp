@@ -30,7 +30,7 @@ import {
 
 type ServerClient = Awaited<ReturnType<typeof supabaseServer>>;
 
-const MIME_BY_EXT: Record<string, string> = { png: 'image/png', jpg: 'image/jpeg', jpeg: 'image/jpeg' };
+const MIME_BY_EXT: Record<string, string> = { png: 'image/png', jpg: 'image/jpeg', jpeg: 'image/jpeg', webp: 'image/webp' };
 
 export type ReservedReportCard = {
   report_card_id: string;
@@ -52,7 +52,7 @@ export type StoredReportCard = {
   pageCount?: number;
 };
 
-async function assetDataUri(supabase: ServerClient, bucket: string, storagePath: string | null): Promise<string | null> {
+export async function assetDataUri(supabase: ServerClient, bucket: string, storagePath: string | null): Promise<string | null> {
   if (!storagePath) return null;
   const { data } = await supabase.storage.from(bucket).download(storagePath);
   if (!data) return null;

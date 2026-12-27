@@ -1,7 +1,6 @@
 'use client';
 
 import { useState, useTransition } from 'react';
-import { useRouter } from 'next/navigation';
 import { toast } from 'sonner';
 import { saveCampusAddress } from './address-actions';
 import { Button } from '@/components/ui/button';
@@ -11,7 +10,6 @@ import { Label } from '@/components/ui/label';
 type CampusAddress = { id: string; name: string; addressEn: string; addressUr: string };
 
 function CampusAddressRow({ campus }: { campus: CampusAddress }) {
-  const router = useRouter();
   const [pending, startTransition] = useTransition();
   const [error, setError] = useState<string | null>(null);
   const [en, setEn] = useState(campus.addressEn);
@@ -22,7 +20,6 @@ function CampusAddressRow({ campus }: { campus: CampusAddress }) {
       setError(r.error);
       if (!r.error) {
         toast.success(`Address saved for ${campus.name}.`);
-        router.refresh();
       }
     });
   return (
@@ -50,10 +47,10 @@ export function AddressForm({ campuses }: { campuses: CampusAddress[] }) {
   return (
     <Card>
       <CardHeader>
-        <CardTitle className="text-base">Campus addresses on printed reports</CardTitle>
+        <CardTitle className="text-base">Branch addresses on printed papers</CardTitle>
       </CardHeader>
       <CardContent className="space-y-4 text-sm">
-        <p className="text-muted-foreground">FR-S09 — printed under the school name on every PDF report. A campus with no letterhead prints the logo instead.</p>
+        <p className="text-muted-foreground">Printed under the school name on every report. A branch with no letterhead prints the logo instead.</p>
         {campuses.map((c) => (
           <CampusAddressRow key={c.id} campus={c} />
         ))}

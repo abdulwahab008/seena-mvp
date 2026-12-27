@@ -1,7 +1,7 @@
 'use client';
 
 import { useState, useTransition } from 'react';
-import Link from 'next/link';
+import Link from '@/components/app-link';
 import { useRouter } from 'next/navigation';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
@@ -14,7 +14,18 @@ export type LeavingIssued = { id: string; serial_no: string; status: string; stu
 
 const control = 'h-9 w-full rounded-md border bg-background px-2 text-sm';
 
-export function IssueLeavingCertificate({ leavers, templates, issued }: { leavers: LeaverOption[]; templates: LeavingTemplate[]; issued: LeavingIssued[] }) {
+export function IssueLeavingCertificate({
+  leavers,
+  templates,
+  issued,
+  pager,
+}: {
+  leavers: LeaverOption[];
+  templates: LeavingTemplate[];
+  issued: LeavingIssued[];
+  /** The register's pager, drawn on the server (its links are built there). */
+  pager?: React.ReactNode;
+}) {
   const router = useRouter();
   const [pending, startTransition] = useTransition();
   const [enrolmentId, setEnrolmentId] = useState(leavers[0]?.id ?? '');
@@ -41,7 +52,11 @@ export function IssueLeavingCertificate({ leavers, templates, issued }: { leaver
     <div className="space-y-6">
       {templates.length === 0 ? (
         <p className="text-sm text-muted-foreground" data-testid="slc-no-template">
-          No Leaving Certificate template is active for your campus yet. Design and activate one under Certificate Templates first.
+          No Leaving Certificate template is active for your campus yet.{' '}
+          <Link href="/certificates/templates" className="underline">
+            Create one in Certificate Templates
+          </Link>
+          .
         </p>
       ) : (
         <div className="space-y-4" data-testid="slc-form">
@@ -113,6 +128,7 @@ export function IssueLeavingCertificate({ leavers, templates, issued }: { leaver
             ))}
           </div>
         )}
+        {pager && <div className="mt-3">{pager}</div>}
       </div>
     </div>
   );

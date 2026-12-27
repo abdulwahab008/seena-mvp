@@ -108,9 +108,9 @@ select is(
 --    effective on a given historical date ──────────────────────────────
 
 select is(
-  public.resolve_fee_structure(:'campus_id'::uuid, :'session_id'::uuid, '2026-12-01'::date),
+  public.resolve_fee_structure(:'campus_id'::uuid, :'session_id'::uuid, (select effective_from from public.fee_structure where id = :'v1_id')),
   :'v1_id'::uuid,
-  'AC: a December period resolves to version 1 (superseded, but correct for that date)'
+  'AC: a period before version 2 resolves to version 1 (superseded, but correct for that date)'
 );
 select is(
   public.resolve_fee_structure(:'campus_id'::uuid, :'session_id'::uuid, '2027-01-15'::date),

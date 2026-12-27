@@ -1,24 +1,41 @@
-import Link from 'next/link';
+import Link from '@/components/app-link';
+import { activeCampusFirst } from '@/lib/campus-context';
 import { supabaseServer } from '@/lib/supabase/server';
+import { readPage } from '@/lib/supabase/read-page';
+import { Pager } from '@/components/ui/list-controls';
+import { listHref } from '@/lib/list-controls';
 import { Badge } from '@/components/ui/badge';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { PageHeader } from '@/components/ui/page-header';
 import { pkr } from '@/lib/rpc-action';
-import { loose } from '@/lib/transport/rpc';
 import { RequisitionForm, ThresholdForm } from './purchasing-forms';
+import { frameCampuses } from '@/lib/frame';
+
+export const metadata = { title: 'Purchase requisitions' };
 
 type Tier = { level: number; upto_amount: number | null; approver_role: string };
 const ROLE_LABEL: Record<string, string> = { principal: 'Principal', vice_principal: 'Vice Principal', accountant: 'Accountant', hr_manager: 'HR Manager', owner: 'Director' };
 
-export default async function PurchasingPage() {
+export default async function PurchasingPage({ searchParams }: { searchParams: Promise<{ page?: string }> }) {
+  const sp = await searchParams;
   const supabase = await supabaseServer();
   const [reqs, queue, campuses, departments, items, tiers, me] = await Promise.all([
-    supabase.from('purchase_requisition').select('id, req_no, est_total, status, current_level, approval_chain, raised_at, justification').order('raised_at', { ascending: false }).limit(60),
+    // Every requisition, 50 to a page (audit UX-07); the ones waiting for this person are in the queue above.
+    readPage(
+      (from, to) =>
+        supabase
+          .from('purchase_requisition')
+          .select('id, req_no, est_total, status, current_level, approval_chain, raised_at, justification', { count: 'exact' })
+          .order('raised_at', { ascending: false })
+          .order('id')
+          .range(from, to),
+      sp.page,
+    ),
     supabase.from('v_requisition_approval_queue').select('req_id, req_no, est_total, justification, awaiting_role'),
-    supabase.from('campus').select('id, name').order('name'),
+    frameCampuses('name'),
     supabase.from('department').select('id, name_en').order('name_en'),
     // a requester (a head of department, a teacher) cannot read inv_item itself, so the picker reads code + name through a definer function
-    loose(supabase).rpc('list_requisition_items'),
+    supabase.rpc('list_requisition_items'),
     supabase.from('purchase_threshold').select('level, upto_amount, approver_role, effective_from, campus_id').is('campus_id', null).order('effective_from', { ascending: false }).order('level'),
     supabase.auth.getUser(),
   ]);
@@ -29,7 +46,7 @@ export default async function PurchasingPage() {
     <div className="space-y-6">
       <PageHeader
         title="Purchase requisitions"
-        description="FR-R06 — raise a requisition; it routes to the approvers set by the school's spending thresholds, in order. The route is fixed when you submit. Editing after an approval cancels every approval and starts again."
+        description="Raise a requisition; it routes to the approvers set by the school's spending thresholds, in order. The route is fixed when you submit. Editing after an approval cancels every approval and starts again."
       />
 
       {(queue.data ?? []).length > 0 && (
@@ -57,8 +74,8 @@ export default async function PurchasingPage() {
           <CardTitle className="text-base">Requisitions</CardTitle>
         </CardHeader>
         <CardContent className="space-y-2 text-sm" data-testid="requisition-list">
-          {(reqs.data ?? []).length === 0 && <p className="text-muted-foreground">No requisitions yet.</p>}
-          {(reqs.data ?? []).map((r) => {
+          {reqs.rows.length === 0 && <p className="text-muted-foreground">No requisitions yet.</p>}
+          {reqs.rows.map((r) => {
             const chain = (r.approval_chain as { level: number; approver_role: string }[]) ?? [];
             return (
               <div key={r.id} className="flex flex-wrap items-center justify-between gap-2 border-b py-2" data-testid="requisition-row">
@@ -75,6 +92,7 @@ export default async function PurchasingPage() {
               </div>
             );
           })}
+          <Pager window={reqs.window} hrefFor={(page) => listHref('/purchasing', sp, { page: page > 1 ? String(page) : undefined })} what="requisitions" />
         </CardContent>
       </Card>
 
@@ -85,7 +103,7 @@ export default async function PurchasingPage() {
           </CardHeader>
           <CardContent>
             <RequisitionForm
-              campuses={(campuses.data ?? []).map((c) => ({ value: c.id, label: c.name }))}
+              campuses={(await activeCampusFirst(campuses.data)).map((c) => ({ value: c.id, label: c.name }))}
               departments={(departments.data ?? []).map((d) => ({ value: d.id, label: d.name_en }))}
               items={((items.data ?? []) as { id: string; item_code: string; name: string }[]).map((i) => ({ value: i.id, label: `${i.item_code} · ${i.name}`, name: i.name }))}
             />
@@ -97,6 +115,9 @@ export default async function PurchasingPage() {
           </CardHeader>
           <CardContent className="space-y-3">
             <p className="text-sm text-muted-foreground">Each tier approves up to its limit; anything above goes on to the next tier as well. Only the Owner can change these, and changes never re-route a requisition already submitted.</p>
+            {latest.length === 0 && (
+              <p className="text-sm font-medium text-destructive">Not saved yet: these are suggested tiers. Requisitions can't be submitted until they are saved.</p>
+            )}
             <ThresholdForm initial={latest.map((t) => ({ uptoPkr: t.upto_amount == null ? '' : String(Number(t.upto_amount) / 100), role: t.approver_role }))} />
           </CardContent>
         </Card>

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { coverageSchema } from './validation';
+import { coverageSchema } from './validation/teaching';
 
 const base = { sectionId: crypto.randomUUID(), subjectId: crypto.randomUUID(), unitId: crypto.randomUUID() };
 

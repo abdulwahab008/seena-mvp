@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { pageReady } from './support/ready';
 import { createClient } from '@supabase/supabase-js';
 import { randomUUID } from 'node:crypto';
 
@@ -182,7 +183,7 @@ async function seed() {
 
 async function signIn(page: import('@playwright/test').Page, email: string) {
   await page.goto('/login');
-  await page.waitForLoadState('networkidle');
+  await pageReady(page);
   await page.getByLabel('Email').fill(email);
   await page.getByLabel('Password').fill(PASSWORD);
   await page.getByRole('button', { name: 'Sign in' }).click();
@@ -195,7 +196,7 @@ test('a Character Certificate is issued to a passed-out student, on its own seri
 
   await signIn(page, clerkEmail);
   await page.goto('/certificates/issue/character');
-  await page.waitForLoadState('networkidle');
+  await pageReady(page);
   await expect(page.getByRole('heading', { name: 'Issue a Character Certificate' })).toBeVisible();
   await expect(page.getByTestId('cc-issue-register-empty')).toBeVisible();
 
@@ -216,7 +217,7 @@ test('a Character Certificate is issued to a passed-out student, on its own seri
   await page.getByTestId('cc-issue-submit').click();
 
   const result = page.getByTestId('cc-issue-result');
-  await expect(result).toBeVisible({ timeout: 60_000 });
+  await expect(result).toBeVisible({ timeout: 30_000 });
 
   // ── AC3: an independent series, while transfers sit at 147 ─────────────
   const expectedSerial = `CC-${year}-000001`;
@@ -289,7 +290,7 @@ test('a Character Certificate is issued to a passed-out student, on its own seri
 
   // ── AC4: a second one for the same student simply succeeds ─────────────
   await page.getByTestId('cc-issue-submit').click();
-  await expect(page.getByTestId('cc-issue-result')).toContainText(`CC-${year}-000002`, { timeout: 60_000 });
+  await expect(page.getByTestId('cc-issue-result')).toContainText(`CC-${year}-000002`, { timeout: 30_000 });
   await expect(page.getByTestId('cc-issue-error')).toHaveCount(0);
 
   const { count } = await admin
@@ -301,7 +302,7 @@ test('a Character Certificate is issued to a passed-out student, on its own seri
   expect(count).toBe(2);
 
   await page.reload();
-  await page.waitForLoadState('networkidle');
+  await pageReady(page);
   await expect(page.getByTestId(`cc-issue-row-${expectedSerial}`)).toContainText('Very Good');
   await expect(page.getByTestId(`cc-issue-row-${expectedSerial}`)).toContainText('01-04-2018');
 });

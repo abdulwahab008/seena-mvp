@@ -1,6 +1,6 @@
 -- pgTAP tests for FR-N11: PTM slot booking.
 begin;
-select plan(32);
+select plan(35);
 
 select public.provision_tenant('test-ptm-co', 'PTM Co', 'owner@ptm.test');
 select id as tenant_id from public.tenant where slug = 'test-ptm-co' \gset
@@ -55,6 +55,9 @@ select public.create_ptm_event(:'campus_id'::uuid, 'Term 1 PTM', (app.fn_karachi
 select is((select booking_cutoff_at = starts_at - interval '24 hours' from public.ptm_event where id = :'ev'::uuid), true, 'the booking cutoff is 24 hours before the event');
 select is(public.generate_ptm_slots(:'ev'::uuid, array[:'ct_uid', :'t3_uid']::uuid[], '10:00'::time, '10:50'::time), 10, 'five 10-minute slots are generated for each of two teachers');
 select is(public.generate_ptm_slots(:'ev'::uuid, array[:'ct_uid']::uuid[], '10:00'::time, '10:50'::time), 0, 'regenerating adds nothing (idempotent)');
+select is(public.generate_ptm_slots(:'ev'::uuid, array[:'ct_uid']::uuid[], '10:05'::time, '10:35'::time), 0, 'slots overlapping a teacher''s existing slots are not added');
+select throws_ok(format($$ select public.generate_ptm_slots(%L, array[%L]::uuid[], '10:00', '10:05') $$, :'ev', :'ct_uid'), 'WINDOW_SHORTER_THAN_SLOT', 'a window shorter than one slot is refused');
+select throws_ok(format($$ select public.create_ptm_event(%L, ' term 1 ptm', app.fn_karachi_today() + 5, '11:00') $$, :'campus_id'), 'PTM_EVENT_DUPLICATE', 'the same PTM can''t be created twice on one day');
 select throws_ok(format($$ select public.book_ptm_slot(%L, %L) $$, (select id from public.ptm_slot where teacher_id = :'ct_uid' limit 1), :'c1'), '42501', null, 'staff cannot book on a parent''s behalf');
 select set_config('request.jwt.claims', json_build_object('sub', :'ct_uid', 'tenant_id', :'tenant_id', 'app_role', 'class_teacher', 'campus_ids', json_build_array(:'campus_id'))::text, true);
 select throws_ok(format($$ select public.create_ptm_event(%L, 'Rogue', current_date + 3, '09:00') $$, :'campus_id'), 'FORBIDDEN', 'a teacher cannot create a PTM event');

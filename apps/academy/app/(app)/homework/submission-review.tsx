@@ -5,7 +5,7 @@ import { useRouter } from 'next/navigation';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { toast } from 'sonner';
-import { FEEDBACK_CODES, bulkCheckSchema, checkSubmissionSchema, type BulkCheckInput, type CheckSubmissionInput } from '@/lib/validation';
+import { FEEDBACK_CODES, bulkCheckSchema, checkSubmissionSchema, type BulkCheckInput, type CheckSubmissionInput } from '@/lib/validation/teaching';
 import { bulkCheck, checkSubmission, setMaxScore } from './review-actions';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -14,7 +14,6 @@ const label = (c: string) => c.replace('_', ' ');
 const selectClass = 'h-8 rounded-md border bg-background px-2 text-sm capitalize';
 
 export function ReviewForm({ submissionId, maxScore, feedbackCode, remark, score }: { submissionId: string; maxScore: number | null; feedbackCode: string | null; remark: string | null; score: number | null }) {
-  const router = useRouter();
   const [pending, startTransition] = useTransition();
   const [error, setError] = useState<string | null>(null);
   const form = useForm<CheckSubmissionInput>({
@@ -27,7 +26,6 @@ export function ReviewForm({ submissionId, maxScore, feedbackCode, remark, score
       setError(r.error);
       if (!r.error) {
         toast.success('Saved.');
-        router.refresh();
       }
     }),
   );
@@ -56,7 +54,6 @@ export function ReviewForm({ submissionId, maxScore, feedbackCode, remark, score
 }
 
 export function BulkCheck({ homeworkId, submissionIds }: { homeworkId: string; submissionIds: string[] }) {
-  const router = useRouter();
   const [pending, startTransition] = useTransition();
   const [error, setError] = useState<string | null>(null);
   const form = useForm<BulkCheckInput>({ resolver: zodResolver(bulkCheckSchema), defaultValues: { homeworkId, submissionIds, feedbackCode: 'good', remark: '' } });
@@ -66,7 +63,6 @@ export function BulkCheck({ homeworkId, submissionIds }: { homeworkId: string; s
       setError(r.error);
       if (!r.error) {
         toast.success(`${r.count} submissions checked.`);
-        router.refresh();
       }
     }),
   );

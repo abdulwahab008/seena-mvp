@@ -6,7 +6,6 @@ import { setRoomActive } from './actions';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
-import { Badge } from '@/components/ui/badge';
 import { EditRoomModal, type RoomItem } from './edit-room-modal';
 import {
   Building,
@@ -19,9 +18,6 @@ import {
   Search,
   Pencil,
   Power,
-  ShieldCheck,
-  Filter,
-  Layers,
   MapPin,
 } from 'lucide-react';
 
@@ -39,17 +35,17 @@ export type RoomRow = {
 function getRoomTypeIcon(type: string) {
   switch (type) {
     case 'CLASSROOM':
-      return <GraduationCap className="h-3.5 w-3.5 text-blue-500" />;
+      return <GraduationCap className="h-3.5 w-3.5 text-info" />;
     case 'SCIENCE_LAB':
-      return <FlaskConical className="h-3.5 w-3.5 text-emerald-500" />;
+      return <FlaskConical className="h-3.5 w-3.5 text-success" />;
     case 'COMPUTER_LAB':
-      return <Laptop className="h-3.5 w-3.5 text-purple-500" />;
+      return <Laptop className="h-3.5 w-3.5 text-primary" />;
     case 'LIBRARY':
-      return <BookOpen className="h-3.5 w-3.5 text-amber-500" />;
+      return <BookOpen className="h-3.5 w-3.5 text-warning" />;
     case 'HALL':
-      return <Building2 className="h-3.5 w-3.5 text-rose-500" />;
+      return <Building2 className="h-3.5 w-3.5 text-destructive" />;
     default:
-      return <Building className="h-3.5 w-3.5 text-slate-500" />;
+      return <Building className="h-3.5 w-3.5 text-muted-foreground" />;
   }
 }
 
@@ -137,26 +133,26 @@ export function RoomList({
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-5">
         <div className="rounded-xl border border-border/80 bg-card p-3.5 shadow-sm">
           <div className="flex items-center justify-between text-muted-foreground">
-            <span className="text-xs font-medium">Total Rooms</span>
+            <span className="text-xs font-medium">Rooms</span>
             <Building2 className="h-4 w-4 text-primary" />
           </div>
           <div className="mt-2 text-2xl font-bold tracking-tight text-foreground">{stats.total}</div>
-          <p className="text-[11px] text-muted-foreground mt-0.5">Physical facilities</p>
+          <p className="text-[11px] text-muted-foreground mt-0.5">All rooms</p>
         </div>
 
         <div className="rounded-xl border border-border/80 bg-card p-3.5 shadow-sm">
           <div className="flex items-center justify-between text-muted-foreground">
             <span className="text-xs font-medium">Classrooms</span>
-            <GraduationCap className="h-4 w-4 text-blue-500" />
+            <GraduationCap className="h-4 w-4 text-info" />
           </div>
           <div className="mt-2 text-2xl font-bold tracking-tight text-foreground">{stats.classrooms}</div>
-          <p className="text-[11px] text-muted-foreground mt-0.5">Teaching rooms</p>
+          <p className="text-[11px] text-muted-foreground mt-0.5">For lessons</p>
         </div>
 
         <div className="rounded-xl border border-border/80 bg-card p-3.5 shadow-sm">
           <div className="flex items-center justify-between text-muted-foreground">
-            <span className="text-xs font-medium">Specialized Labs</span>
-            <FlaskConical className="h-4 w-4 text-emerald-500" />
+            <span className="text-xs font-medium">Labs</span>
+            <FlaskConical className="h-4 w-4 text-success" />
           </div>
           <div className="mt-2 text-2xl font-bold tracking-tight text-foreground">{stats.labs}</div>
           <p className="text-[11px] text-muted-foreground mt-0.5">Science & IT labs</p>
@@ -164,20 +160,20 @@ export function RoomList({
 
         <div className="rounded-xl border border-border/80 bg-card p-3.5 shadow-sm">
           <div className="flex items-center justify-between text-muted-foreground">
-            <span className="text-xs font-medium">Total Capacity</span>
-            <Users className="h-4 w-4 text-purple-500" />
+            <span className="text-xs font-medium">Seats</span>
+            <Users className="h-4 w-4 text-primary" />
           </div>
           <div className="mt-2 text-2xl font-bold tracking-tight text-foreground">{stats.totalCapacity}</div>
-          <p className="text-[11px] text-muted-foreground mt-0.5">Active student seats</p>
+          <p className="text-[11px] text-muted-foreground mt-0.5">In rooms in use</p>
         </div>
 
         <div className="col-span-2 sm:col-span-1 rounded-xl border border-border/80 bg-card p-3.5 shadow-sm">
           <div className="flex items-center justify-between text-muted-foreground">
             <span className="text-xs font-medium">Inactive</span>
-            <Power className="h-4 w-4 text-amber-500" />
+            <Power className="h-4 w-4 text-warning" />
           </div>
           <div className="mt-2 text-2xl font-bold tracking-tight text-foreground">{stats.inactive}</div>
-          <p className="text-[11px] text-muted-foreground mt-0.5">Under maintenance</p>
+          <p className="text-[11px] text-muted-foreground mt-0.5">Not in use</p>
         </div>
       </div>
 
@@ -185,12 +181,12 @@ export function RoomList({
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         {/* Search */}
         <div className="relative flex-1 max-w-sm">
-          <Search className="absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-muted-foreground" />
-          <Input
+          <Search className="absolute start-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-muted-foreground" />
+          <Input aria-label="Search rooms"
             placeholder="Search by code, name, block..."
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            className="h-9 pl-9 text-xs"
+            className="h-9 ps-9 text-xs"
           />
         </div>
 
@@ -218,7 +214,7 @@ export function RoomList({
           ))}
 
           {/* Status filter toggle */}
-          <div className="ml-auto flex items-center rounded-lg border border-border/70 p-0.5 bg-muted/30">
+          <div className="ms-auto flex items-center rounded-lg border border-border/70 p-0.5 bg-muted/30">
             <button
               onClick={() => setStatusFilter('ALL')}
               className={`rounded-md px-2 py-0.5 text-[11px] font-medium transition-colors ${
@@ -230,7 +226,7 @@ export function RoomList({
             <button
               onClick={() => setStatusFilter('ACTIVE')}
               className={`rounded-md px-2 py-0.5 text-[11px] font-medium transition-colors ${
-                statusFilter === 'ACTIVE' ? 'bg-background text-emerald-600 font-semibold shadow-xs' : 'text-muted-foreground hover:text-foreground'
+                statusFilter === 'ACTIVE' ? 'bg-background text-success font-semibold shadow-xs' : 'text-muted-foreground hover:text-foreground'
               }`}
             >
               Active
@@ -238,7 +234,7 @@ export function RoomList({
             <button
               onClick={() => setStatusFilter('INACTIVE')}
               className={`rounded-md px-2 py-0.5 text-[11px] font-medium transition-colors ${
-                statusFilter === 'INACTIVE' ? 'bg-background text-amber-600 font-semibold shadow-xs' : 'text-muted-foreground hover:text-foreground'
+                statusFilter === 'INACTIVE' ? 'bg-background text-warning font-semibold shadow-xs' : 'text-muted-foreground hover:text-foreground'
               }`}
             >
               Inactive
@@ -254,8 +250,8 @@ export function RoomList({
           <h3 className="mt-2 text-sm font-semibold text-foreground">No rooms found</h3>
           <p className="text-xs text-muted-foreground mt-1">
             {rooms.length === 0
-              ? 'No rooms registered yet. Use the form above to register your first classroom or lab.'
-              : 'Try changing your search keywords or filter selection.'}
+              ? 'No rooms yet. Add your first room above.'
+              : 'Try a different search or filter.'}
           </p>
         </div>
       ) : (
@@ -279,7 +275,7 @@ export function RoomList({
                     {/* Room Type badge */}
                     <span className="inline-flex items-center gap-1 rounded-md border border-border/70 bg-muted/40 px-2 py-0.5 text-[11px] font-medium text-foreground">
                       {getRoomTypeIcon(r.room_type)}
-                      <span>{r.room_type.replace(/_/g, ' ')}</span>
+                      <span>{r.room_type.charAt(0) + r.room_type.slice(1).toLowerCase().replace(/_/g, ' ')}</span>
                     </span>
 
                     {/* Block label badge */}
@@ -307,11 +303,11 @@ export function RoomList({
                     {r.assigned_sections && r.assigned_sections.length > 0 ? (
                       <span className="inline-flex items-center gap-1 text-[11px] font-medium text-primary bg-primary/10 px-2 py-0.5 rounded-full">
                         <GraduationCap className="h-3 w-3" />
-                        Homeroom: {r.assigned_sections.join(', ')}
+                        Home room for: {r.assigned_sections.join(', ')}
                       </span>
                     ) : (
                       <span className="text-[11px] text-muted-foreground/80 italic">
-                        Shared facility / general scheduling
+                        Shared room
                       </span>
                     )}
                   </div>

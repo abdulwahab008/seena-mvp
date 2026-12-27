@@ -96,8 +96,7 @@ select set_config(
 
 -- ── Nursery-only age gate (2y6m by 1 April of the session year) ───────
 
--- Session starts_on is date_trunc('year', current_date), so the reference
--- date is 1 April of *this* year. A child born 1 year ago is well under
+-- The reference date is 1 April of the session's start year. A child born 1 year ago is well under
 -- 2y6m; a child born 4 years ago is well over it — both margins wide enough
 -- to not depend on today's exact date within the year.
 select throws_ok(

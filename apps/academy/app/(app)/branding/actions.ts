@@ -4,11 +4,11 @@ import { revalidatePath } from 'next/cache';
 import {
   uploadBrandingAssetSchema,
   setTenantThemeSchema,
-  MAX_BRANDING_FILE_SIZE,
-  ALLOWED_BRANDING_MIME_TYPES,
   BRANDING_MIN_WIDTH_PX,
-} from '@/lib/validation';
+} from '@/lib/validation/school';
+import { MAX_BRANDING_FILE_SIZE, ALLOWED_BRANDING_MIME_TYPES } from '@/lib/validation/common';
 import { supabaseServer } from '@/lib/supabase/server';
+import { withFieldErrors } from '@/lib/field-errors';
 
 export type UploadBrandingAssetState = { error: string | null };
 
@@ -27,7 +27,7 @@ export async function uploadBrandingAsset(_prev: UploadBrandingAssetState, formD
     widthPx: formData.get('widthPx'),
     heightPx: formData.get('heightPx'),
   });
-  if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? 'Invalid input.' };
+  if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? 'Invalid input.', ...withFieldErrors(parsed.error) };
 
   if (file.size > MAX_BRANDING_FILE_SIZE) return { error: 'Maximum file size 3 MB.' };
   if (!ALLOWED_BRANDING_MIME_TYPES.includes(file.type as (typeof ALLOWED_BRANDING_MIME_TYPES)[number])) {
@@ -77,7 +77,7 @@ export async function setTenantTheme(_prev: SetTenantThemeState, formData: FormD
     primaryHex: formData.get('primaryHex') || '',
     secondaryHex: formData.get('secondaryHex') || '',
   });
-  if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? 'Invalid input.' };
+  if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? 'Invalid input.', ...withFieldErrors(parsed.error) };
 
   const supabase = await supabaseServer();
   const { error } = await supabase.rpc('set_tenant_theme', {
@@ -91,14 +91,4 @@ export async function setTenantTheme(_prev: SetTenantThemeState, formData: FormD
 
   revalidatePath('/branding');
   return { error: null };
-}
-
-export async function getBrandingAssetSignedUrl(assetId: string): Promise<{ error: string | null; url: string | null }> {
-  const supabase = await supabaseServer();
-  const { data: asset, error: fetchError } = await supabase.from('branding_asset').select('storage_path').eq('id', assetId).single();
-  if (fetchError || !asset) return { error: 'Asset not found.', url: null };
-
-  const { data, error } = await supabase.storage.from('branding').createSignedUrl(asset.storage_path, 900);
-  if (error || !data) return { error: 'Could not generate a preview link.', url: null };
-  return { error: null, url: data.signedUrl };
 }

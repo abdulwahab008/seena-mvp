@@ -1,5 +1,6 @@
 'use client';
 
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import * as React from 'react';
 import {
   MessageSquare,
@@ -14,7 +15,6 @@ import {
   PhoneIncoming,
   Search,
   Check,
-  ChevronRight,
   Info,
 } from 'lucide-react';
 import { useRouter } from 'next/navigation';
@@ -35,8 +35,10 @@ import {
   testWhatsAppDispatch,
   resolveComplianceAlert,
 } from './actions';
+import { formatDateTimePk, formatTimePk } from '@/lib/dates';
+import { LatestOnly } from '@/components/ui/list-controls';
 
-export function WhatsAppComplianceDesk({ initialData }: { initialData: WhatsAppComplianceData }) {
+export function WhatsAppComplianceDesk({ initialData, testTools = false }: { initialData: WhatsAppComplianceData; testTools?: boolean }) {
   const router = useRouter();
   const [data, setData] = React.useState<WhatsAppComplianceData>(initialData);
   const [activeTab, setActiveTab] = React.useState<'windows' | 'templates' | 'alerts' | 'simulator'>('windows');
@@ -194,14 +196,14 @@ export function WhatsAppComplianceDesk({ initialData }: { initialData: WhatsAppC
         <div
           className={`flex items-center gap-2 p-4 rounded-lg text-sm font-medium ${
             flashMessage.type === 'success'
-              ? 'bg-emerald-50 text-emerald-900 border border-emerald-200 dark:bg-emerald-950/40 dark:text-emerald-300 dark:border-emerald-800'
-              : 'bg-rose-50 text-rose-900 border border-rose-200 dark:bg-rose-950/40 dark:text-rose-300 dark:border-rose-800'
+              ? 'bg-success-muted text-success border border-success/30'
+              : 'bg-destructive-muted text-destructive border border-destructive/30'
           }`}
         >
           {flashMessage.type === 'success' ? (
-            <CheckCircle2 className="h-5 w-5 text-emerald-600 dark:text-emerald-400 shrink-0" />
+            <CheckCircle2 className="h-5 w-5 text-success shrink-0" />
           ) : (
-            <AlertTriangle className="h-5 w-5 text-rose-600 dark:text-rose-400 shrink-0" />
+            <AlertTriangle className="h-5 w-5 text-destructive shrink-0" />
           )}
           <span>{flashMessage.text}</span>
         </div>
@@ -211,29 +213,31 @@ export function WhatsAppComplianceDesk({ initialData }: { initialData: WhatsAppC
       <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between border-b pb-5">
         <div>
           <div className="flex items-center gap-2">
-            <span className="p-2 rounded-lg bg-emerald-100 text-emerald-700 dark:bg-emerald-900/50 dark:text-emerald-300">
+            <span className="p-2 rounded-lg bg-success-muted text-success">
               <MessageSquare className="h-6 w-6" />
             </span>
             <h1 className="text-2xl font-bold tracking-tight">WhatsApp Compliance Desk</h1>
-            <Badge variant="outline" className="border-emerald-500 text-emerald-600 dark:text-emerald-400">
+            <Badge variant="outline" className="border-success text-success">
               Meta 24h Enforced
             </Badge>
           </div>
           <p className="text-sm text-muted-foreground mt-1">
-            Meta 24-hour customer service session window gating, approved template whitelist, and automated SMS fallback (FR-M05).
+            Meta 24-hour customer service session window gating, approved template whitelist, and automated SMS fallback.
           </p>
         </div>
 
         <div className="flex flex-wrap gap-2">
+          {testTools && (
           <Button
             variant="outline"
             size="sm"
             onClick={() => setInboundModalOpen(true)}
             className="flex items-center gap-1.5"
           >
-            <PhoneIncoming className="h-4 w-4 text-emerald-600" />
+            <PhoneIncoming className="h-4 w-4 text-success" />
             Simulate Inbound Message
           </Button>
+          )}
           <Button
             variant="outline"
             size="sm"
@@ -246,7 +250,7 @@ export function WhatsAppComplianceDesk({ initialData }: { initialData: WhatsAppC
           <Button
             size="sm"
             onClick={() => setActiveTab('simulator')}
-            className="flex items-center gap-1.5 bg-emerald-600 hover:bg-emerald-700 text-white"
+            className="flex items-center gap-1.5 bg-success hover:bg-success/90 text-success-foreground"
           >
             <Send className="h-4 w-4" />
             Dispatch & Fallback Tester
@@ -260,8 +264,8 @@ export function WhatsAppComplianceDesk({ initialData }: { initialData: WhatsAppC
           <CardHeader className="p-4 pb-2">
             <CardDescription className="text-xs uppercase font-semibold">Active 24h Windows</CardDescription>
             <CardTitle className="text-2xl font-bold flex items-center justify-between">
-              <span className="text-emerald-600 dark:text-emerald-400">{activeWindowsCount}</span>
-              <Clock className="h-5 w-5 text-emerald-500" />
+              <span className="text-success">{activeWindowsCount}</span>
+              <Clock className="h-5 w-5 text-success" />
             </CardTitle>
           </CardHeader>
           <CardContent className="p-4 pt-0">
@@ -275,8 +279,8 @@ export function WhatsAppComplianceDesk({ initialData }: { initialData: WhatsAppC
           <CardHeader className="p-4 pb-2">
             <CardDescription className="text-xs uppercase font-semibold">Approved Templates</CardDescription>
             <CardTitle className="text-2xl font-bold flex items-center justify-between">
-              <span className="text-blue-600 dark:text-blue-400">{data.stats.approvedTemplates}</span>
-              <CheckCircle2 className="h-5 w-5 text-blue-500" />
+              <span className="text-info">{data.stats.approvedTemplates}</span>
+              <CheckCircle2 className="h-5 w-5 text-info" />
             </CardTitle>
           </CardHeader>
           <CardContent className="p-4 pt-0">
@@ -290,8 +294,8 @@ export function WhatsAppComplianceDesk({ initialData }: { initialData: WhatsAppC
           <CardHeader className="p-4 pb-2">
             <CardDescription className="text-xs uppercase font-semibold">Pending / Under Review</CardDescription>
             <CardTitle className="text-2xl font-bold flex items-center justify-between">
-              <span className="text-amber-600 dark:text-amber-400">{data.stats.pendingTemplates}</span>
-              <RefreshCw className="h-5 w-5 text-amber-500" />
+              <span className="text-warning">{data.stats.pendingTemplates}</span>
+              <RefreshCw className="h-5 w-5 text-warning" />
             </CardTitle>
           </CardHeader>
           <CardContent className="p-4 pt-0">
@@ -305,10 +309,10 @@ export function WhatsAppComplianceDesk({ initialData }: { initialData: WhatsAppC
           <CardHeader className="p-4 pb-2">
             <CardDescription className="text-xs uppercase font-semibold">Principal Alerts</CardDescription>
             <CardTitle className="text-2xl font-bold flex items-center justify-between">
-              <span className={data.stats.unresolvedAlerts > 0 ? 'text-rose-600 dark:text-rose-400' : 'text-slate-600'}>
+              <span className={data.stats.unresolvedAlerts > 0 ? 'text-destructive' : 'text-muted-foreground'}>
                 {data.stats.unresolvedAlerts}
               </span>
-              <ShieldAlert className="h-5 w-5 text-rose-500" />
+              <ShieldAlert className="h-5 w-5 text-destructive" />
             </CardTitle>
           </CardHeader>
           <CardContent className="p-4 pt-0">
@@ -320,12 +324,12 @@ export function WhatsAppComplianceDesk({ initialData }: { initialData: WhatsAppC
       </div>
 
       {/* Tabs Navigation */}
-      <div className="flex border-b space-x-4">
+      <div className="flex space-x-4 overflow-x-auto whitespace-nowrap border-b">
         <button
           onClick={() => setActiveTab('windows')}
           className={`pb-3 text-sm font-medium border-b-2 transition-colors flex items-center gap-2 ${
             activeTab === 'windows'
-              ? 'border-emerald-600 text-emerald-600 dark:border-emerald-400 dark:text-emerald-400'
+              ? 'border-success text-success'
               : 'border-transparent text-muted-foreground hover:text-foreground'
           }`}
         >
@@ -336,7 +340,7 @@ export function WhatsAppComplianceDesk({ initialData }: { initialData: WhatsAppC
           onClick={() => setActiveTab('templates')}
           className={`pb-3 text-sm font-medium border-b-2 transition-colors flex items-center gap-2 ${
             activeTab === 'templates'
-              ? 'border-emerald-600 text-emerald-600 dark:border-emerald-400 dark:text-emerald-400'
+              ? 'border-success text-success'
               : 'border-transparent text-muted-foreground hover:text-foreground'
           }`}
         >
@@ -347,27 +351,29 @@ export function WhatsAppComplianceDesk({ initialData }: { initialData: WhatsAppC
           onClick={() => setActiveTab('alerts')}
           className={`pb-3 text-sm font-medium border-b-2 transition-colors flex items-center gap-2 ${
             activeTab === 'alerts'
-              ? 'border-emerald-600 text-emerald-600 dark:border-emerald-400 dark:text-emerald-400'
+              ? 'border-success text-success'
               : 'border-transparent text-muted-foreground hover:text-foreground'
           }`}
         >
           <ShieldAlert className="h-4 w-4" />
           Compliance Alerts ({data.complianceAlerts.length})
           {data.stats.unresolvedAlerts > 0 && (
-            <span className="h-2 w-2 rounded-full bg-rose-500" />
+            <span className="h-2 w-2 rounded-full bg-destructive" role="img" aria-label="unresolved alerts" />
           )}
         </button>
+        {testTools && (
         <button
           onClick={() => setActiveTab('simulator')}
           className={`pb-3 text-sm font-medium border-b-2 transition-colors flex items-center gap-2 ${
             activeTab === 'simulator'
-              ? 'border-emerald-600 text-emerald-600 dark:border-emerald-400 dark:text-emerald-400'
+              ? 'border-success text-success'
               : 'border-transparent text-muted-foreground hover:text-foreground'
           }`}
         >
           <Send className="h-4 w-4" />
           Dispatch & Fallback Simulator
         </button>
+        )}
       </div>
 
       {/* TAB 1: 24-HOUR SESSION WINDOWS */}
@@ -375,12 +381,12 @@ export function WhatsAppComplianceDesk({ initialData }: { initialData: WhatsAppC
         <div className="space-y-4">
           <div className="flex flex-col sm:flex-row gap-3 justify-between items-center">
             <div className="relative w-full sm:w-72">
-              <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
-              <Input
-                placeholder="Search phone (MSISDN)..."
+              <Search className="absolute start-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
+              <Input aria-label="Search by phone number"
+                placeholder="Search by phone number..."
                 value={searchMsisdn}
                 onChange={(e) => setSearchMsisdn(e.target.value)}
-                className="pl-8 text-sm"
+                className="ps-8 text-sm"
               />
             </div>
             <div className="text-xs text-muted-foreground">
@@ -390,24 +396,26 @@ export function WhatsAppComplianceDesk({ initialData }: { initialData: WhatsAppC
 
           <div className="rounded-lg border bg-card overflow-hidden">
             <div className="overflow-x-auto">
-              <table className="w-full text-sm">
-                <thead>
-                  <tr className="border-b bg-muted/40 text-left font-medium text-muted-foreground">
-                    <th className="p-3">Parent MSISDN</th>
-                    <th className="p-3">Session Window Status</th>
-                    <th className="p-3">Window Opened At</th>
-                    <th className="p-3">Window Expires At</th>
-                    <th className="p-3">Time Remaining</th>
-                    <th className="p-3 text-right">Quick Action</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-border">
+              <Table>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead>Parent phone</TableHead>
+                    <TableHead>Session Window Status</TableHead>
+                    <TableHead>Window Opened At</TableHead>
+                    <TableHead>Window Expires At</TableHead>
+                    <TableHead>Time Remaining</TableHead>
+                    <TableHead className="text-end">Quick Action</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
                   {filteredWindows.length === 0 ? (
-                    <tr>
-                      <td colSpan={6} className="p-8 text-center text-muted-foreground">
+                    <TableRow>
+                      <TableCell colSpan={6} className="text-center text-muted-foreground">
                         <div className="flex flex-col items-center justify-center gap-2">
                           <Clock className="h-8 w-8 text-muted-foreground/50" />
                           <p>No WhatsApp session windows found.</p>
+                          {testTools && (
+                            <>
                           <p className="text-xs">Simulate an incoming message to open the 24h customer service window.</p>
                           <Button
                             size="sm"
@@ -417,9 +425,11 @@ export function WhatsAppComplianceDesk({ initialData }: { initialData: WhatsAppC
                           >
                             Simulate Inbound Message
                           </Button>
+                            </>
+                          )}
                         </div>
-                      </td>
-                    </tr>
+                      </TableCell>
+                    </TableRow>
                   ) : (
                     filteredWindows.map((win) => {
                       const now = new Date();
@@ -430,9 +440,9 @@ export function WhatsAppComplianceDesk({ initialData }: { initialData: WhatsAppC
                       const minutesLeft = Math.floor((diffMs % (1000 * 60 * 60)) / (1000 * 60));
 
                       return (
-                        <tr key={win.id} className="hover:bg-muted/30">
-                          <td className="p-3 font-mono font-medium">{win.msisdn}</td>
-                          <td className="p-3">
+                        <TableRow key={win.id}>
+                          <TableCell className="font-mono font-medium">{win.msisdn}</TableCell>
+                          <TableCell>
                             {isActive ? (
                               <Badge variant="success" dot className="font-medium">
                                 Active 24h Window
@@ -442,25 +452,25 @@ export function WhatsAppComplianceDesk({ initialData }: { initialData: WhatsAppC
                                 Window Closed
                               </Badge>
                             )}
-                          </td>
-                          <td className="p-3 text-xs text-muted-foreground">
-                            {new Date(win.window_opened_at).toLocaleString()}
-                          </td>
-                          <td className="p-3 text-xs text-muted-foreground">
-                            {expiry.toLocaleString()}
-                          </td>
-                          <td className="p-3">
+                          </TableCell>
+                          <TableCell className="text-xs text-muted-foreground">
+                            {formatDateTimePk(win.window_opened_at)}
+                          </TableCell>
+                          <TableCell className="text-xs text-muted-foreground">
+                            {formatDateTimePk(expiry)}
+                          </TableCell>
+                          <TableCell>
                             {isActive ? (
-                              <span className="font-medium text-emerald-600 dark:text-emerald-400 text-xs">
+                              <span className="font-medium text-success text-xs">
                                 {hoursLeft}h {minutesLeft}m remaining
                               </span>
                             ) : (
-                              <span className="text-xs text-rose-600 dark:text-rose-400 font-medium">
+                              <span className="text-xs text-destructive font-medium">
                                 Expired (SMS Fallback required)
                               </span>
                             )}
-                          </td>
-                          <td className="p-3 text-right">
+                          </TableCell>
+                          <TableCell className="text-end">
                             <Button
                               variant="ghost"
                               size="sm"
@@ -472,13 +482,13 @@ export function WhatsAppComplianceDesk({ initialData }: { initialData: WhatsAppC
                             >
                               Renew Window
                             </Button>
-                          </td>
-                        </tr>
+                          </TableCell>
+                        </TableRow>
                       );
                     })
                   )}
-                </tbody>
-              </table>
+                </TableBody>
+              </Table>
             </div>
           </div>
 
@@ -487,7 +497,7 @@ export function WhatsAppComplianceDesk({ initialData }: { initialData: WhatsAppC
             <Card className="mt-6 border-dashed">
               <CardHeader className="p-4 pb-2">
                 <CardTitle className="text-base font-semibold flex items-center gap-2">
-                  <PhoneIncoming className="h-4 w-4 text-emerald-600" />
+                  <PhoneIncoming className="h-4 w-4 text-success" />
                   Recent Inbound Webhook Payloads
                 </CardTitle>
                 <CardDescription className="text-xs">
@@ -496,7 +506,7 @@ export function WhatsAppComplianceDesk({ initialData }: { initialData: WhatsAppC
               </CardHeader>
               <CardContent className="p-4 pt-0">
                 <div className="space-y-2 mt-2">
-                  {data.recentInbound.slice(0, 5).map((inb) => (
+                  {data.recentInbound.map((inb) => (
                     <div
                       key={inb.id}
                       className="flex items-center justify-between p-2.5 rounded bg-muted/40 text-xs"
@@ -506,14 +516,15 @@ export function WhatsAppComplianceDesk({ initialData }: { initialData: WhatsAppC
                           <span className="font-mono font-semibold">{inb.msisdn}</span>
                           <span className="text-muted-foreground">({inb.wam_id || 'wam_webhook'})</span>
                         </div>
-                        <p className="text-slate-700 dark:text-slate-300 italic">&ldquo;{inb.body}&rdquo;</p>
+                        <p className="text-foreground italic">&ldquo;{inb.body}&rdquo;</p>
                       </div>
-                      <span className="text-muted-foreground whitespace-nowrap ml-4">
-                        {new Date(inb.received_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+                      <span className="text-muted-foreground whitespace-nowrap ms-4">
+                        {formatTimePk(inb.received_at)}
                       </span>
                     </div>
                   ))}
                 </div>
+                <LatestOnly shown={data.recentInbound.length} limit={5} what="messages" className="mt-2" />
               </CardContent>
             </Card>
           )}
@@ -526,7 +537,7 @@ export function WhatsAppComplianceDesk({ initialData }: { initialData: WhatsAppC
           <div className="flex flex-col sm:flex-row gap-3 justify-between items-center">
             <div className="flex items-center gap-2">
               <span className="text-xs font-medium text-muted-foreground">Filter by Status:</span>
-              <select
+              <select aria-label="Filter by status"
                 className="text-xs rounded border bg-background px-2.5 py-1.5"
                 value={templateStatusFilter}
                 onChange={(e) => setTemplateStatusFilter(e.target.value)}
@@ -553,7 +564,6 @@ export function WhatsAppComplianceDesk({ initialData }: { initialData: WhatsAppC
             {filteredTemplates.map((tmpl) => {
               const isApproved = tmpl.status === 'APPROVED';
               const isPending = tmpl.status === 'PENDING';
-              const isRejected = tmpl.status === 'REJECTED' || tmpl.status === 'PAUSED';
 
               return (
                 <Card key={tmpl.id} className="border-border flex flex-col justify-between">
@@ -584,14 +594,14 @@ export function WhatsAppComplianceDesk({ initialData }: { initialData: WhatsAppC
                   </CardHeader>
 
                   <CardContent className="p-4 pt-2 flex-1">
-                    <div className="p-3 rounded-md bg-muted/60 text-xs font-mono text-slate-800 dark:text-slate-200 border border-muted">
+                    <div className="p-3 rounded-md bg-muted/60 text-xs font-mono text-foreground border border-muted">
                       {tmpl.body_text}
                     </div>
 
                     {tmpl.rejection_reason && (
-                      <div className="mt-3 p-2.5 rounded bg-rose-50 border border-rose-200 dark:bg-rose-950/40 dark:border-rose-900 text-xs text-rose-800 dark:text-rose-300 space-y-1">
+                      <div className="mt-3 p-2.5 rounded bg-destructive-muted border border-destructive/30 text-xs text-destructive space-y-1">
                         <div className="font-semibold flex items-center gap-1.5">
-                          <XCircle className="h-3.5 w-3.5 text-rose-600 dark:text-rose-400" />
+                          <XCircle className="h-3.5 w-3.5 text-destructive" />
                           Meta Rejection Diagnostic:
                         </div>
                         <p>{tmpl.rejection_reason}</p>
@@ -601,8 +611,9 @@ export function WhatsAppComplianceDesk({ initialData }: { initialData: WhatsAppC
 
                   <div className="p-3 border-t bg-muted/20 flex items-center justify-between text-xs">
                     <span className="text-muted-foreground">
-                      Last synced: {new Date(tmpl.last_synced_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+                      Last synced: {formatTimePk(tmpl.last_synced_at)}
                     </span>
+                    {testTools && (
                     <Button
                       variant="outline"
                       size="sm"
@@ -617,6 +628,7 @@ export function WhatsAppComplianceDesk({ initialData }: { initialData: WhatsAppC
                       <RefreshCw className="h-3 w-3" />
                       Simulate Meta Status Sync
                     </Button>
+                    )}
                   </div>
                 </Card>
               );
@@ -635,7 +647,7 @@ export function WhatsAppComplianceDesk({ initialData }: { initialData: WhatsAppC
           <div className="space-y-3">
             {data.complianceAlerts.length === 0 ? (
               <Card className="p-8 text-center text-muted-foreground border-dashed">
-                <CheckCircle2 className="h-8 w-8 text-emerald-500 mx-auto mb-2" />
+                <CheckCircle2 className="h-8 w-8 text-success mx-auto mb-2" />
                 <p className="font-medium text-foreground">Zero Compliance Violations</p>
                 <p className="text-xs mt-1">All Meta WhatsApp templates are compliant with Meta Business Messaging Policy.</p>
               </Card>
@@ -646,13 +658,13 @@ export function WhatsAppComplianceDesk({ initialData }: { initialData: WhatsAppC
                   className={`p-4 rounded-lg border flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 ${
                     alert.is_resolved
                       ? 'bg-muted/30 border-border opacity-70'
-                      : 'bg-rose-50/50 border-rose-200 dark:bg-rose-950/20 dark:border-rose-900'
+                      : 'bg-destructive-muted/50 border-destructive/30'
                   }`}
                 >
                   <div className="space-y-1">
                     <div className="flex items-center gap-2">
                       <ShieldAlert
-                        className={`h-4 w-4 ${alert.is_resolved ? 'text-muted-foreground' : 'text-rose-600'}`}
+                        className={`h-4 w-4 ${alert.is_resolved ? 'text-muted-foreground' : 'text-destructive'}`}
                       />
                       <h4 className="font-semibold text-sm">{alert.title}</h4>
                       {alert.is_resolved ? (
@@ -663,7 +675,7 @@ export function WhatsAppComplianceDesk({ initialData }: { initialData: WhatsAppC
                     </div>
                     <p className="text-xs text-muted-foreground max-w-2xl">{alert.message}</p>
                     <span className="text-[11px] text-muted-foreground">
-                      Dispatched: {new Date(alert.created_at).toLocaleString()}
+                      Dispatched: {formatDateTimePk(alert.created_at)}
                     </span>
                   </div>
 
@@ -674,7 +686,7 @@ export function WhatsAppComplianceDesk({ initialData }: { initialData: WhatsAppC
                       className="text-xs shrink-0"
                       onClick={() => handleResolveAlert(alert.id)}
                     >
-                      <Check className="h-3.5 w-3.5 mr-1" />
+                      <Check className="h-3.5 w-3.5 me-1" />
                       Mark Resolved
                     </Button>
                   )}
@@ -692,16 +704,16 @@ export function WhatsAppComplianceDesk({ initialData }: { initialData: WhatsAppC
           <Card className="border-border">
             <CardHeader className="p-4 pb-3">
               <CardTitle className="text-base font-semibold flex items-center gap-2">
-                <Send className="h-4 w-4 text-emerald-600" />
+                <Send className="h-4 w-4 text-success" />
                 WhatsApp Dispatch & 24h Window Tester
               </CardTitle>
               <CardDescription className="text-xs">
-                Test how the Seena message outbox enforces 24-hour Meta session window rules and executes fallback to SMS.
+                Test how the Classora message outbox enforces 24-hour Meta session window rules and executes fallback to SMS.
               </CardDescription>
             </CardHeader>
             <CardContent className="p-4 pt-0 space-y-4">
               <div>
-                <label htmlFor="sim-phone-input" className="text-xs font-medium">Recipient MSISDN (Phone)</label>
+                <label htmlFor="sim-phone-input" className="text-xs font-medium">Recipient phone number</label>
                 <Input
                   id="sim-phone-input"
                   data-testid="sim-phone-input"
@@ -721,9 +733,9 @@ export function WhatsAppComplianceDesk({ initialData }: { initialData: WhatsAppC
                   <button
                     type="button"
                     onClick={() => setSimIsFreeform(true)}
-                    className={`p-3 rounded-lg border text-left text-xs transition-colors ${
+                    className={`p-3 rounded-lg border text-start text-xs transition-colors ${
                       simIsFreeform
-                        ? 'border-emerald-600 bg-emerald-50 dark:bg-emerald-950/30 text-emerald-900 dark:text-emerald-200 font-semibold'
+                        ? 'border-success bg-success-muted text-success font-semibold'
                         : 'border-border bg-card hover:bg-muted'
                     }`}
                   >
@@ -745,9 +757,9 @@ export function WhatsAppComplianceDesk({ initialData }: { initialData: WhatsAppC
                         setSimTemplateId(approved.id);
                       }
                     }}
-                    className={`p-3 rounded-lg border text-left text-xs transition-colors ${
+                    className={`p-3 rounded-lg border text-start text-xs transition-colors ${
                       !simIsFreeform
-                        ? 'border-emerald-600 bg-emerald-50 dark:bg-emerald-950/30 text-emerald-900 dark:text-emerald-200 font-semibold'
+                        ? 'border-success bg-success-muted text-success font-semibold'
                         : 'border-border bg-card hover:bg-muted'
                     }`}
                   >
@@ -783,7 +795,7 @@ export function WhatsAppComplianceDesk({ initialData }: { initialData: WhatsAppC
 
               <div>
                 <label className="text-xs font-medium">Message Body</label>
-                <textarea
+                <textarea aria-label="Message Body"
                   className="w-full mt-1 text-xs rounded-md border bg-background p-2.5 font-mono min-h-[80px]"
                   value={simBody}
                   onChange={(e) => setSimBody(e.target.value)}
@@ -791,7 +803,7 @@ export function WhatsAppComplianceDesk({ initialData }: { initialData: WhatsAppC
               </div>
 
               <Button
-                className="w-full bg-emerald-600 hover:bg-emerald-700 text-white flex items-center justify-center gap-2"
+                className="w-full bg-success hover:bg-success/90 text-success-foreground flex items-center justify-center gap-2"
                 onClick={handleRunSimulator}
                 disabled={simLoading}
               >
@@ -814,11 +826,11 @@ export function WhatsAppComplianceDesk({ initialData }: { initialData: WhatsAppC
           <Card className="border-border">
             <CardHeader className="p-4 pb-3">
               <CardTitle className="text-base font-semibold flex items-center gap-2">
-                <Info className="h-4 w-4 text-blue-600" />
+                <Info className="h-4 w-4 text-info" />
                 Dispatch & Fallback Telemetry
               </CardTitle>
               <CardDescription className="text-xs">
-                Real-time evaluation log showing Meta window status and FR-M02 channel fallback progression.
+                Real-time evaluation log showing Meta window status, and how the message falls back to SMS.
               </CardDescription>
             </CardHeader>
             <CardContent className="p-4 pt-0">
@@ -836,14 +848,14 @@ export function WhatsAppComplianceDesk({ initialData }: { initialData: WhatsAppC
                   <div
                     className={`p-3.5 rounded-lg border flex items-center gap-2.5 ${
                       simResult.validationResult?.valid
-                        ? 'bg-emerald-50 border-emerald-200 text-emerald-900 dark:bg-emerald-950/40 dark:border-emerald-800 dark:text-emerald-300'
-                        : 'bg-rose-50 border-rose-200 text-rose-900 dark:bg-rose-950/40 dark:border-rose-800 dark:text-rose-300'
+                        ? 'bg-success-muted border-success/30 text-success'
+                        : 'bg-destructive-muted border-destructive/30 text-destructive'
                     }`}
                   >
                     {simResult.validationResult?.valid ? (
-                      <CheckCircle2 className="h-5 w-5 text-emerald-600 shrink-0" />
+                      <CheckCircle2 className="h-5 w-5 text-success shrink-0" />
                     ) : (
-                      <XCircle className="h-5 w-5 text-rose-600 shrink-0" />
+                      <XCircle className="h-5 w-5 text-destructive shrink-0" />
                     )}
                     <div>
                       <h4 className="font-semibold text-sm">
@@ -877,7 +889,7 @@ export function WhatsAppComplianceDesk({ initialData }: { initialData: WhatsAppC
                             className="p-3 rounded-lg border bg-muted/30 flex items-center justify-between text-xs font-mono"
                           >
                             <div className="flex items-center gap-2">
-                              <span className="h-5 w-5 rounded-full bg-slate-200 dark:bg-slate-700 flex items-center justify-center font-bold text-[10px]">
+                              <span className="h-5 w-5 rounded-full bg-muted flex items-center justify-center font-bold text-[10px]">
                                 {att.attempt_number}
                               </span>
                               <span className="font-semibold uppercase">{att.channel}</span>
@@ -889,14 +901,14 @@ export function WhatsAppComplianceDesk({ initialData }: { initialData: WhatsAppC
                               </Badge>
                             </div>
 
-                            <div className="text-right">
+                            <div className="text-end">
                               {att.error_code && (
-                                <span className="font-semibold text-rose-600 dark:text-rose-400">
+                                <span className="font-semibold text-destructive">
                                   [{att.error_code}]
                                 </span>
                               )}
                               {att.channel === 'sms' && (
-                                <span className="text-emerald-600 dark:text-emerald-400 font-semibold ml-2">
+                                <span className="text-success font-semibold ms-2">
                                   Fallback Delivered
                                 </span>
                               )}
@@ -930,8 +942,8 @@ export function WhatsAppComplianceDesk({ initialData }: { initialData: WhatsAppC
       >
         <form onSubmit={handleSimulateInbound} className="space-y-4">
           <div>
-            <label className="text-xs font-medium">Parent MSISDN (Phone)</label>
-            <Input
+            <label className="text-xs font-medium">Parent phone number</label>
+            <Input aria-label="Parent phone number"
               className="mt-1 font-mono text-sm"
               value={inboundPhone}
               onChange={(e) => setInboundPhone(e.target.value)}
@@ -942,7 +954,7 @@ export function WhatsAppComplianceDesk({ initialData }: { initialData: WhatsAppC
 
           <div>
             <label className="text-xs font-medium">Parent Inbound Text</label>
-            <textarea
+            <textarea aria-label="Parent Inbound Text"
               className="w-full mt-1 text-xs rounded-md border bg-background p-2.5 min-h-[80px]"
               value={inboundBody}
               onChange={(e) => setInboundBody(e.target.value)}
@@ -963,7 +975,7 @@ export function WhatsAppComplianceDesk({ initialData }: { initialData: WhatsAppC
             <Button
               type="submit"
               size="sm"
-              className="bg-emerald-600 hover:bg-emerald-700 text-white"
+              className="bg-success hover:bg-success/90 text-success-foreground"
               disabled={inboundLoading}
             >
               {inboundLoading ? 'Processing...' : 'Simulate & Open 24h Window'}
@@ -982,7 +994,7 @@ export function WhatsAppComplianceDesk({ initialData }: { initialData: WhatsAppC
         <form onSubmit={handleRegisterTemplate} className="space-y-4">
           <div>
             <label className="text-xs font-medium">Template Name (e.g. fee_reminder_v2)</label>
-            <Input
+            <Input aria-label="Template Name (e.g. fee_reminder_v2)"
               className="mt-1 font-mono text-sm"
               value={templateName}
               onChange={(e) => setTemplateName(e.target.value)}
@@ -993,7 +1005,7 @@ export function WhatsAppComplianceDesk({ initialData }: { initialData: WhatsAppC
 
           <div>
             <label className="text-xs font-medium">Meta Category</label>
-            <select
+            <select aria-label="Meta Category"
               className="w-full mt-1 text-xs rounded border bg-background px-3 py-2"
               value={templateCategory}
               onChange={(e) => setTemplateCategory(e.target.value as WaTemplateCategory)}
@@ -1007,7 +1019,7 @@ export function WhatsAppComplianceDesk({ initialData }: { initialData: WhatsAppC
 
           <div>
             <label className="text-xs font-medium">Body Text (Use {"{{1}}"}, {"{{2}}"} placeholders)</label>
-            <textarea
+            <textarea aria-label="Body Text (Use {{1}}, {{2}} placeholders)"
               className="w-full mt-1 text-xs rounded-md border bg-background p-2.5 font-mono min-h-[90px]"
               value={templateBody}
               onChange={(e) => setTemplateBody(e.target.value)}
@@ -1028,7 +1040,7 @@ export function WhatsAppComplianceDesk({ initialData }: { initialData: WhatsAppC
             <Button
               type="submit"
               size="sm"
-              className="bg-emerald-600 hover:bg-emerald-700 text-white"
+              className="bg-success hover:bg-success/90 text-success-foreground"
               disabled={registerLoading}
             >
               {registerLoading ? 'Submitting...' : 'Register Meta Template'}
@@ -1063,7 +1075,7 @@ export function WhatsAppComplianceDesk({ initialData }: { initialData: WhatsAppC
           {newStatus === 'REJECTED' && (
             <div>
               <label className="text-xs font-medium">Rejection Reason</label>
-              <Input
+              <Input aria-label="Rejection Reason"
                 className="mt-1 text-xs"
                 value={rejectionReason}
                 onChange={(e) => setRejectionReason(e.target.value)}
@@ -1085,7 +1097,7 @@ export function WhatsAppComplianceDesk({ initialData }: { initialData: WhatsAppC
             <Button
               type="submit"
               size="sm"
-              className="bg-blue-600 hover:bg-blue-700 text-white"
+              className="bg-primary hover:bg-primary/90 text-primary-foreground"
               disabled={syncLoading}
             >
               {syncLoading ? 'Syncing...' : 'Update Meta Status'}

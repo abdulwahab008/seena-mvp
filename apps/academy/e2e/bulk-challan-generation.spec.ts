@@ -1,6 +1,8 @@
 import { test, expect } from '@playwright/test';
+import { pageReady } from './support/ready';
 import { createClient } from '@supabase/supabase-js';
 import { randomUUID } from 'node:crypto';
+import { pkNow } from './support/pk-time';
 
 const SUPABASE_URL = process.env.NEXT_PUBLIC_SUPABASE_URL ?? 'http://127.0.0.1:54321';
 const SERVICE_ROLE_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY!;
@@ -88,10 +90,10 @@ test('an owner generates monthly challans for enrolled students, and a re-run is
   // A freshly built fee plan line takes effect today (effective_from defaults to
   // current_date), so the billing month under test must be the current one — a
   // hard-coded past month legitimately has nothing to charge and is skipped.
-  const period = new Date().toISOString().slice(0, 7);
+  const period = pkNow().toISOString().slice(0, 7);
 
   await page.goto('/login');
-  await page.waitForLoadState('networkidle');
+  await pageReady(page);
   await page.getByLabel('Email').fill(email);
   await page.getByLabel('Password').fill(password);
   await page.getByRole('button', { name: 'Sign in' }).click();
@@ -99,22 +101,19 @@ test('an owner generates monthly challans for enrolled students, and a re-run is
 
   // Admit a student and enrol into the section — enrolling auto-builds a
   // fee plan (FR-K04) against the published TUITION structure line.
-  await page.goto('/students');
-  await page.waitForLoadState('networkidle');
+  await page.goto('/students?admit=1');
+  await pageReady(page);
   await page.getByTestId('student-gender-trigger').click();
   await page.getByRole('option', { name: 'Male', exact: true }).click();
   await page.getByLabel('Name', { exact: true }).fill('Challan Gen Child');
   await page.getByLabel('Date of birth').fill('2015-04-12');
+  await page.getByTestId('student-section-trigger').click();
+  await page.getByRole('option', { name: 'Class 1 A', exact: true }).click();
   await page.getByRole('button', { name: 'Admit student' }).click();
   await expect(page).toHaveURL(/\/students\/[0-9a-f-]+$/);
 
-  await page.getByTestId('enrol-section-trigger').click();
-  await page.getByRole('option', { name: 'Class 1 · A' }).click();
-  await page.getByRole('button', { name: 'Enrol into section' }).click();
-  await expect(page.getByText('Enrolled.')).toBeVisible();
-
   await page.goto('/fees/challans');
-  await page.waitForLoadState('networkidle');
+  await pageReady(page);
 
   await page.getByTestId('challan-period-input').fill(period);
   await page.getByTestId('generate-button').click();

@@ -7,7 +7,6 @@ import { seedHrTenant, signInAs } from './support/hr-seed';
 const iso = (offsetDays: number) => new Date(Date.now() + offsetDays * 86_400_000).toLocaleDateString('en-CA', { timeZone: 'Asia/Karachi' });
 
 test('an exit is blocked until every department signs off, then access is revoked', async ({ page, browser, baseURL }) => {
-  test.setTimeout(180000);
   const { db, tenantId, mkUser } = await seedHrTenant('exit-e2e');
   const hr = await mkUser('hrmanager', 'hr_manager');
   const librarian = await mkUser('librarian', 'librarian');
@@ -58,7 +57,7 @@ test('an exit is blocked until every department signs off, then access is revoke
 
   await page.goto(exitUrl);
   await page.getByTestId('complete-exit').click();
-  await expect(page.getByTestId('exit-status')).toHaveText('completed');
+  await expect(page.getByTestId('exit-status')).toHaveText('Completed');
   const { data: user } = await db.from('app_user').select('status').eq('user_id', teacher.userId).single();
   expect(user!.status).toBe('terminated');
   const { data: staffRow } = await db.from('staff').select('employment_status').eq('id', teacher.staffId!).single();

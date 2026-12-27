@@ -2,14 +2,15 @@
 
 import { useState, useTransition } from 'react';
 import { toast } from 'sonner';
+import { todayPk } from '@/lib/dates';
 import { buildCollectionReport, finaliseCashBookDay, type ReportDay } from './actions';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
-import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { DatePicker } from '@/components/ui/date-picker';
 import { ALL_CAMPUSES_VALUE, buildCampusFilterOptions, type CampusOption } from '@/lib/campus-scope';
+import { formatPkr } from '@/lib/format-money';
 
 // Radix's Select.Item rejects an empty-string value outright, but '' is the
 // campus-scope module's own "All campuses" sentinel (kept empty so it
@@ -23,8 +24,8 @@ const fromUiValue = (v: string) => (v === UI_ALL_SENTINEL ? ALL_CAMPUSES_VALUE :
 export function CollectionReportView({ campuses, canFinalise }: { campuses: CampusOption[]; canFinalise: boolean }) {
   const [pending, startTransition] = useTransition();
   const [campusId, setCampusId] = useState(campuses[0]?.id ?? ALL_CAMPUSES_VALUE);
-  const [from, setFrom] = useState('');
-  const [to, setTo] = useState('');
+  const [from, setFrom] = useState(todayPk);
+  const [to, setTo] = useState(todayPk);
   const [grandTotalPaisa, setGrandTotalPaisa] = useState<number | null>(null);
   const [byDay, setByDay] = useState<ReportDay[]>([]);
   const [finalisedDate, setFinalisedDate] = useState<string | null>(null);
@@ -108,7 +109,7 @@ export function CollectionReportView({ campuses, canFinalise }: { campuses: Camp
       {grandTotalPaisa !== null && (
         <div className="space-y-2">
           <p className="text-sm font-medium" data-testid="report-grand-total">
-            Grand total: PKR {(grandTotalPaisa / 100).toLocaleString()}
+            Grand total: {formatPkr(grandTotalPaisa)}
           </p>
           {byDay.length === 0 ? (
             <p className="text-sm text-muted-foreground">No collections in this range.</p>
@@ -118,11 +119,11 @@ export function CollectionReportView({ campuses, canFinalise }: { campuses: Camp
                 <CardContent className="space-y-1 p-3 text-sm">
                   <div className="flex items-center justify-between">
                     <span className="font-medium">{d.value_date}</span>
-                    <span>PKR {(d.day_total_paisa / 100).toLocaleString()}</span>
+                    <span>{formatPkr(d.day_total_paisa)}</span>
                   </div>
                   <p className="text-xs text-muted-foreground">
                     {Object.entries(d.by_mode)
-                      .map(([mode, v]) => `${mode.replace(/_/g, ' ')}: PKR ${(v.amount_paisa / 100).toLocaleString()} (${v.count})`)
+                      .map(([mode, v]) => `${mode.replace(/_/g, ' ')}: ${formatPkr(v.amount_paisa)} (${v.count})`)
                       .join(' · ')}
                   </p>
                   {canFinaliseSelection && (

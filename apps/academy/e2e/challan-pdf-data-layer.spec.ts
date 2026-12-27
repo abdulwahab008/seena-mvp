@@ -1,6 +1,8 @@
 import { test, expect } from '@playwright/test';
+import { pageReady } from './support/ready';
 import { createClient } from '@supabase/supabase-js';
 import { randomUUID } from 'node:crypto';
+import { pkNow } from './support/pk-time';
 
 const SUPABASE_URL = process.env.NEXT_PUBLIC_SUPABASE_URL ?? 'http://127.0.0.1:54321';
 const SERVICE_ROLE_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY!;
@@ -82,35 +84,33 @@ async function seedOwnerWithPublishedStructure() {
   return { email, password };
 }
 
-test('an owner configures the challan template and previews the render payload for a real challan', async ({ page }) => {
+test('an owner configures the challan template and downloads a real challan as a PDF, alone and as a month batch', async ({ page }) => {
   const { email, password } = await seedOwnerWithPublishedStructure();
 
   // The enrolment's fee plan lines take effect today, so bill the current month
   // (a hard-coded past month has nothing to charge and the job skips the student).
-  const period = new Date().toISOString().slice(0, 7);
+  const period = pkNow().toISOString().slice(0, 7);
 
   await page.goto('/login');
-  await page.waitForLoadState('networkidle');
+  await pageReady(page);
   await page.getByLabel('Email').fill(email);
   await page.getByLabel('Password').fill(password);
   await page.getByRole('button', { name: 'Sign in' }).click();
   await expect(page).toHaveURL(/\/dashboard$/);
 
-  await page.goto('/students');
-  await page.waitForLoadState('networkidle');
+  await page.goto('/students?admit=1');
+  await pageReady(page);
   await page.getByTestId('student-gender-trigger').click();
   await page.getByRole('option', { name: 'Male', exact: true }).click();
   await page.getByLabel('Name', { exact: true }).fill('PDF Payload Child');
   await page.getByLabel('Date of birth').fill('2015-04-12');
+  await page.getByTestId('student-section-trigger').click();
+  await page.getByRole('option', { name: 'Class 1 A', exact: true }).click();
   await page.getByRole('button', { name: 'Admit student' }).click();
   await expect(page).toHaveURL(/\/students\/[0-9a-f-]+$/);
-  await page.getByTestId('enrol-section-trigger').click();
-  await page.getByRole('option', { name: 'Class 1 · A' }).click();
-  await page.getByRole('button', { name: 'Enrol into section' }).click();
-  await expect(page.getByText('Enrolled.')).toBeVisible();
 
   await page.goto('/fees/challans');
-  await page.waitForLoadState('networkidle');
+  await pageReady(page);
 
   await page.getByLabel('Bank name').fill('MCB Bank');
   await page.getByLabel('Account title').fill('E2E School Trust');
@@ -122,11 +122,16 @@ test('an owner configures the challan template and previews the render payload f
   await page.getByTestId('generate-button').click();
   await expect(page.getByText('Challans generated.')).toBeVisible();
 
-  const previewButton = page.locator('[data-testid^="preview-payload-"]');
-  await previewButton.click();
-  const payloadJson = page.locator('[data-testid^="payload-json-"]');
-  await expect(payloadJson).toBeVisible();
-  await expect(payloadJson).toContainText('"bank_name": "MCB Bank"');
-  await expect(payloadJson).toContainText('"copies"');
-  await expect(payloadJson).toContainText('PDF Payload Child');
+  // The generated challan shows who it is for and downloads as the 3-copy PDF.
+  const row = page.locator('[data-testid^="challan-row-"]').first();
+  await expect(row).toContainText('PDF Payload Child');
+  const href = await page.locator('[data-testid^="challan-pdf-"]').first().getAttribute('href');
+  const pdf = await page.request.get(href!);
+  expect(pdf.status()).toBe(200);
+  expect(pdf.headers()['content-type']).toBe('application/pdf');
+  expect(Buffer.from(await pdf.body()).subarray(0, 5).toString('latin1')).toBe('%PDF-');
+
+  const batch = await page.request.get((await page.getByTestId('challan-batch-pdf').getAttribute('href'))!);
+  expect(batch.status()).toBe(200);
+  expect(batch.headers()['content-type']).toBe('application/pdf');
 });

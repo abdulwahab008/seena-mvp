@@ -2,12 +2,12 @@
 
 import { revalidatePath } from 'next/cache';
 import { supabaseServer } from '@/lib/supabase/server';
-import { assignTripSchema } from '@/lib/validation';
-import { loose, parseValues, rpcError, type ActionResult } from '@/lib/transport/rpc';
+import { assignTripSchema, endAssignmentSchema } from '@/lib/validation/transport';
+import { parseValues, rpcError, type ActionResult } from '@/lib/transport/rpc';
 
 const MESSAGES = {
-  LICENCE_CLASS_INSUFFICIENT: 'The driver\'s licence class does not cover this vehicle (LICENCE_CLASS_INSUFFICIENT).',
-  LICENCE_EXPIRED: 'The driver\'s licence is expired on the trip dates (LICENCE_EXPIRED).',
+  LICENCE_CLASS_INSUFFICIENT: 'The driver\'s licence class does not cover this vehicle.',
+  LICENCE_EXPIRED: 'The driver\'s licence is expired on the trip dates.',
   NOT_A_DRIVER: 'The selected crew member is not a driver.',
   CREW_INACTIVE: 'The selected crew member is inactive.',
   ASSIGNMENT_CONFLICT: 'The route, vehicle or driver is already assigned for part of those dates.',
@@ -22,8 +22,8 @@ const MESSAGES = {
 
 export async function assignTrip(values: Record<string, string>): Promise<ActionResult> {
   const p = parseValues(assignTripSchema, values);
-  if (!p.ok) return { error: p.error };
-  const supabase = loose(await supabaseServer());
+  if (!p.ok) return { error: p.error, fieldErrors: p.fieldErrors };
+  const supabase = await supabaseServer();
   const { data, error } = await supabase.rpc('assign_transport_trip', {
     p_route_id: p.data.routeId, p_vehicle_id: p.data.vehicleId, p_driver_id: p.data.driverId, p_from: p.data.from, p_to: p.data.to,
     p_conductor_id: p.data.conductorId, p_attendant_id: p.data.attendantId, p_override_reason: p.data.overrideReason,
@@ -36,4 +36,14 @@ export async function assignTrip(values: Record<string, string>): Promise<Action
   revalidatePath('/transport/assignments');
   const warning = (data as { warning?: string | null } | null)?.warning;
   return { error: null, message: warning ? `Assigned. Warning: ${warning.replaceAll('_', ' ').toLowerCase()}.` : 'Assigned.' };
+}
+
+export async function endAssignment(values: Record<string, string>): Promise<ActionResult> {
+  const p = parseValues(endAssignmentSchema, values);
+  if (!p.ok) return { error: p.error, fieldErrors: p.fieldErrors };
+  const supabase = await supabaseServer();
+  const { error } = await supabase.rpc('end_transport_assignment', { p_assignment_id: p.data.assignmentId, p_last_day: p.data.lastDay });
+  if (error) return { error: rpcError(error.message, { ...MESSAGES, SPAN_INVALID: 'The last day cannot be before the assignment started.', ASSIGNMENT_NOT_FOUND: 'That assignment was not found.' }) };
+  revalidatePath('/transport/assignments');
+  return { error: null, message: 'Assignment ended.' };
 }

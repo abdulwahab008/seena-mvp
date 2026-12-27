@@ -1,7 +1,11 @@
 'use server';
 
+import type { Database, Json, Tables } from '@/lib/database.types';
+import { supportsOutbox, channelUnavailable } from '@/lib/comm/outbox-channels';
+
 import { revalidatePath } from 'next/cache';
 import { supabaseServer } from '@/lib/supabase/server';
+import { todayPk } from '@/lib/dates';
 
 export type CommPolicy = {
   id: string;
@@ -27,7 +31,7 @@ export type QuietHoursOverride = {
   updated_at: string;
 };
 
-export type CampaignStatus = 'draft' | 'scheduled' | 'deferred_quiet_hours' | 'dispatching' | 'dispatched' | 'cancelled';
+export type CampaignStatus = Tables<'message_campaign'>['status'];
 
 export type MessageCampaignRow = {
   id: string;
@@ -62,7 +66,7 @@ export type QuietHoursBypassLogRow = {
   bypass_reason: string;
   scheduled_at: string;
   dispatched_at: string;
-  metadata: Record<string, any>;
+  metadata: Json;
 };
 
 export type ScheduledSendsStats = {
@@ -87,10 +91,11 @@ export type ScheduledSendsData = {
   campusId: string | null;
 };
 
+const FORBIDDEN_MESSAGE = 'Only leadership and the front office can send messages to parents.';
+
 async function resolveTenantAndCampus() {
   const supabase = await supabaseServer();
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  const client = supabase as any;
+  const client = supabase;
 
   const { data: userData } = await client.auth.getUser();
   const userId = userData?.user?.id;
@@ -185,12 +190,14 @@ export async function getScheduledSendsData(): Promise<ScheduledSendsData> {
     .eq('tenant_id', tenantId)
     .order('created_at', { ascending: false });
 
-  const overrides: QuietHoursOverride[] = (overridesRaw || []).map((o: any) => {
+  const overrides: QuietHoursOverride[] = (overridesRaw || []).map((o) => {
     // date_range is like [2026-10-01,2026-10-31]
-    const cleaned = (o.date_range || '').replace(/[\[\]\(\)]/g, '');
+    const dateRange = typeof o.date_range === 'string' ? o.date_range : '';
+    const cleaned = dateRange.replace(/[\[\]\(\)]/g, '');
     const [start_date = '', end_date = ''] = cleaned.split(',');
     return {
       ...o,
+      date_range: dateRange,
       start_date,
       end_date,
     };
@@ -204,7 +211,7 @@ export async function getScheduledSendsData(): Promise<ScheduledSendsData> {
     .eq('is_active', true)
     .order('name');
 
-  const segments = (segmentsRaw || []).map((s: any) => ({
+  const segments = (segmentsRaw || []).map((s) => ({
     id: s.id,
     name: s.name,
     segment_type: s.segment_type,
@@ -222,7 +229,7 @@ export async function getScheduledSendsData(): Promise<ScheduledSendsData> {
     .eq('tenant_id', tenantId)
     .order('created_at', { ascending: false });
 
-  const campaigns: MessageCampaignRow[] = (campaignsRaw || []).map((c: any) => ({
+  const campaigns: MessageCampaignRow[] = (campaignsRaw || []).map((c) => ({
     ...c,
     segment_name: c.message_segment?.name || null,
   }));
@@ -239,7 +246,7 @@ export async function getScheduledSendsData(): Promise<ScheduledSendsData> {
     .eq('tenant_id', tenantId)
     .order('dispatched_at', { ascending: false });
 
-  const bypassLogs: QuietHoursBypassLogRow[] = (logsRaw || []).map((l: any) => ({
+  const bypassLogs: QuietHoursBypassLogRow[] = (logsRaw || []).map((l) => ({
     ...l,
     campaign_title: l.message_campaign?.title || 'Emergency Campaign',
   }));
@@ -291,8 +298,10 @@ export async function scheduleCampaignAction(input: {
   scheduledAt: string; // ISO string or local PKT string
   isEmergency?: boolean;
   emergencyBypassReason?: string | null;
+  draftId?: string | null;
 }): Promise<{ ok: boolean; campaignId?: string; data?: ScheduledSendsData; error?: string }> {
   try {
+    if (!supportsOutbox(input.channel || 'sms')) return { ok: false, error: channelUnavailable };
     const { client, tenantId, campusId } = await resolveTenantAndCampus();
     if (!tenantId) {
       return { ok: false, error: 'Tenant context required' };
@@ -329,6 +338,7 @@ export async function scheduleCampaignAction(input: {
           error: 'Validation Error: Scheduled time cannot be in the past. Please select a future time.',
         };
       }
+      if (rpcError.message.includes('FORBIDDEN') && !input.isEmergency) return { ok: false, error: FORBIDDEN_MESSAGE };
       if (rpcError.message.includes('EMERGENCY_REASON_REQUIRED')) {
         return {
           ok: false,
@@ -338,17 +348,20 @@ export async function scheduleCampaignAction(input: {
       return { ok: false, error: rpcError.message };
     }
 
+    // The scheduled campaign replaces the draft it was opened from.
+    if (input.draftId) await client.from('message_campaign').delete().eq('id', input.draftId).eq('status', 'draft');
+
     revalidatePath('/communication/scheduled');
     const freshData = await getScheduledSendsData();
     return { ok: true, campaignId, data: freshData };
-  } catch (err: any) {
-    return { ok: false, error: err?.message || 'Failed to schedule campaign' };
+  } catch (err) {
+    return { ok: false, error: (err instanceof Error && err.message) || 'Failed to schedule campaign' };
   }
 }
 
 export async function runDispatcherEvaluationAction(): Promise<{
   ok: boolean;
-  evaluations?: any[];
+  evaluations?: Database['public']['Functions']['evaluate_scheduled_campaigns']['Returns'];
   data?: ScheduledSendsData;
   error?: string;
 }> {
@@ -370,8 +383,8 @@ export async function runDispatcherEvaluationAction(): Promise<{
     revalidatePath('/communication/scheduled');
     const freshData = await getScheduledSendsData();
     return { ok: true, evaluations: evaluations || [], data: freshData };
-  } catch (err: any) {
-    return { ok: false, error: err?.message || 'Dispatcher evaluation failed' };
+  } catch (err) {
+    return { ok: false, error: (err instanceof Error && err.message) || 'Dispatcher evaluation failed' };
   }
 }
 
@@ -383,6 +396,9 @@ export async function updateCommPolicyAction(input: {
     const { client, tenantId } = await resolveTenantAndCampus();
     if (!tenantId) {
       return { ok: false, error: 'Tenant context required' };
+    }
+    if (!input.quietStart || !input.quietEnd || input.quietStart.slice(0, 5) === input.quietEnd.slice(0, 5)) {
+      return { ok: false, error: 'Quiet hours need different start and end times.' };
     }
 
     const { error } = await client
@@ -403,8 +419,8 @@ export async function updateCommPolicyAction(input: {
     revalidatePath('/communication/scheduled');
     const freshData = await getScheduledSendsData();
     return { ok: true, data: freshData };
-  } catch (err: any) {
-    return { ok: false, error: err?.message || 'Failed to update quiet hours policy' };
+  } catch (err) {
+    return { ok: false, error: (err instanceof Error && err.message) || 'Failed to update quiet hours policy' };
   }
 }
 
@@ -427,6 +443,15 @@ export async function createSeasonalOverrideAction(input: {
     if (!input.startDate || !input.endDate) {
       return { ok: false, error: 'Start date and end date are required' };
     }
+    if (input.endDate < input.startDate) {
+      return { ok: false, error: 'The end date must be on or after the start date.' };
+    }
+    if (input.endDate < todayPk()) {
+      return { ok: false, error: 'This override would already be over. Choose dates from today onwards.' };
+    }
+    if (!input.quietStart || !input.quietEnd || input.quietStart.slice(0, 5) === input.quietEnd.slice(0, 5)) {
+      return { ok: false, error: 'Quiet hours need different start and end times.' };
+    }
 
     const daterangeStr = `[${input.startDate},${input.endDate}]`;
 
@@ -447,8 +472,8 @@ export async function createSeasonalOverrideAction(input: {
     revalidatePath('/communication/scheduled');
     const freshData = await getScheduledSendsData();
     return { ok: true, data: freshData };
-  } catch (err: any) {
-    return { ok: false, error: err?.message || 'Failed to create seasonal override' };
+  } catch (err) {
+    return { ok: false, error: (err instanceof Error && err.message) || 'Failed to create seasonal override' };
   }
 }
 
@@ -472,8 +497,8 @@ export async function deleteSeasonalOverrideAction(overrideId: string): Promise<
     revalidatePath('/communication/scheduled');
     const freshData = await getScheduledSendsData();
     return { ok: true, data: freshData };
-  } catch (err: any) {
-    return { ok: false, error: err?.message || 'Failed to delete override' };
+  } catch (err) {
+    return { ok: false, error: (err instanceof Error && err.message) || 'Failed to delete override' };
   }
 }
 
@@ -491,13 +516,52 @@ export async function cancelCampaignAction(campaignId: string): Promise<{ ok: bo
       .eq('tenant_id', tenantId);
 
     if (error) {
-      return { ok: false, error: error.message };
+      return { ok: false, error: error.message.includes('FORBIDDEN') ? FORBIDDEN_MESSAGE : error.message };
     }
 
     revalidatePath('/communication/scheduled');
     const freshData = await getScheduledSendsData();
     return { ok: true, data: freshData };
-  } catch (err: any) {
-    return { ok: false, error: err?.message || 'Failed to cancel campaign' };
+  } catch (err) {
+    return { ok: false, error: (err instanceof Error && err.message) || 'Failed to cancel campaign' };
   }
+}
+
+export async function saveCampaignDraftAction(input: {
+  draftId?: string | null;
+  title: string;
+  segmentId?: string | null;
+  channel: string;
+  body: string;
+  scheduledAt?: string | null;
+}): Promise<{ ok: boolean; draftId?: string; data?: ScheduledSendsData; error?: string }> {
+  if (!input.title?.trim()) return { ok: false, error: 'Give the draft a title.' };
+  const { client, userId, tenantId, campusId } = await resolveTenantAndCampus();
+  if (!tenantId) return { ok: false, error: 'Tenant context required' };
+
+  const fields = {
+    title: input.title.trim(),
+    segment_id: input.segmentId || null,
+    channel: input.channel || 'sms',
+    body: input.body.trim(),
+    // A draft has no real send time yet; the column is required, so it holds the chosen time or now.
+    scheduled_at: input.scheduledAt || new Date().toISOString(),
+    updated_at: new Date().toISOString(),
+  };
+  const { data: saved, error } = input.draftId
+    ? await client.from('message_campaign').update(fields).eq('id', input.draftId).eq('status', 'draft').select('id').maybeSingle()
+    : await client.from('message_campaign').insert({ ...fields, tenant_id: tenantId, campus_id: campusId, status: 'draft', created_by: userId }).select('id').single();
+  if (error) return { ok: false, error: error.message.includes('FORBIDDEN') ? FORBIDDEN_MESSAGE : 'Could not save the draft.' };
+  if (!saved) return { ok: false, error: 'That draft was already scheduled or discarded.' };
+
+  revalidatePath('/communication/scheduled');
+  return { ok: true, draftId: saved.id, data: await getScheduledSendsData() };
+}
+
+export async function discardCampaignDraftAction(draftId: string): Promise<{ ok: boolean; data?: ScheduledSendsData; error?: string }> {
+  const { client } = await resolveTenantAndCampus();
+  const { error } = await client.from('message_campaign').delete().eq('id', draftId).eq('status', 'draft');
+  if (error) return { ok: false, error: error.message.includes('FORBIDDEN') ? FORBIDDEN_MESSAGE : 'Could not discard the draft.' };
+  revalidatePath('/communication/scheduled');
+  return { ok: true, data: await getScheduledSendsData() };
 }

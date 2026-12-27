@@ -1,8 +1,15 @@
-import Link from 'next/link';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+import Link from '@/components/app-link';
 import { supabaseServer } from '@/lib/supabase/server';
 import { readMarkEntryOptions } from '@/lib/exams/mark-query';
 import { groupTrend } from '@/lib/exams/trend';
 import { SubjectTrendChart } from '@/components/subject-trend-chart';
+import { pickActiveCampus } from '@/lib/campus-context';
+import { AutoSubmit } from '@/components/ui/auto-submit';
+import { frameCampuses } from '@/lib/frame';
+import { PageHeader } from '@/components/ui/page-header';
+
+export const metadata = { title: 'Subject analytics' };
 
 /**
  * FR-J06 for staff. A section's average per subject and term, and any one
@@ -19,13 +26,8 @@ export default async function SubjectAnalyticsPage({ searchParams }: { searchPar
   const params = await searchParams;
   const supabase = await supabaseServer();
 
-  const { data: campuses } = await supabase
-    .from('campus')
-    .select('id, name')
-    .eq('status', 'active')
-    .order('code')
-    .limit(1);
-  const campus = campuses?.[0];
+  const { data: campuses } = await frameCampuses();
+  const campus = (await pickActiveCampus(campuses));
   const { data: sessions } = campus
     ? await supabase
         .from('academic_session')
@@ -39,10 +41,7 @@ export default async function SubjectAnalyticsPage({ searchParams }: { searchPar
 
   if (!campus || !session) {
     return (
-      <div className="space-y-6">
-        <h1 className="text-2xl font-semibold">Subject analytics</h1>
-        <p className="text-sm text-muted-foreground">No current academic session found for this campus.</p>
-      </div>
+      <PageHeader title="Subject analytics" description="No current academic session found for this campus." />
     );
   }
 
@@ -89,16 +88,7 @@ export default async function SubjectAnalyticsPage({ searchParams }: { searchPar
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-semibold">Subject analytics</h1>
-        <p className="text-sm text-muted-foreground">
-          FR-J06 — section averages per subject and term, and one student&rsquo;s trend against them. For the chapters behind a subject&rsquo;s result, see{' '}
-          <Link href="/exams/mastery" className="underline">
-            topic mastery
-          </Link>
-          .
-        </p>
-      </div>
+      <PageHeader title="Subject analytics" description={<>Section averages per subject and term, and one student&rsquo;s trend against them. For the chapters behind a subject&rsquo;s result, see{' '} <Link href="/exams/mastery" className="underline"> topic mastery </Link> .</>} />
 
       <form method="get" className="flex flex-wrap items-end gap-3 text-sm">
         <label className="space-y-1">
@@ -125,6 +115,7 @@ export default async function SubjectAnalyticsPage({ searchParams }: { searchPar
         <button type="submit" className="h-9 rounded-md border px-3" data-testid="analytics-show">
           Show
         </button>
+        <AutoSubmit />
       </form>
 
       <section className="space-y-2" data-testid="section-averages">
@@ -132,32 +123,32 @@ export default async function SubjectAnalyticsPage({ searchParams }: { searchPar
         {bySubject.size === 0 ? (
           <p className="text-sm text-muted-foreground">No term results have been locked for this section yet.</p>
         ) : (
-          <table className="w-full text-sm">
-            <thead className="text-left text-muted-foreground">
-              <tr>
-                <th className="py-1">Subject</th>
-                <th className="py-1">Term</th>
-                <th className="py-1">Average</th>
-                <th className="py-1">Candidates</th>
-              </tr>
-            </thead>
-            <tbody>
+          <Table compact>
+            <TableHeader>
+              <TableRow>
+                <TableHead>Subject</TableHead>
+                <TableHead>Term</TableHead>
+                <TableHead>Average</TableHead>
+                <TableHead>Candidates</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
               {[...bySubject.values()]
                 .sort((a, b) => a.name.localeCompare(b.name))
                 .flatMap((s) =>
                   s.cells
                     .sort((a, b) => a.seq - b.seq)
                     .map((c) => (
-                      <tr key={`${s.name}-${c.term}`} className="border-t" data-testid={`avg-${s.name}-${c.term}`}>
-                        <td className="py-1 font-medium">{s.name}</td>
-                        <td className="py-1">{c.term}</td>
-                        <td className="py-1">{c.avg === null ? <span className="text-muted-foreground">{c.note ?? 'too few students to compare'}</span> : `${Number(c.avg).toFixed(2)}%`}</td>
-                        <td className="py-1">{c.n}</td>
-                      </tr>
+                      <TableRow key={`${s.name}-${c.term}`} data-testid={`avg-${s.name}-${c.term}`}>
+                        <TableCell className="font-medium">{s.name}</TableCell>
+                        <TableCell>{c.term}</TableCell>
+                        <TableCell>{c.avg === null ? <span className="text-muted-foreground">{c.note ?? 'too few students to compare'}</span> : `${Number(c.avg).toFixed(2)}%`}</TableCell>
+                        <TableCell>{c.n}</TableCell>
+                      </TableRow>
                     )),
                 )}
-            </tbody>
-          </table>
+            </TableBody>
+          </Table>
         )}
       </section>
 

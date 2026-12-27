@@ -7,7 +7,7 @@
 -- gate-pass functions were already campus-checked (through the hostel staff helper); the gate-pass
 -- tests here pin that down.
 begin;
-select plan(45);
+select plan(46);
 
 select public.provision_tenant('test-tp-campus', 'Transport Campus Co', 'owner@tpcampus.test');
 select id as tenant_id from public.tenant where slug = 'test-tp-campus' \gset
@@ -42,6 +42,9 @@ select public.enrol_student(:'sec_a'::uuid, :'s_a'::uuid);
 select public.enrol_student(:'sec_b'::uuid, :'s_boarder'::uuid);
 select public.enrol_student(:'sec_b'::uuid, :'s_rider'::uuid);
 select public.fn_change_student_status(:'s_struck'::uuid, 'struck_off', 'disciplinary');
+
+select public.create_hostel_block(:'campus_a'::uuid, 'NB', 'North Block', 'male', 2, 4) as block_a \gset
+select id as bed_a from public.hostel_bed where campus_id = :'campus_a'::uuid and bed_code = 'NB-101-B1' \gset
 
 -- hostel at the South campus: a boarder, a tariff and a gate pass
 select public.create_hostel_block(:'campus_b'::uuid, 'SB', 'South Block', 'male', 2, 4) as block_b \gset
@@ -112,7 +115,7 @@ select throws_ok(format($$ select public.close_gate_pass(%L) $$, :'gp'), 'FORBID
 select set_config('request.jwt.claims', json_build_object('sub', gen_random_uuid(), 'tenant_id', :'tenant_id', 'app_role', 'principal',
   'campus_ids', json_build_array(:'campus_a'))::text, true);
 select is((select count(*)::int from public.fn_find_readmission_candidates(p_b_form_no => '3520212340001')), 0, 'a North principal does not find a South struck-off student');
-select throws_ok(format($$ select public.fn_readmit_student(%L, %L) $$, :'s_struck', :'sec_a'), 'STUDENT_NOT_FOUND', 'and cannot readmit them');
+select throws_ok(format($$ select public.fn_readmit_student(%L, %L) $$, :'s_struck', :'sec_a'), 'FORBIDDEN', 'and cannot readmit them');
 select set_config('request.jwt.claims', json_build_object('sub', :'prin_b_uid', 'tenant_id', :'tenant_id', 'app_role', 'principal',
   'campus_ids', json_build_array(:'campus_b'))::text, true);
 select is((select count(*)::int from public.fn_find_readmission_candidates(p_b_form_no => '3520212340001')), 1, 'a South principal finds them');
@@ -151,6 +154,8 @@ select lives_ok(format($$ select public.assert_bed_gender(%L, %L) $$, :'s_boarde
 select lives_ok(format($$ select public.close_gate_pass(%L, '2026-08-16T19:00:00+05'::timestamptz) $$, :'gp'), 'and closes it');
 reset role;
 select is((select status::text from public.hostel_gate_pass where id = :'gp'::uuid), 'returned', 'which marks it returned (the North principal''s attempts changed nothing)');
+
+select throws_ok(format($$ select public.assert_bed_gender(%L, %L) $$, :'s_boarder', :'bed_a'), 'BED_NOT_FOUND', 'a South principal cannot compare a South student with a North bed');
 
 select * from finish();
 rollback;

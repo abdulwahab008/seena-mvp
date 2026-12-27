@@ -1,6 +1,8 @@
 import { test, expect } from '@playwright/test';
+import { pageReady } from './support/ready';
 import { createClient } from '@supabase/supabase-js';
 import { randomUUID } from 'node:crypto';
+import { todayPk } from './support/today';
 
 // FR-T08: the bound-register equivalent, driven end to end through the real
 // UI by a real Principal — three certificates issued, the MIDDLE one
@@ -143,7 +145,7 @@ async function seed() {
 
 async function signIn(page: import('@playwright/test').Page, email: string) {
   await page.goto('/login');
-  await page.waitForLoadState('networkidle');
+  await pageReady(page);
   await page.getByLabel('Email').fill(email);
   await page.getByLabel('Password').fill(PASSWORD);
   await page.getByRole('button', { name: 'Sign in' }).click();
@@ -152,20 +154,19 @@ async function signIn(page: import('@playwright/test').Page, email: string) {
 
 async function issueTransferCertificate(page: import('@playwright/test').Page, gr: string, reason: string) {
   await page.goto('/certificates/issue');
-  await page.waitForLoadState('networkidle');
+  await pageReady(page);
   await page.getByTestId('cert-issue-student-trigger').click();
   await page.getByTestId(`cert-issue-student-${gr}`).click();
   await page.getByTestId('cert-issue-template-trigger').click();
   await page.getByTestId('cert-issue-template-FBISE-en').click();
-  await page.getByTestId('cert-issue-leaving-date').fill(new Date().toISOString().slice(0, 10));
+  await page.getByTestId('cert-issue-leaving-date').fill(todayPk());
   await page.getByTestId('cert-issue-conduct').fill('Good');
   await page.getByTestId('cert-issue-reason').fill(reason);
   await page.getByTestId('cert-issue-submit').click();
-  await expect(page.getByTestId('cert-issue-result')).toBeVisible({ timeout: 90_000 });
+  await expect(page.getByTestId('cert-issue-result')).toBeVisible({ timeout: 30_000 });
 }
 
 test('a cancelled certificate stays in sequence with its replacement, and the register prints', async ({ page, browser }) => {
-  test.setTimeout(300_000);
   const { admin, principalEmail, tenantId, campusId, students } = await seed();
   const year = new Date().getFullYear();
   const serial = (n: number) => `TC-${year}-${String(n).padStart(6, '0')}`;
@@ -178,7 +179,7 @@ test('a cancelled certificate stays in sequence with its replacement, and the re
   await issueTransferCertificate(page, students[2]!.gr, 'Family relocation');
 
   await page.goto(`/certificates/register?type=transfer&year=${year}`);
-  await page.waitForLoadState('networkidle');
+  await pageReady(page);
   await expect(page.getByRole('heading', { name: 'Statutory certificate register' })).toBeVisible();
   await expect(page.getByTestId('register-continuity')).toContainText('a continuous run with no missing numbers');
   for (const n of [1, 2, 3]) {
@@ -218,7 +219,7 @@ test('a cancelled certificate stays in sequence with its replacement, and the re
   await expect(page.getByTestId('cert-issue-result')).toContainText(serial(4));
 
   await page.goto(`/certificates/register?type=transfer&year=${year}`);
-  await page.waitForLoadState('networkidle');
+  await pageReady(page);
   await page.getByTestId(`register-link-${serial(2)}`).click();
   await page.getByTestId('register-link-trigger').click();
   await page.getByTestId(`register-link-option-${serial(4)}`).click();
@@ -259,7 +260,7 @@ test('a cancelled certificate stays in sequence with its replacement, and the re
 
   // ── AC3: the printed register, as real bytes ──────────────────────────
   await page.getByTestId('register-export-button').click();
-  await expect(page.getByTestId('register-export-result')).toBeVisible({ timeout: 120_000 });
+  await expect(page.getByTestId('register-export-result')).toBeVisible({ timeout: 30_000 });
   await expect(page.getByTestId('register-export-result')).toContainText('4 entries printed');
 
   const href = await page.getByTestId('register-export-link').getAttribute('href');
@@ -287,7 +288,7 @@ test('a cancelled certificate stays in sequence with its replacement, and the re
   const clerkPage = await clerkContext.newPage();
   await signIn(clerkPage, clerkEmail);
   await clerkPage.goto(`/certificates/register?type=transfer&year=${year}`);
-  await clerkPage.waitForLoadState('networkidle');
+  await pageReady(clerkPage);
   await expect(clerkPage.getByTestId('cert-register-forbidden')).toBeVisible();
   await clerkContext.close();
 });

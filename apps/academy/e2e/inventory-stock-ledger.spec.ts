@@ -1,11 +1,12 @@
 import { test, expect } from '@playwright/test';
+import { pageReady } from './support/ready';
 import { seedFeesTenant, SEED_PASSWORD } from './support/fees-seed';
 
 // FR-R01: set up a store and an item, receive 200 shirts, count 198, and see the on-hand follow the ledger.
 
 async function signIn(page: import('@playwright/test').Page, email: string) {
   await page.goto('/login');
-  await page.waitForLoadState('networkidle');
+  await pageReady(page);
   await page.getByLabel('Email').fill(email);
   await page.getByLabel('Password').fill(SEED_PASSWORD);
   await page.getByRole('button', { name: 'Sign in' }).click();
@@ -13,14 +14,13 @@ async function signIn(page: import('@playwright/test').Page, email: string) {
 }
 
 test('receive stock, take a physical count and see on-hand follow the immutable ledger', async ({ page }) => {
-  test.setTimeout(120000);
   const { db, email, tenant } = await seedFeesTenant(0, 'inv-e2e');
 
   await signIn(page, email);
   await page.goto('/inventory');
   await expect(page.getByTestId('no-store')).toBeVisible();
 
-  await page.getByTestId('store-form').getByLabel('Campus').selectOption({ index: 1 });
+  await page.getByTestId('store-form').getByLabel('Campus').selectOption({ index: 0 });
   await page.getByTestId('store-form-submit').click();
   await expect(page.getByTestId('store-card')).toHaveCount(1);
 
@@ -52,4 +52,15 @@ test('receive stock, take a physical count and see on-hand follow the immutable 
   expect(rows).toHaveLength(2);
   expect(rows!.map((r) => Number(r.qty))).toEqual([200, -2]);
   expect(rows![1]?.reason_code).toBe('SHRINKAGE');
+
+  const edit = page.getByTestId('item-edit-form');
+  await edit.getByLabel('Item').selectOption({ index: 1 });
+  await edit.getByLabel('New sale price (PKR)').fill('1350');
+  await page.getByTestId('item-edit-form-submit').click();
+  await expect.poll(async () => (await db.from('inv_item').select('name, sale_price').eq('tenant_id', tenant).single()).data).toEqual({ name: 'School shirt', sale_price: 135000 });
+
+  await edit.getByLabel('Item').selectOption({ index: 1 });
+  await edit.getByLabel('Status').selectOption('no');
+  await page.getByTestId('item-edit-form-submit').click();
+  await expect(page.getByTestId('stock-row')).toContainText('Inactive');
 });

@@ -56,7 +56,16 @@ function duration(years: number, months: number): string {
   return [y, m].filter(Boolean).join(' ') || 'less than a month';
 }
 
-export function certificateDocumentInput(p: StaffCertificatePayload): HrDocumentInput {
+/** The school's current signature and stamp images, as data URIs, printed above the signature lines. */
+export type CertificateMarks = { signatureDataUri: string | null; stampDataUri: string | null };
+
+function marksHtml(m: CertificateMarks | undefined): string {
+  if (!m?.signatureDataUri && !m?.stampDataUri) return '<div class="signatures">';
+  const img = (src: string | null, alt: string) => (src ? `<img src="${src}" alt="${alt}" style="max-height:24mm;max-width:60mm" />` : '');
+  return `<div style="margin-top:10mm;display:flex;justify-content:space-between;gap:10mm;align-items:flex-end;height:26mm"><span style="flex:1 1 0;text-align:center">${img(m.stampDataUri, 'School stamp')}</span><span style="flex:1 1 0;text-align:center">${img(m.signatureDataUri, 'Signature')}</span></div><div class="signatures" style="margin-top:1mm">`;
+}
+
+export function certificateDocumentInput(p: StaffCertificatePayload, marks?: CertificateMarks): HrDocumentInput {
   const body = applyMergeFields(sanitizeTemplateHtml(p.body_html), p.values);
   const spans =
     p.spans.length > 0
@@ -68,13 +77,13 @@ ${p.spans.map((s) => `<tr><td>${escapeHtml(s.designation)}</td><td>${escapeHtml(
     title: p.title,
     schoolName: p.school_name,
     schoolNameUr: p.school_name_ur,
-    bodyHtml: `${body}${spans}<div class="signatures"><div>School stamp</div><div>Principal</div></div>`,
+    bodyHtml: `${body}${spans}${marksHtml(marks)}<div>School stamp</div><div>Principal</div></div>`,
     footerHtml: `Certificate No. ${escapeHtml(p.certificate_no)}`,
   };
 }
 
-export function buildCertificateDocument(p: StaffCertificatePayload, font: ResolvedFont | null): PrintDocument {
-  return buildHrDocumentHtml(certificateDocumentInput(p), font);
+export function buildCertificateDocument(p: StaffCertificatePayload, font: ResolvedFont | null, marks?: CertificateMarks): PrintDocument {
+  return buildHrDocumentHtml(certificateDocumentInput(p, marks), font);
 }
 
 /** Every string that could contain Arabic script, for the glyph-coverage check before rendering. */

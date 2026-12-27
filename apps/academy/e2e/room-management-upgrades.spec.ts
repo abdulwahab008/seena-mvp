@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { pageReady } from './support/ready';
 import { createClient } from '@supabase/supabase-js';
 import { randomUUID } from 'node:crypto';
 
@@ -33,23 +34,23 @@ test('room management: add rooms, KPI metrics, edit modal, filtering, and search
   const { email, password } = await seedOwner();
 
   await page.goto('/login');
-  await page.waitForLoadState('networkidle');
+  await pageReady(page);
   await page.getByLabel('Email').fill(email);
   await page.getByLabel('Password').fill(password);
   await page.getByRole('button', { name: 'Sign in' }).click();
   await expect(page).toHaveURL(/\/dashboard$/);
 
   await page.goto('/academic-setup/rooms');
-  await page.waitForLoadState('networkidle');
+  await pageReady(page);
 
   // Verify page header
-  await expect(page.getByRole('heading', { name: 'Rooms & Venues' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Rooms', exact: true })).toBeVisible();
 
   // 1. Add Classroom
   await page.getByLabel('Code').fill('CR-101');
   await page.getByLabel('Name').fill('General Classroom 101');
   await page.getByTestId('room-type-trigger').click();
-  await page.getByRole('option', { name: 'CLASSROOM', exact: true }).click();
+  await page.getByRole('option', { name: 'Classroom', exact: true }).click();
   await page.getByLabel('Capacity').fill('35');
   await page.getByLabel('Block (optional)').fill('Block A');
   await page.getByRole('button', { name: 'Add room' }).click();
@@ -59,7 +60,7 @@ test('room management: add rooms, KPI metrics, edit modal, filtering, and search
   await page.getByLabel('Code').fill('SL-PHY');
   await page.getByLabel('Name').fill('Physics Laboratory');
   await page.getByTestId('room-type-trigger').click();
-  await page.getByRole('option', { name: 'SCIENCE LAB', exact: true }).click();
+  await page.getByRole('option', { name: 'Science lab', exact: true }).click();
   await page.getByLabel('Capacity').fill('25');
   await page.getByLabel('Block (optional)').fill('Science Wing');
   await page.getByRole('button', { name: 'Add room' }).click();
@@ -76,11 +77,11 @@ test('room management: add rooms, KPI metrics, edit modal, filtering, and search
   // 3. Edit Room via Edit Modal
   await slRow.getByRole('button', { name: 'Edit' }).click();
   await expect(page.getByRole('heading', { name: 'Edit Room (SL-PHY)' })).toBeVisible();
-  await page.getByLabel('Seating Capacity').fill('30');
+  await page.getByLabel('Seats').fill('30');
   await page.getByLabel('Room Name').fill('Advanced Physics Lab');
-  await page.getByRole('button', { name: 'Save Changes' }).click();
+  await page.getByRole('button', { name: 'Save' }).click();
 
-  await expect(page.getByText('Room "Advanced Physics Lab" updated successfully.')).toBeVisible();
+  await expect(page.getByText('Advanced Physics Lab saved.')).toBeVisible();
   await expect(slRow).toContainText('Advanced Physics Lab');
   await expect(slRow).toContainText('capacity 30');
 

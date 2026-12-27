@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { pageReady } from './support/ready';
 import { createClient } from '@supabase/supabase-js';
 import { randomUUID } from 'node:crypto';
 
@@ -45,7 +46,7 @@ async function latestTokenFor(email: string) {
 
 async function requestReset(page: import('@playwright/test').Page, email: string) {
   await page.goto('/forgot-password');
-  await page.waitForLoadState('networkidle');
+  await pageReady(page);
   await page.getByLabel('Email').fill(email);
   await page.getByRole('button', { name: 'Send reset link' }).click();
   await expect(page.getByTestId('reset-requested')).toBeVisible();
@@ -75,7 +76,7 @@ test('a valid link changes the password, and the old one stops working', async (
   expect(tokenHash).not.toBeNull();
 
   await page.goto(`/reset-password?token_hash=${tokenHash}`);
-  await page.waitForLoadState('networkidle');
+  await pageReady(page);
   await expect(page.getByTestId('reset-password-form')).toBeVisible();
 
   await page.getByLabel('New password', { exact: true }).fill(NEW_PASSWORD);
@@ -102,7 +103,7 @@ test('a reused link reports that it was already used', async ({ page }) => {
   const tokenHash = await latestTokenFor(email);
 
   await page.goto(`/reset-password?token_hash=${tokenHash}`);
-  await page.waitForLoadState('networkidle');
+  await pageReady(page);
   await page.getByLabel('New password', { exact: true }).fill(NEW_PASSWORD);
   await page.getByLabel('Confirm new password').fill(NEW_PASSWORD);
   await page.getByRole('button', { name: 'Update password' }).click();
@@ -152,7 +153,7 @@ test('the reset form enforces its own password rules', async ({ page }) => {
   const tokenHash = await latestTokenFor(email);
 
   await page.goto(`/reset-password?token_hash=${tokenHash}`);
-  await page.waitForLoadState('networkidle');
+  await pageReady(page);
 
   await page.getByLabel('New password', { exact: true }).fill('short');
   await page.getByLabel('Confirm new password').fill('short');

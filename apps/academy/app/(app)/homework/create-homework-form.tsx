@@ -2,21 +2,30 @@
 
 import { useMemo, useState, useTransition } from 'react';
 import { useForm, useWatch, Controller } from 'react-hook-form';
+import type { z } from 'zod';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { toast } from 'sonner';
 import { createHomework } from './actions';
-import { createHomeworkSchema, type CreateHomeworkInput } from '@/lib/validation';
+import { createHomeworkSchema, type CreateHomeworkInput } from '@/lib/validation/teaching';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { DatePicker } from '@/components/ui/date-picker';
+import { todayPk } from '@/lib/dates';
 
 type Assignment = { sectionId: string; sectionLabel: string; subjectId: string; subjectLabel: string };
 
-const todayIso = () => new Date().toISOString().slice(0, 10);
+const todayIso = () => todayPk();
 
-export function CreateHomeworkForm({ assignments }: { assignments: Assignment[] }) {
+export function CreateHomeworkForm({
+  assignments,
+  initial,
+}: {
+  assignments: Assignment[];
+  /** Audit UX-03. From a link: the class and subject the form starts on, and the caret in Title. */
+  initial?: { sectionId: string; subjectId: string };
+}) {
   const [pending, startTransition] = useTransition();
   const [publishNow, setPublishNow] = useState(false);
   const key = (a: Assignment) => `${a.sectionId}::${a.subjectId}`;
@@ -28,11 +37,11 @@ export function CreateHomeworkForm({ assignments }: { assignments: Assignment[] 
     setValue,
     reset,
     formState: { errors },
-  } = useForm<CreateHomeworkInput>({
+  } = useForm<z.input<typeof createHomeworkSchema>, unknown, CreateHomeworkInput>({
     resolver: zodResolver(createHomeworkSchema),
     defaultValues: {
-      sectionId: assignments[0]?.sectionId,
-      subjectId: assignments[0]?.subjectId,
+      sectionId: initial?.sectionId ?? assignments[0]?.sectionId,
+      subjectId: initial?.subjectId ?? assignments[0]?.subjectId,
       assignedDate: todayIso(),
       // '' not undefined: the DatePicker is only controlled while its value is a string, so an
       // undefined (reset) value would leave the previous date on screen while the form is empty.
@@ -82,7 +91,7 @@ export function CreateHomeworkForm({ assignments }: { assignments: Assignment[] 
             setValue('subjectId', match.subjectId);
           }}
         >
-          <SelectTrigger data-testid="homework-assignment-trigger">
+          <SelectTrigger id="assignment" data-testid="homework-assignment-trigger">
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
@@ -96,7 +105,7 @@ export function CreateHomeworkForm({ assignments }: { assignments: Assignment[] 
       </div>
       <div className="col-span-2 space-y-1 md:col-span-2">
         <Label htmlFor="title">Title</Label>
-        <Input id="title" placeholder="Chapter 3 exercises" {...register('title')} />
+        <Input id="title" placeholder="Chapter 3 exercises" autoFocus={Boolean(initial)} {...register('title')} />
         {errors.title && <p className="text-xs text-destructive">{errors.title.message}</p>}
       </div>
       <div className="col-span-2 space-y-1 md:col-span-4">
@@ -149,6 +158,7 @@ export function CreateHomeworkForm({ assignments }: { assignments: Assignment[] 
       <div className="space-y-1">
         <Label htmlFor="estimatedMinutes">Est. minutes (optional)</Label>
         <Input id="estimatedMinutes" type="number" min={1} {...register('estimatedMinutes')} />
+        {errors.estimatedMinutes && <p className="text-xs text-destructive">{errors.estimatedMinutes.message}</p>}
       </div>
       <label className="flex items-center gap-2 self-end pb-2 text-sm">
         <input type="checkbox" checked={publishNow} onChange={(e) => setPublishNow(e.target.checked)} />

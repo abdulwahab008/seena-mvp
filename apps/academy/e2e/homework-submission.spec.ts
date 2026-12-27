@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { pageReady } from './support/ready';
 import { randomUUID } from 'node:crypto';
 import { seedFeesTenant, SEED_PASSWORD } from './support/fees-seed';
 
@@ -7,7 +8,6 @@ import { seedFeesTenant, SEED_PASSWORD } from './support/fees-seed';
 const jpeg = (size: number) => Buffer.concat([Buffer.from([0xff, 0xd8, 0xff, 0xe0]), Buffer.alloc(size, 7)]);
 
 test('a student submission is late-flagged, replaceable, and visible to the teacher only when complete', async ({ page, browser, baseURL }) => {
-  test.setTimeout(120000);
   const { db, owner$, email, tenant, campusId, challans } = await seedFeesTenant(1, 'hwsub-e2e');
   const enrolmentId = challans[0]!.enrolment_id;
   const { data: enrol } = await db.from('enrolment').select('student_id, section_id, session_id').eq('id', enrolmentId).single();
@@ -26,7 +26,7 @@ test('a student submission is late-flagged, replaceable, and visible to the teac
   await db.from('student_guardian').insert({ tenant_id: tenant, student_id: enrol!.student_id, guardian_id: guardian!.id, relationship: 'father', is_primary: true, receives_billing: true });
 
   await page.goto('/login');
-  await page.waitForLoadState('networkidle');
+  await pageReady(page);
   await page.getByLabel('Email').fill(parentEmail);
   await page.getByLabel('Password').fill(SEED_PASSWORD);
   await page.getByRole('button', { name: 'Sign in' }).click();
@@ -53,7 +53,7 @@ test('a student submission is late-flagged, replaceable, and visible to the teac
   const teacher = await browser.newContext({ baseURL: baseURL ?? undefined });
   const tp = await teacher.newPage();
   await tp.goto('/login');
-  await tp.waitForLoadState('networkidle');
+  await pageReady(tp);
   await tp.getByLabel('Email').fill(email);
   await tp.getByLabel('Password').fill(SEED_PASSWORD);
   await tp.getByRole('button', { name: 'Sign in' }).click();

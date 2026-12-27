@@ -1,17 +1,17 @@
 'use client';
 
 import { useState, useTransition } from 'react';
-import { useForm, Controller } from 'react-hook-form';
+import { useForm, useWatch, Controller } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { toast } from 'sonner';
 import { previewRollover, applyRollover, type RolloverSummary } from './actions';
-import { cloneAcademicStructureSchema, type CloneAcademicStructureInput } from '@/lib/validation';
+import { cloneAcademicStructureSchema, type CloneAcademicStructureInput } from '@/lib/validation/academic-setup';
 import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 
 type CampusOption = { id: string; name: string };
-type SessionOption = { id: string; name: string };
+type SessionOption = { id: string; name: string; campus_id: string | null };
 
 export function RolloverForm({ campuses, sessions }: { campuses: CampusOption[]; sessions: SessionOption[] }) {
   const [pending, startTransition] = useTransition();
@@ -22,6 +22,9 @@ export function RolloverForm({ campuses, sessions }: { campuses: CampusOption[];
   const { handleSubmit, control, getValues } = useForm<CloneAcademicStructureInput>({
     resolver: zodResolver(cloneAcademicStructureSchema),
   });
+  // Every campus has its own sessions, often with the same name, so only the chosen campus's (and shared ones) are offered.
+  const campusId = useWatch({ control, name: 'campusId' });
+  const campusSessions = sessions.filter((s) => s.campus_id === null || s.campus_id === campusId);
 
   const run = (dryRun: boolean) =>
     handleSubmit((values) => {
@@ -51,7 +54,7 @@ export function RolloverForm({ campuses, sessions }: { campuses: CampusOption[];
             name="campusId"
             render={({ field }) => (
               <Select value={field.value} onValueChange={field.onChange}>
-                <SelectTrigger data-testid="rollover-campus-trigger">
+                <SelectTrigger id="campusId" data-testid="rollover-campus-trigger">
                   <SelectValue placeholder="Select a campus" />
                 </SelectTrigger>
                 <SelectContent>
@@ -72,11 +75,11 @@ export function RolloverForm({ campuses, sessions }: { campuses: CampusOption[];
             name="fromSessionId"
             render={({ field }) => (
               <Select value={field.value} onValueChange={field.onChange}>
-                <SelectTrigger data-testid="rollover-from-session-trigger">
+                <SelectTrigger id="fromSessionId" data-testid="rollover-from-session-trigger">
                   <SelectValue placeholder="Select a session" />
                 </SelectTrigger>
                 <SelectContent>
-                  {sessions.map((s) => (
+                  {campusSessions.map((s) => (
                     <SelectItem key={s.id} value={s.id}>
                       {s.name}
                     </SelectItem>
@@ -93,11 +96,11 @@ export function RolloverForm({ campuses, sessions }: { campuses: CampusOption[];
             name="toSessionId"
             render={({ field }) => (
               <Select value={field.value} onValueChange={field.onChange}>
-                <SelectTrigger data-testid="rollover-to-session-trigger">
+                <SelectTrigger id="toSessionId" data-testid="rollover-to-session-trigger">
                   <SelectValue placeholder="Select a session" />
                 </SelectTrigger>
                 <SelectContent>
-                  {sessions.map((s) => (
+                  {campusSessions.map((s) => (
                     <SelectItem key={s.id} value={s.id}>
                       {s.name}
                     </SelectItem>

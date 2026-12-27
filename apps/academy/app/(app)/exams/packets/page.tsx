@@ -1,7 +1,16 @@
-import Link from 'next/link';
+import Link from '@/components/app-link';
 import { supabaseServer } from '@/lib/supabase/server';
 import { readMarkEntryOptions } from '@/lib/exams/mark-query';
 import { PacketBoard } from './packet-board';
+import { pickActiveCampus } from '@/lib/campus-context';
+import { frameCampuses } from '@/lib/frame';
+import { PageHeader } from '@/components/ui/page-header';
+
+export const metadata = { title: 'Report card packets' };
+
+// Whole batches of PDFs are printed from here, by a browser the server starts: allow it the
+// longest time limit (pdf-routes.mjs).
+export const maxDuration = 300;
 
 /**
  * FR-J11. The report card handed over with next term's fee challan.
@@ -16,13 +25,8 @@ export default async function PacketsPage({ searchParams }: { searchParams: Prom
   const params = await searchParams;
   const supabase = await supabaseServer();
 
-  const { data: campuses } = await supabase
-    .from('campus')
-    .select('id, name')
-    .eq('status', 'active')
-    .order('code')
-    .limit(1);
-  const campus = campuses?.[0];
+  const { data: campuses } = await frameCampuses();
+  const campus = (await pickActiveCampus(campuses));
   const { data: sessions } = campus
     ? await supabase
         .from('academic_session')
@@ -51,7 +55,7 @@ export default async function PacketsPage({ searchParams }: { searchParams: Prom
       <div className="space-y-6">
         <h1 className="text-2xl font-semibold">Report card packets</h1>
         <p className="text-sm text-muted-foreground" data-testid="packets-no-term">
-          No activated exam term found for this campus and session.
+          No exam term is active for this campus and session yet. <Link href="/exams/terms" className="font-medium text-foreground underline">Set up and activate one under Exam Terms</Link>.
         </p>
       </div>
     );
@@ -61,18 +65,7 @@ export default async function PacketsPage({ searchParams }: { searchParams: Prom
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-semibold">Report card packets</h1>
-        <p className="text-sm text-muted-foreground">
-          FR-J11 — the issued{' '}
-          <Link href="/exams/results#report-cards" className="underline">
-            report card
-          </Link>{' '}
-          followed by next cycle&rsquo;s 3-copy challan, one PDF, so collection starts the day parents collect results.
-          The amount is read from the fee module and printed as it stands; nothing here recalculates a fee. A withheld
-          result produces no card and no packet, and its challan stays in the fee module.
-        </p>
-      </div>
+      <PageHeader title="Report card packets" description={<>The issued{' '} <Link href="/exams/results#report-cards" className="underline"> report card </Link>{' '} followed by next cycle&rsquo;s 3-copy challan, one PDF, so collection starts the day parents collect results. The amount is read from the fee module and printed as it stands; nothing here recalculates a fee. A withheld result produces no card and no packet, and its challan stays in the fee module.</>} />
       {termRows.length > 1 && (
         <div className="flex flex-wrap gap-2" data-testid="packet-term-selector">
           {termRows.map((t) => (

@@ -1,11 +1,12 @@
 import { test, expect } from '@playwright/test';
+import { pageReady } from './support/ready';
 import { seedFeesTenant, SEED_PASSWORD } from './support/fees-seed';
 
 // FR-R03: register an asset, run a depreciation month (and run it again), then dispose of it at a gain.
 
 async function signIn(page: import('@playwright/test').Page, email: string) {
   await page.goto('/login');
-  await page.waitForLoadState('networkidle');
+  await pageReady(page);
   await page.getByLabel('Email').fill(email);
   await page.getByLabel('Password').fill(SEED_PASSWORD);
   await page.getByRole('button', { name: 'Sign in' }).click();
@@ -13,13 +14,12 @@ async function signIn(page: import('@playwright/test').Page, email: string) {
 }
 
 test('register an asset, depreciate a month idempotently and dispose of it', async ({ page }) => {
-  test.setTimeout(120000);
   const { db, email, tenant } = await seedFeesTenant(0, 'asset-e2e');
 
   await signIn(page, email);
   await page.goto('/assets');
   const form = page.getByTestId('asset-form');
-  await form.getByLabel('Campus').selectOption({ index: 1 });
+  await form.getByLabel('Campus').selectOption({ index: 0 });
   await form.getByLabel('Tag number').fill('IT-0042');
   await form.getByLabel('Name').fill('Projector');
   await form.getByLabel('Category').selectOption('it');

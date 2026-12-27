@@ -4,8 +4,9 @@ import { randomUUID } from 'node:crypto';
 import { revalidatePath } from 'next/cache';
 import { z } from 'zod';
 import { supabaseServer } from '@/lib/supabase/server';
-import { libraryTitleSchema, type LibraryTitleInput } from '@/lib/validation';
+import { libraryTitleSchema, type LibraryTitleInput } from '@/lib/validation/library';
 import { libraryErrorMessage } from '@/lib/library';
+import { withFieldErrors } from '@/lib/field-errors';
 
 type Result = { error: string | null };
 
@@ -14,7 +15,7 @@ const COVER_TYPES: Record<string, string> = { 'image/jpeg': 'jpg', 'image/png': 
 
 export async function saveTitle(input: LibraryTitleInput, titleId?: string): Promise<Result & { id?: string }> {
   const p = libraryTitleSchema.safeParse(input);
-  if (!p.success) return { error: p.error.issues[0]?.message ?? 'Invalid input.' };
+  if (!p.success) return { error: p.error.issues[0]?.message ?? 'Invalid input.', ...withFieldErrors(p.error) };
   const supabase = await supabaseServer();
   const { data, error } = await supabase.rpc('save_library_title', {
     p_title: p.data.title,

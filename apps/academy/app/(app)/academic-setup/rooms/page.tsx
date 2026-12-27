@@ -2,6 +2,10 @@ import { supabaseServer } from '@/lib/supabase/server';
 import { CreateRoomForm } from './create-room-form';
 import { RoomList, type RoomRow } from './room-list';
 import { Building, MapPin } from 'lucide-react';
+import { pickActiveCampus } from '@/lib/campus-context';
+import { frameCampuses, frameRole } from '@/lib/frame';
+
+export const metadata = { title: 'Rooms' };
 
 export const dynamic = 'force-dynamic';
 
@@ -20,19 +24,19 @@ export default async function RoomsPage({
     data: { user },
   } = await supabase.auth.getUser();
   const { data: appUser } = user
-    ? await supabase.from('app_user').select('app_role').eq('user_id', user.id).single()
+    ? await frameRole()
     : { data: null };
   const canManage = MANAGE_ROLES.includes(appUser?.app_role ?? '');
 
   // Fetch active campuses
-  const { data: campuses } = await supabase
-    .from('campus')
-    .select('id, code, name')
-    .eq('status', 'active')
-    .order('code');
+  const { data: campuses } = await frameCampuses();
 
-  const selectedCampusId = resolvedParams.campus_id || campuses?.[0]?.id;
-  const currentCampus = campuses?.find((c) => c.id === selectedCampusId) || campuses?.[0];
+  const selectedCampusId = resolvedParams.campus_id || (await pickActiveCampus(campuses))?.id;
+
+  // Only this session's sections: a new session copies them and leaves last year's active.
+  const { data: currentSession } = selectedCampusId
+    ? await supabase.from('academic_session').select('id').or(`campus_id.eq.${selectedCampusId},campus_id.is.null`).eq('is_current', true).order('campus_id', { nullsFirst: false }).limit(1).maybeSingle()
+    : { data: null };
 
   // Fetch rooms for the campus
   const { data: rawRooms } = selectedCampusId
@@ -49,6 +53,7 @@ export default async function RoomsPage({
         .from('class_section')
         .select('id, name, home_room_id, class_level:class_level_id(name_en)')
         .eq('campus_id', selectedCampusId)
+        .eq('session_id', currentSession?.id ?? '')
         .not('home_room_id', 'is', null)
     : { data: [] as never[] };
 
@@ -65,6 +70,7 @@ export default async function RoomsPage({
         .from('class_section')
         .select('id, name, class_level_id, home_room_id')
         .eq('campus_id', selectedCampusId)
+        .eq('session_id', currentSession?.id ?? '')
     : { data: [] as never[] };
 
   // Map home_room_id -> assigned section labels
@@ -98,21 +104,21 @@ export default async function RoomsPage({
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <div className="flex items-center gap-2">
-            <h1 className="text-2xl font-bold tracking-tight text-foreground">Rooms & Venues</h1>
+            <h1 className="text-2xl font-bold tracking-tight text-foreground">Rooms</h1>
             <span className="rounded-full bg-primary/10 px-2.5 py-0.5 text-xs font-semibold text-primary">
               {rooms.length} {rooms.length === 1 ? 'room' : 'rooms'}
             </span>
           </div>
           <p className="text-sm text-muted-foreground mt-0.5">
-            Physical classrooms, specialized laboratories, and examination halls for timetable scheduling
+            Add your classrooms, labs and halls. The timetable uses them.
           </p>
         </div>
 
         {/* Campus switcher if multiple campuses */}
         {campuses && campuses.length > 1 && (
           <div className="flex items-center gap-2 rounded-lg border border-border bg-card p-1 text-xs">
-            <MapPin className="h-3.5 w-3.5 text-muted-foreground ml-2" />
-            <span className="text-muted-foreground font-medium">Campus:</span>
+            <MapPin className="h-3.5 w-3.5 text-muted-foreground ms-2" />
+            <span className="text-muted-foreground font-medium">Branch:</span>
             <div className="flex items-center gap-1">
               {campuses.map((c) => (
                 <a
@@ -135,8 +141,8 @@ export default async function RoomsPage({
       {!selectedCampusId ? (
         <div className="rounded-xl border border-dashed p-8 text-center bg-card">
           <Building className="mx-auto h-8 w-8 text-muted-foreground/60" />
-          <p className="text-sm font-medium text-foreground mt-2">No active campus found</p>
-          <p className="text-xs text-muted-foreground mt-1">Please set up a campus first in Campus Management.</p>
+          <p className="text-sm font-medium text-foreground mt-2">No branch found</p>
+          <p className="text-xs text-muted-foreground mt-1">Add a branch first on the Branches page.</p>
         </div>
       ) : (
         <>

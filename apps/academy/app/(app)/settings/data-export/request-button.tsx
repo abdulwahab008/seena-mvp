@@ -29,7 +29,6 @@ export function RequestExportButton({ busy }: { busy: boolean }) {
             if (r.error) setError(r.error);
             else {
               toast.success('Export started. You can leave this page; the file appears below when it is ready.');
-              router.refresh();
             }
           })
         }

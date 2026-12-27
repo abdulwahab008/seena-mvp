@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { pageReady } from './support/ready';
 import { createClient } from '@supabase/supabase-js';
 import { createHash, randomUUID } from 'node:crypto';
 
@@ -253,6 +254,7 @@ async function seed() {
         year: 2026,
         month: 4,
         working_days: 90,
+        marked_days: 90,
         present_days: 84,
         absent_days: 6,
         late_count: 0,
@@ -269,6 +271,7 @@ async function seed() {
         year: 2026,
         month: 5,
         working_days: 90,
+        marked_days: 90,
         present_days: 84,
         absent_days: 6,
         late_count: 0,
@@ -318,7 +321,7 @@ async function seed() {
 
 async function signIn(page: import('@playwright/test').Page, email: string) {
   await page.goto('/login');
-  await page.waitForLoadState('networkidle');
+  await pageReady(page);
   await page.getByLabel('Email').fill(email);
   await page.getByLabel('Password').fill(PASSWORD);
   await page.getByRole('button', { name: 'Sign in' }).click();
@@ -327,7 +330,7 @@ async function signIn(page: import('@playwright/test').Page, email: string) {
 
 async function openReportCards(page: import('@playwright/test').Page) {
   await page.goto('/exams/results');
-  await page.waitForLoadState('networkidle');
+  await pageReady(page);
   await page.getByTestId('report-card-section-select').selectOption({ label: 'Class 5 — A' });
   await page.getByTestId('open-report-cards').click();
   await expect(page.getByTestId('report-card-sheet')).toBeVisible();
@@ -336,7 +339,6 @@ async function openReportCards(page: import('@playwright/test').Page) {
 test('a report card renders one branded A4 page of real PDF bytes, refuses when withheld, and revises rather than overwrites', async ({
   page,
 }) => {
-  test.setTimeout(240_000);
 
   const { db, controllerEmail, examSubjects, enrol, enterMarks, approve, summariseAttendance, charge, setThreshold, syncWithholds } =
     await seed();

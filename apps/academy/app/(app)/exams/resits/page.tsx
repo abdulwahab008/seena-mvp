@@ -1,6 +1,11 @@
-import Link from 'next/link';
+import Link from '@/components/app-link';
 import { supabaseServer } from '@/lib/supabase/server';
 import { ResitBoard } from './resit-board';
+import { pickActiveCampus } from '@/lib/campus-context';
+import { frameCampuses } from '@/lib/frame';
+import { PageHeader } from '@/components/ui/page-header';
+
+export const metadata = { title: 'Re-sits and improvements' };
 
 /**
  * FR-J14. Re-sit and improvement attempts, kept beside the original paper.
@@ -13,13 +18,8 @@ type SearchParams = { term?: string };
 export default async function ResitsPage({ searchParams }: { searchParams: Promise<SearchParams> }) {
   const params = await searchParams;
   const supabase = await supabaseServer();
-  const { data: campuses } = await supabase
-    .from('campus')
-    .select('id, name')
-    .eq('status', 'active')
-    .order('code')
-    .limit(1);
-  const campus = campuses?.[0];
+  const { data: campuses } = await frameCampuses();
+  const campus = (await pickActiveCampus(campuses));
   const { data: sessions } = campus
     ? await supabase
         .from('academic_session')
@@ -47,7 +47,7 @@ export default async function ResitsPage({ searchParams }: { searchParams: Promi
       <div className="space-y-6">
         <h1 className="text-2xl font-semibold">Re-sits and improvements</h1>
         <p className="text-sm text-muted-foreground" data-testid="resits-no-term">
-          No activated exam term found for this campus and session.
+          No exam term is active for this campus and session yet. <Link href="/exams/terms" className="font-medium text-foreground underline">Set up and activate one under Exam Terms</Link>.
         </p>
       </div>
     );
@@ -55,18 +55,7 @@ export default async function ResitsPage({ searchParams }: { searchParams: Promi
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-semibold">Re-sits and improvements</h1>
-        <p className="text-sm text-muted-foreground">
-          FR-J14 — a re-sit or improvement is recorded as a separate attempt and the original is never overwritten. The
-          campus policy decides which attempt is published; the{' '}
-          <Link href="/exams/results" className="underline">
-            term result
-          </Link>
-          , rank, annual aggregate, promotion and transcript all follow that one answer. A published mark taken from a
-          later attempt is marked R on the report card.
-        </p>
-      </div>
+      <PageHeader title="Re-sits and improvements" description={<>A re-sit or improvement is recorded as a separate attempt and the original is never overwritten. The campus policy decides which attempt is published; the{' '} <Link href="/exams/results" className="underline"> term result </Link> , rank, annual aggregate, promotion and transcript all follow that one answer. A published mark taken from a later attempt is marked R on the report card.</>} />
       {termRows.length > 1 && (
         <div className="flex flex-wrap gap-2">
           {termRows.map((t) => (

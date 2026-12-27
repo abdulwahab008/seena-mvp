@@ -1,6 +1,11 @@
 import { supabaseServer } from '@/lib/supabase/server';
 import { ExpenseChartDesk } from './expense-chart-desk';
 import { getExpenseChartData } from './actions';
+import { pickActiveCampus } from '@/lib/campus-context';
+import { frameCampuses, frameRole } from '@/lib/frame';
+import { PageHeader } from '@/components/ui/page-header';
+
+export const metadata = { title: 'Expense Chart & Budgets' };
 
 /**
  * FR-L10 — Expense Head Chart of Accounts with Monthly Budgets.
@@ -22,15 +27,8 @@ export default async function ExpenseChartPage({
   const params = await searchParams;
   const supabase = await supabaseServer();
 
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
 
-  const { data: appUser } = await supabase
-    .from('app_user')
-    .select('app_role')
-    .eq('user_id', user!.id)
-    .single();
+  const { data: appUser } = await frameRole();
 
   const role = appUser?.app_role ?? 'none';
 
@@ -48,25 +46,21 @@ export default async function ExpenseChartPage({
 
   // Load campuses and sessions for the filter dropdowns.
   const [{ data: campusRows }, { data: sessionRows }] = await Promise.all([
-    supabase
-      .from('campus')
-      .select('id, code, name')
-      .eq('status', 'active')
-      .order('code'),
+    frameCampuses(),
     supabase
       .from('academic_session')
-      .select('id, name, status')
-      .order('start_date', { ascending: false })
-      .limit(10),
+      .select('id, name, status, campus_id')
+      .order('starts_on', { ascending: false }),
   ]);
 
   const campuses = campusRows ?? [];
-  const sessions = sessionRows ?? [];
+  const allSessions = sessionRows ?? [];
 
   // Resolve active filters
   const campusId = campuses.some((c) => c.id === params.campus)
     ? params.campus!
-    : campuses[0]?.id ?? null;
+    : ((await pickActiveCampus(campuses))?.id ?? null);
+  const sessions = allSessions.filter((s) => !s.campus_id || s.campus_id === campusId);
   const sessionId = sessions.some((s) => s.id === params.session)
     ? params.session!
     : sessions.find((s) => s.status === 'active')?.id ?? sessions[0]?.id ?? null;
@@ -82,14 +76,7 @@ export default async function ExpenseChartPage({
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-semibold">Expense Chart &amp; Budgets</h1>
-        <p className="text-sm text-muted-foreground">
-          FR-L10 — Hierarchical chart of expense heads with monthly budget
-          allocation and spend tracking. Only leaf-level heads can have vouchers
-          charged against them.
-        </p>
-      </div>
+      <PageHeader title="Expense Chart &amp; Budgets" description="Hierarchical chart of expense heads with monthly budget allocation and spend tracking. Only leaf-level heads can have vouchers charged against them." />
 
       <ExpenseChartDesk
         role={role}

@@ -1,7 +1,12 @@
-import Link from 'next/link';
+import Link from '@/components/app-link';
 import { supabaseServer } from '@/lib/supabase/server';
 import { readMarkEntryOptions } from '@/lib/exams/mark-query';
 import { CaptureBoard } from './capture-board';
+import { pickActiveCampus } from '@/lib/campus-context';
+import { frameCampuses } from '@/lib/frame';
+import { PageHeader } from '@/components/ui/page-header';
+
+export const metadata = { title: 'Per-question marks' };
 
 /**
  * FR-J07. Where a paper's per-question marks are captured: first the scheme
@@ -11,13 +16,8 @@ import { CaptureBoard } from './capture-board';
  */
 export default async function CapturePage() {
   const supabase = await supabaseServer();
-  const { data: campuses } = await supabase
-    .from('campus')
-    .select('id, name')
-    .eq('status', 'active')
-    .order('code')
-    .limit(1);
-  const campus = campuses?.[0];
+  const { data: campuses } = await frameCampuses();
+  const campus = (await pickActiveCampus(campuses));
   const { data: sessions } = campus
     ? await supabase
         .from('academic_session')
@@ -30,10 +30,7 @@ export default async function CapturePage() {
   const session = sessions?.[0];
   if (!campus || !session) {
     return (
-      <div className="space-y-6">
-        <h1 className="text-2xl font-semibold">Per-question marks</h1>
-        <p className="text-sm text-muted-foreground">No current academic session found for this campus.</p>
-      </div>
+      <PageHeader title="Per-question marks" description="No current academic session found for this campus." />
     );
   }
 
@@ -56,17 +53,7 @@ export default async function CapturePage() {
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-semibold">Per-question marks</h1>
-        <p className="text-sm text-muted-foreground">
-          FR-J07 — define the questions of a paper and the chapter each tests, then capture each student&rsquo;s mark per
-          question. This is what{' '}
-          <Link href="/exams/mastery" className="underline">
-            topic mastery
-          </Link>{' '}
-          is computed from; a paper entered as one total has no breakdown.
-        </p>
-      </div>
+      <PageHeader title="Per-question marks" description={<>Define the questions of a paper and the chapter each tests, then capture each student&rsquo;s mark per question. This is what{' '} <Link href="/exams/mastery" className="underline"> topic mastery </Link>{' '} is computed from; a paper entered as one total has no breakdown.</>} />
       <CaptureBoard sections={sections} papers={options} />
     </div>
   );

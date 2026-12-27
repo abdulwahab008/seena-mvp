@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { pageReady } from './support/ready';
 import { createClient } from '@supabase/supabase-js';
 import { randomUUID } from 'node:crypto';
 
@@ -240,7 +241,7 @@ async function seed() {
 
 async function signIn(page: import('@playwright/test').Page, email: string) {
   await page.goto('/login');
-  await page.waitForLoadState('networkidle');
+  await pageReady(page);
   await page.getByLabel('Email').fill(email);
   await page.getByLabel('Password').fill(PASSWORD);
   await page.getByRole('button', { name: 'Sign in' }).click();
@@ -249,7 +250,7 @@ async function signIn(page: import('@playwright/test').Page, email: string) {
 
 async function openMeritList(page: import('@playwright/test').Page) {
   await page.goto('/exams/results');
-  await page.waitForLoadState('networkidle');
+  await pageReady(page);
   await page.getByTestId('position-class-select').selectOption({ label: 'Class 9' });
   await page.getByTestId('open-positions').click();
   await expect(page.getByTestId('position-sheet')).toBeVisible();
@@ -260,7 +261,6 @@ test('positions are dense-ranked in the section and in the class, wait for every
 }) => {
   // Three sections, seven candidates and five trips through the merit list —
   // the default 30s covers the assertions but not the seeding as well.
-  test.setTimeout(180_000);
 
   const {
     controllerEmail,

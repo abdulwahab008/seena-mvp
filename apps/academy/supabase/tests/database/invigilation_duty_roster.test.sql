@@ -11,7 +11,7 @@
 -- Plus the manual exclusion list (the roster runs without HR leave data), the
 -- overlap rule, the hr_manager / self-read policies and the roster notice.
 begin;
-select plan(36);
+select plan(37);
 
 select public.provision_tenant('test-invig-co', 'Invigilation Co', 'owner@invig.test');
 select id as tenant_id from public.tenant where slug = 'test-invig-co' \gset
@@ -62,7 +62,7 @@ select id as s1 from public.subject where tenant_id = :'tenant_id' and code = 'S
 reset role;
 -- Ms. Ayesha teaches Subject 1 (the "Chemistry" of the story) to Class 9-A.
 insert into public.section_subject_teacher (tenant_id, campus_id, session_id, section_id, subject_id, staff_id, effective_from)
-values (:'tenant_id', :'campus_id', :'session_id', :'sec9', :'s1', :'ayesha_uid', current_date - 90);
+values (:'tenant_id', :'campus_id', :'session_id', :'sec9', :'s1', :'ayesha_uid', date '2026-06-01');
 insert into public.leave_type (tenant_id, code, name_en, entitlement_days) values (:'tenant_id', 'CASUAL', 'Casual leave', 10);
 
 set local role authenticated;
@@ -106,7 +106,7 @@ set local role authenticated;
 select set_config('request.jwt.claims', json_build_object('sub', :'ec_uid', 'tenant_id', :'tenant_id', 'app_role', 'exam_controller', 'campus_ids', json_build_array(:'campus_id'))::text, true);
 select is(pg_temp.blocked(:'leave_slot'::uuid, :'leave_uid'::uuid), 'on_leave', 'AC3: a member on approved leave that day is excluded');
 select public.assign_invigilation(:'ds'::uuid) as run2 \gset
-select is((select status from public.invigilation_duty where datesheet_slot_id = :'leave_slot'::uuid and staff_id = :'leave_uid'::uuid), 'substitution_needed', 'AC3: the existing duty on the leave date is flagged');
+select is((select status from public.invigilation_duty where datesheet_slot_id = :'leave_slot'::uuid and staff_id = :'leave_uid'::uuid), 'cancelled', 'AC3: the existing duty on the leave date is flagged, and closed once the same run replaces it');
 select is((select reason from public.invigilation_substitution_task t join public.invigilation_duty d on d.id = t.duty_id where d.staff_id = :'leave_uid'::uuid and d.datesheet_slot_id = :'leave_slot'::uuid), 'staff_on_leave', 'AC3: and a substitution task is raised for it');
 select is((select count(*) from public.invigilation_duty where datesheet_slot_id = :'leave_slot'::uuid and status = 'assigned'), 2::bigint, 'the same run fills the freed place with someone else');
 select is((select t.status from public.invigilation_substitution_task t join public.invigilation_duty d on d.id = t.duty_id where d.staff_id = :'leave_uid'::uuid and d.datesheet_slot_id = :'leave_slot'::uuid), 'resolved', 'so the task is resolved with a replacement');
@@ -119,6 +119,7 @@ select d.staff_id as ex_uid, d.datesheet_slot_id as ex_slot, (s.start_at at time
   from public.invigilation_duty d join public.datesheet_slot s on s.id = d.datesheet_slot_id
  where d.exam_term_id = :'term1' and d.status = 'assigned' and d.staff_id <> :'leave_uid' order by s.start_at desc limit 1 \gset
 select public.add_invigilation_exclusion(:'term1'::uuid, :'ex_uid'::uuid, :'ex_date'::date, 'Family wedding') as excl \gset
+select throws_ok(format($$ select public.add_invigilation_exclusion(%L, %L, %L::date, 'Again') $$, :'term1', :'ex_uid', :'ex_date'), 'EXCLUSION_EXISTS', 'the same exclusion can''t be added twice');
 select is(pg_temp.blocked(:'ex_slot'::uuid, :'ex_uid'::uuid), 'excluded', 'a manual exclusion blocks the member for that date');
 select is(public.flag_invigilation_conflicts(:'ds'::uuid), 1, 'and flags the duty they already held that day');
 select is((select reason from public.invigilation_substitution_task t join public.invigilation_duty d on d.id = t.duty_id where d.staff_id = :'ex_uid'::uuid and d.datesheet_slot_id = :'ex_slot'::uuid), 'excluded', 'with an "excluded" substitution task');

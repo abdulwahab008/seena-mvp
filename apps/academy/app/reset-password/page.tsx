@@ -5,6 +5,8 @@ import { Button } from '@/components/ui/button';
 import { supabaseServer } from '@/lib/supabase/server';
 import { ResetPasswordForm } from './reset-password-form';
 
+export const metadata = { title: 'Choose a new password' };
+
 export const dynamic = 'force-dynamic';
 
 /**

@@ -1,10 +1,18 @@
 'use client';
 
-import { useTransition } from 'react';
+import { useState, useTransition } from 'react';
+import { useRouter } from 'next/navigation';
 import { toast } from 'sonner';
-import { setBellTemplateDefault } from './actions';
+import { setBellTemplateDefault, setTimingDay } from './actions';
+import { dayName } from '@/lib/school-days';
+import { cn } from '@/lib/utils';
+import { CreateBellTemplateForm } from './create-bell-template-form';
+import type { CreateBellTemplateInput } from '@/lib/validation/academic-setup';
+import { KIND_LABELS, SHIFT_LABELS } from './labels';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
+
+type Segment = CreateBellTemplateInput['segments'][number];
 
 export type BellPeriodRow = {
   id: string;
@@ -32,51 +40,151 @@ function SetDefaultButton({ id }: { id: string }) {
     startTransition(async () => {
       const result = await setBellTemplateDefault(id, { error: null }, new FormData());
       if (result.error) toast.error(result.error);
-      else toast.success('Default template set.');
+      else toast.success('Main timing set.');
     });
   };
 
   return (
     <Button type="button" size="sm" variant="outline" disabled={pending} onClick={onClick} data-testid={`set-default-${id}`}>
-      Set as default
+      Make main timing
     </Button>
   );
 }
 
-export function BellTemplateList({ templates }: { templates: BellTemplateRow[] }) {
-  if (templates.length === 0) {
-    return <p className="text-sm text-muted-foreground">No bell templates yet.</p>;
+function PeriodRow({ period }: { period: BellPeriodRow }) {
+  const label = period.period_no ? `Period ${period.period_no}` : (KIND_LABELS[period.kind] ?? period.kind);
+  return (
+    <li className="flex items-center justify-between gap-3 px-3 py-2">
+      <span className={period.period_no ? '' : 'text-muted-foreground'}>{label}</span>
+      <span className="tabular-nums">
+        {period.start_time.slice(0, 5)} – {period.end_time.slice(0, 5)}
+      </span>
+    </li>
+  );
+}
+
+export type DayRule = { bell_template_id: string; weekday: number };
+
+/** "Use on" buttons: which school days this timing is used on instead of the main timing. */
+function UseOnDays({ t, campusId, canEdit, days, dayRules }: { t: BellTemplateRow; campusId: string; canEdit: boolean; days: number[]; dayRules: DayRule[] }) {
+  const [pending, startTransition] = useTransition();
+  if (t.is_default) {
+    const elsewhere = days.filter((d) => dayRules.some((r) => r.weekday === d));
+    return (
+      <p className="text-xs text-muted-foreground" data-testid={`used-on-${t.code}`}>
+        Used on {elsewhere.length ? `every school day except ${elsewhere.map(dayName).join(', ')}` : 'every school day'}
+      </p>
+    );
   }
+  const toggle = (d: number, on: boolean) =>
+    startTransition(async () => {
+      const r = await setTimingDay(campusId, t.id, t.shift, d, on);
+      if (r.error) toast.error(r.error);
+      else toast.success(on ? `${t.name} is used on ${dayName(d)}.` : `${dayName(d)} uses the main timing again.`);
+    });
+  return (
+    <div className="flex flex-wrap items-center gap-1 text-xs" data-testid={`used-on-${t.code}`}>
+      <span className="me-1 text-muted-foreground">Use on:</span>
+      {days.map((d) => {
+        const on = dayRules.some((r) => r.bell_template_id === t.id && r.weekday === d);
+        return (
+          <button
+            key={d}
+            type="button"
+            aria-pressed={on}
+            disabled={!canEdit || pending}
+            onClick={() => toggle(d, !on)}
+            data-testid={`use-on-${t.code}-${d}`}
+            className={cn('rounded border px-2 py-0.5', on ? 'border-primary bg-primary text-primary-foreground' : 'hover:bg-muted')}
+          >
+            {dayName(d).slice(0, 3)}
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
+function TimingCard({ t, campusId, canEdit, days, dayRules }: { t: BellTemplateRow; campusId: string; canEdit: boolean; days: number[]; dayRules: DayRule[] }) {
+  const router = useRouter();
+  const [editing, setEditing] = useState(false);
+  const periods = [...t.bell_period].sort((a, b) => a.segment_ordinal - b.segment_ordinal);
 
   return (
-    <div className="space-y-3">
-      {templates.map((t) => (
-        <Card key={t.id} data-testid={`bell-template-row-${t.code}`}>
-          <CardContent className="space-y-2 p-4">
-            <div className="flex items-center justify-between">
-              <p className="font-medium">
-                {t.name} <span className="text-muted-foreground">({t.code})</span>
-                <span className="ml-2 rounded-full border px-2 py-0.5 text-xs text-muted-foreground">{t.shift}</span>
-                {t.is_default && (
-                  <span data-testid={`is-default-${t.id}`} className="ml-2 rounded-full border border-emerald-400 px-2 py-0.5 text-xs text-emerald-700">
-                    default
-                  </span>
-                )}
-                {t.is_locked && <span className="ml-2 rounded-full border border-amber-400 px-2 py-0.5 text-xs text-amber-700">locked</span>}
-              </p>
+    <Card data-testid={`bell-template-row-${t.code}`} className={editing ? 'lg:col-span-2' : undefined}>
+      <CardContent className="space-y-3 p-4">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <p className="font-medium">{t.name}</p>
+            <p className="text-xs text-muted-foreground">
+              {SHIFT_LABELS[t.shift] ?? t.shift} shift
+              {t.is_default && (
+                <span data-testid={`is-default-${t.id}`} className="text-success">
+                  {' '}· Main timing
+                </span>
+              )}
+              {t.is_locked && <span className="text-warning"> · Locked: a published timetable uses it</span>}
+            </p>
+            <UseOnDays t={t} campusId={campusId} canEdit={canEdit} days={days} dayRules={dayRules} />
+          </div>
+          {!editing && (
+            <div className="flex gap-2">
               {!t.is_default && <SetDefaultButton id={t.id} />}
+              {canEdit && !t.is_locked && (
+                <Button type="button" size="sm" variant="outline" onClick={() => setEditing(true)} data-testid={`edit-timing-${t.code}`}>
+                  Edit
+                </Button>
+              )}
             </div>
-            <ul className="grid grid-cols-2 gap-x-6 gap-y-1 text-sm text-muted-foreground md:grid-cols-3">
-              {[...t.bell_period]
-                .sort((a, b) => a.segment_ordinal - b.segment_ordinal)
-                .map((p) => (
-                  <li key={p.id}>
-                    {p.period_no ? `Period ${p.period_no}` : p.kind} — {p.start_time.slice(0, 5)}–{p.end_time.slice(0, 5)}
-                  </li>
-                ))}
-            </ul>
-          </CardContent>
-        </Card>
+          )}
+        </div>
+        {editing ? (
+          <CreateBellTemplateForm
+            campusId={campusId}
+            makeDefault={false}
+            editing={{
+              id: t.id,
+              name: t.name,
+              segments: periods.map((p) => ({
+                kind: p.kind as Segment['kind'],
+                startTime: p.start_time.slice(0, 5),
+                endTime: p.end_time.slice(0, 5),
+              })),
+              onDone: () => {
+                setEditing(false);
+                router.refresh();
+              },
+            }}
+          />
+        ) : (
+          <ul className="divide-y rounded-md border text-sm">
+            {periods.map((p) => (
+              <PeriodRow key={p.id} period={p} />
+            ))}
+          </ul>
+        )}
+      </CardContent>
+    </Card>
+  );
+}
+
+export function BellTemplateList({
+  templates,
+  campusId,
+  canEdit,
+  days,
+  dayRules,
+}: {
+  templates: BellTemplateRow[];
+  campusId: string;
+  canEdit: boolean;
+  days: number[];
+  dayRules: (DayRule & { shift: string })[];
+}) {
+  return (
+    <div className="grid gap-4 lg:grid-cols-2">
+      {templates.map((t) => (
+        <TimingCard key={t.id} t={t} campusId={campusId} canEdit={canEdit} days={days} dayRules={dayRules.filter((r) => r.shift === t.shift)} />
       ))}
     </div>
   );

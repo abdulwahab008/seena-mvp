@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { pageReady } from './support/ready';
 import { createClient } from '@supabase/supabase-js';
 import { randomUUID } from 'node:crypto';
 import { deleteAuthUserByPhone } from './fixtures/auth-users';
@@ -58,10 +59,10 @@ test('a wrong code is rejected, then the correct code signs the user in', async 
   await seedOwnerWithPhone();
 
   await page.goto('/login/otp');
-  await page.waitForLoadState('networkidle');
+  await pageReady(page);
   await page.getByLabel('Mobile number').fill('03001234567');
   await page.getByRole('button', { name: 'Send code' }).click();
-  await expect(page.getByText('Code sent to +923001234567.')).toBeVisible();
+  await expect(page.getByText('If +923001234567 is registered with a school, a 6-digit code is on its way by SMS.')).toBeVisible();
 
   await page.getByLabel('6-digit code').fill('000000');
   await page.getByRole('button', { name: 'Verify and sign in' }).click();

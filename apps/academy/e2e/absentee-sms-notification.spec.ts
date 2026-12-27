@@ -1,6 +1,8 @@
 import { test, expect } from '@playwright/test';
+import { pageReady } from './support/ready';
 import { createClient } from '@supabase/supabase-js';
 import { randomUUID } from 'node:crypto';
+import { pkNow } from './support/pk-time';
 
 const SUPABASE_URL = process.env.NEXT_PUBLIC_SUPABASE_URL ?? 'http://127.0.0.1:54321';
 const SERVICE_ROLE_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY!;
@@ -70,7 +72,7 @@ test('an owner runs absentee notifications and sees a queued message plus a no-c
   const { ownerEmail, password, tenantId, campusId, sessionId, sectionId } = await seedOwnerWithSection();
 
   await page.goto('/login');
-  await page.waitForLoadState('networkidle');
+  await pageReady(page);
   await page.getByLabel('Email').fill(ownerEmail);
   await page.getByLabel('Password').fill(password);
   await page.getByRole('button', { name: 'Sign in' }).click();
@@ -80,35 +82,31 @@ test('an owner runs absentee notifications and sees a queued message plus a no-c
   // both through the real UI (enrolment's own AFTER INSERT trigger needs
   // a JWT, the established gotcha every e2e spec in this session works
   // around the same way).
-  await page.goto('/students');
-  await page.waitForLoadState('networkidle');
+  await page.goto('/students?admit=1');
+  await pageReady(page);
   await page.getByTestId('student-gender-trigger').click();
   await page.getByRole('option', { name: 'Male', exact: true }).click();
   await page.getByLabel('Name', { exact: true }).fill('Absent Kid With Phone');
   await page.getByLabel('Date of birth').fill('2015-04-12');
+  await page.getByTestId('student-section-trigger').click();
+  await page.getByRole('option', { name: 'Class 1 A', exact: true }).click();
   await page.getByRole('button', { name: 'Admit student' }).click();
   await expect(page.getByText('Absent Kid With Phone admitted.')).toBeVisible();
   await expect(page).toHaveURL(/\/students\/[0-9a-f-]+$/);
   const studentWithPhoneId = page.url().split('/students/')[1];
-  await page.getByTestId('enrol-section-trigger').click();
-  await page.getByRole('option', { name: 'Class 1 · A' }).click();
-  await page.getByRole('button', { name: 'Enrol into section' }).click();
-  await expect(page.getByText('Enrolled.')).toBeVisible();
 
-  await page.goto('/students');
-  await page.waitForLoadState('networkidle');
+  await page.goto('/students?admit=1');
+  await pageReady(page);
   await page.getByTestId('student-gender-trigger').click();
   await page.getByRole('option', { name: 'Female', exact: true }).click();
   await page.getByLabel('Name', { exact: true }).fill('Absent Kid No Contact');
   await page.getByLabel('Date of birth').fill('2015-04-12');
+  await page.getByTestId('student-section-trigger').click();
+  await page.getByRole('option', { name: 'Class 1 A', exact: true }).click();
   await page.getByRole('button', { name: 'Admit student' }).click();
   await expect(page.getByText('Absent Kid No Contact admitted.')).toBeVisible();
   await expect(page).toHaveURL(/\/students\/[0-9a-f-]+$/);
   const studentNoContactId = page.url().split('/students/')[1];
-  await page.getByTestId('enrol-section-trigger').click();
-  await page.getByRole('option', { name: 'Class 1 · A' }).click();
-  await page.getByRole('button', { name: 'Enrol into section' }).click();
-  await expect(page.getByText('Enrolled.')).toBeVisible();
 
   const admin = createClient(SUPABASE_URL, SERVICE_ROLE_KEY, { auth: { persistSession: false } });
   const { data: enrolWithPhone, error: e1 } = await admin.from('enrolment').select('id').eq('student_id', studentWithPhoneId!).single();
@@ -130,7 +128,7 @@ test('an owner runs absentee notifications and sees a queued message plus a no-c
   // Direct-seeded attendance_day, same reasoning as the other attendance
   // specs: this spec is about the dispatch/UI layer, not the register
   // itself. Both students absent today.
-  const today = new Date().toISOString().slice(0, 10);
+  const today = pkNow().toISOString().slice(0, 10);
   const { error: e5 } = await admin.from('attendance_day').insert([
     {
       tenant_id: tenantId,
@@ -156,7 +154,7 @@ test('an owner runs absentee notifications and sees a queued message plus a no-c
   if (e5) throw e5;
 
   await page.goto('/attendance/absentee-notifications');
-  await page.waitForLoadState('networkidle');
+  await pageReady(page);
   await page.getByTestId('absentee-date').fill(today);
   await page.getByTestId('absentee-load').click();
   await expect(page.getByText('No notifications for this date yet.')).toBeVisible();

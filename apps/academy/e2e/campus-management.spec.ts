@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { pageReady } from './support/ready';
 import { createClient } from '@supabase/supabase-js';
 import { randomUUID } from 'node:crypto';
 
@@ -48,7 +49,7 @@ test('owner logs in and manages campuses (FR-A01 seed + FR-A02 create/archive)',
   // ready, SSR'd) submit button before hydration attaches its handler falls
   // through to a native form GET, landing on /login?email=...&password=...
   // Waiting for the network to settle after navigation is enough headroom.
-  await page.waitForLoadState('networkidle');
+  await pageReady(page);
   await page.getByLabel('Email').fill(email);
   await page.getByLabel('Password').fill(password);
   await page.getByRole('button', { name: 'Sign in' }).click();
@@ -57,16 +58,16 @@ test('owner logs in and manages campuses (FR-A01 seed + FR-A02 create/archive)',
   // test is about /campuses, so navigate there.
   await expect(page).toHaveURL(/\/dashboard$/);
   await page.goto('/campuses');
-  await expect(page.getByRole('heading', { name: 'Campuses' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Branches' })).toBeVisible();
 
   // The seeded MAIN campus from provision_tenant should already be listed.
-  await expect(page.getByText('MAIN')).toBeVisible();
+  await expect(page.getByText('(MAIN)')).toBeVisible();
 
   // Create a second campus.
   await page.getByLabel('Code').fill('DHA');
   await page.getByLabel('Name').fill('DHA Campus');
   await page.getByLabel('City').fill('Lahore');
-  await page.getByRole('button', { name: 'Add campus' }).click();
+  await page.getByRole('button', { name: 'Add branch' }).click();
 
   await expect(page.getByTestId('campus-card-DHA')).toBeVisible();
   await expect(page.getByTestId('campus-card-DHA')).toContainText('DHA Campus');
@@ -74,7 +75,7 @@ test('owner logs in and manages campuses (FR-A01 seed + FR-A02 create/archive)',
   // Duplicate code is rejected with the exact error the DB function raises.
   await page.getByLabel('Code').fill('dha');
   await page.getByLabel('Name').fill('Duplicate Attempt');
-  await page.getByRole('button', { name: 'Add campus' }).click();
+  await page.getByRole('button', { name: 'Add branch' }).click();
   await expect(page.getByText('Campus code "dha" is already in use.')).toBeVisible();
 
   // Archive the campus we just created. The card stays visible (schools want
@@ -82,7 +83,8 @@ test('owner logs in and manages campuses (FR-A01 seed + FR-A02 create/archive)',
   // button — it doesn't vanish from the list.
   const dhaCard = page.getByTestId('campus-card-DHA');
   await dhaCard.getByRole('button', { name: 'Archive' }).click();
-  await expect(dhaCard).toContainText('archived');
+  await dhaCard.getByRole('button', { name: 'Confirm archive' }).click();
+  await expect(dhaCard).toContainText('Archived');
   await expect(dhaCard.getByRole('button', { name: 'Archive' })).not.toBeVisible();
 });
 

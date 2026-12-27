@@ -1,26 +1,29 @@
 import { supabaseServer } from '@/lib/supabase/server';
 import { SiblingDiscountView, type RankRow } from './sibling-discount-view';
+import { pickActiveCampus, pickSessionForCampus } from '@/lib/campus-context';
+import { frameCampuses, frameRole } from '@/lib/frame';
+import { PageHeader } from '@/components/ui/page-header';
+
+export const metadata = { title: 'Sibling discounts' };
 
 export default async function SiblingDiscountsPage() {
   const supabase = await supabaseServer();
 
   const [{ data: campuses }, { data: sessions }, { data: schemes }] = await Promise.all([
-    supabase.from('campus').select('id').eq('status', 'active').order('code'),
-    supabase.from('academic_session').select('id').eq('is_current', true).order('starts_on', { ascending: false }),
+    frameCampuses(),
+    supabase.from('academic_session').select('id, is_current, campus_id').eq('is_current', true).order('starts_on', { ascending: false }),
     supabase.from('concession_scheme').select('id, code, name_en').eq('is_active', true).order('code'),
   ]);
 
-  const campus = campuses?.[0];
-  const session = sessions?.[0];
+  const campus = (await pickActiveCampus(campuses));
+  // Each campus has its own current session; the first one found may belong to another campus.
+  const session = pickSessionForCampus(sessions, campus?.id);
 
   let ranks: RankRow[] = [];
   let canConfigure = false;
 
   if (campus && session) {
-    const {
-      data: { user },
-    } = await supabase.auth.getUser();
-    const { data: appUser } = await supabase.from('app_user').select('app_role').eq('user_id', user!.id).single();
+    const { data: appUser } = await frameRole();
     canConfigure = appUser?.app_role === 'super_admin' || appUser?.app_role === 'owner';
 
     const { data: rankRows } = await supabase
@@ -36,12 +39,7 @@ export default async function SiblingDiscountsPage() {
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-semibold">Sibling discounts</h1>
-        <p className="text-sm text-muted-foreground">
-          FR-K07 — detects families by guardian CNIC and proposes a draft award per configured rank. Never auto-approved.
-        </p>
-      </div>
+      <PageHeader title="Sibling discounts" description="Detects families by guardian CNIC and proposes a draft award per configured rank. Never auto-approved." />
       {campus && session ? (
         <SiblingDiscountView campusId={campus.id} sessionId={session.id} ranks={ranks} schemes={schemes ?? []} canConfigure={canConfigure} />
       ) : (

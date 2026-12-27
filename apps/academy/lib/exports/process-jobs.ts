@@ -3,7 +3,7 @@ import { z } from 'zod';
 import type { Database } from '@/lib/database.types';
 import { buildWorkbook, metadataSheet, type Cell, type Column } from '@/lib/xlsx/writer';
 import { checkGlyphCoverage, parseCmapRanges, resolveNastaliqFont } from '@/lib/pdf/font';
-import { pdfPageCount, renderPdf } from '@/lib/pdf/render';
+import { BATCH_RENDER_TIMEOUT_MS, pdfPageCount, renderPdf } from '@/lib/pdf/render';
 import { buildReportPdf } from '@/lib/reports/pdf-html';
 import { hasUrdu } from '@/lib/reports/pdf-layout';
 
@@ -33,7 +33,7 @@ async function imageDataUri(db: Db, storagePath: string | null | undefined): Pro
 }
 
 const columnSchema = z.array(z.object({ key: z.string(), label: z.string(), type: z.enum(['text', 'int', 'money', 'date']) }));
-const pageSchema = z.array(z.record(z.union([z.string(), z.number(), z.null()])));
+const pageSchema = z.array(z.record(z.string(), z.union([z.string(), z.number(), z.null()])));
 
 type Db = SupabaseClient<Database>;
 
@@ -74,7 +74,7 @@ export async function processExportJobs(db: Db, maxJobs = 3): Promise<{ processe
         const built = buildReportPdf({
           title: job.display_name, columns, rows, branding,
           images: { letterheadDataUri: await imageDataUri(db, branding.letterhead_path), logoDataUri: await imageDataUri(db, branding.logo_path) },
-          filters: z.record(z.unknown()).parse(job.params ?? {}), requestedBy: job.requester_name, generatedAt: new Date(), font,
+          filters: z.record(z.string(), z.unknown()).parse(job.params ?? {}), requestedBy: job.requester_name, generatedAt: new Date(), font,
         });
         if (!built.layout.fits) throw new Error('REPORT_TOO_WIDE: the selected columns cannot be printed legibly; choose fewer columns');
         if (built.strings.some(hasUrdu)) {
@@ -82,7 +82,7 @@ export async function processExportJobs(db: Db, maxJobs = 3): Promise<{ processe
           const coverage = checkGlyphCoverage(built.strings, parseCmapRanges(font.bytes));
           if (coverage.missing.length > 0) throw new Error(`NASTALIQ_GLYPHS_MISSING: ${coverage.missing.join(' ')}`);
         }
-        bytes = new Uint8Array(await renderPdf(built.document));
+        bytes = new Uint8Array(await renderPdf(built.document, { timeoutMs: BATCH_RENDER_TIMEOUT_MS }));
         pageCount = pdfPageCount(bytes);
         orientation = built.orientation;
         path = `${job.tenant_id}/${job.requested_by}/${job.job_id}.pdf`;
@@ -90,7 +90,7 @@ export async function processExportJobs(db: Db, maxJobs = 3): Promise<{ processe
       } else {
         bytes = buildWorkbook([
           { name: job.display_name, columns, rows },
-          metadataSheet({ report: job.display_name, filters: z.record(z.unknown()).parse(job.params ?? {}), requestedBy: job.requester_name, generatedAt: new Date() }),
+          metadataSheet({ report: job.display_name, filters: z.record(z.string(), z.unknown()).parse(job.params ?? {}), requestedBy: job.requester_name, generatedAt: new Date() }),
         ]);
         path = `${job.tenant_id}/${job.requested_by}/${job.job_id}.xlsx`;
         contentType = XLSX_TYPE;

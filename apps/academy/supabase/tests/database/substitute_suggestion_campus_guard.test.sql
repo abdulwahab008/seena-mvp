@@ -102,6 +102,9 @@ select public.create_timetable_version(:'campus_b_id'::uuid, :'session_id'::uuid
 select public.upsert_timetable_slot(:'version_a_id'::uuid, :'section_alpha'::uuid, 1::smallint, 1::smallint, :'physics_id'::uuid, :'absent_a_uid'::uuid) as slot_alpha \gset
 select public.upsert_timetable_slot(:'version_a_id'::uuid, :'section_bravo'::uuid, 1::smallint, 1::smallint, :'physics_id'::uuid, :'busy_uid'::uuid) as slot_bravo \gset
 select public.upsert_timetable_slot(:'version_b_id'::uuid, :'section_zulu'::uuid, 1::smallint, 1::smallint, :'physics_id'::uuid, :'absent_b_uid'::uuid) as slot_zulu \gset
+-- Both campuses' timetables are in force, so each one's lessons make a teacher busy for cover at the other.
+select public.publish_timetable(:'version_a_id'::uuid, '2026-08-01'::date, 'Test fixture: only period 1 matters here');
+select public.publish_timetable(:'version_b_id'::uuid, '2026-08-01'::date, 'Test fixture: only period 1 matters here');
 
 -- ── The Principal, scoped to campus A ONLY ─────────────────────────────
 

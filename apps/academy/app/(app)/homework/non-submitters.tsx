@@ -29,7 +29,11 @@ export function NonSubmitters({ homeworkId, pastDue }: { homeworkId: string; pas
       if (!r.error) {
         toast.success(r.summary ?? 'Done.');
         const reload = await loadNonSubmitters(homeworkId);
-        if (!reload.error) setRows(reload.rows);
+        if (!reload.error) {
+          setRows(reload.rows);
+          // Parents just notified drop out of the selection, so the button does not offer to notify them again today.
+          setSelected(new Set(reload.rows.filter((x) => !x.onLeave && !x.notifiedToday && selected.has(x.enrolmentId)).map((x) => x.enrolmentId)));
+        }
       }
     });
 

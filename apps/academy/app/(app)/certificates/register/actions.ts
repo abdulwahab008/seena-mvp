@@ -5,11 +5,13 @@ import {
   certificateRegisterFilterSchema,
   revokeCertificateSchema,
   setCertificateReplacementSchema,
-} from '@/lib/validation';
+} from '@/lib/validation/certificates';
 import { supabaseServer } from '@/lib/supabase/server';
-import { RendererUnavailableError, renderPdf } from '@/lib/pdf/render';
+import { BATCH_RENDER_TIMEOUT_MS, RendererUnavailableError, renderPdf } from '@/lib/pdf/render';
 import { buildRegisterHtml, registerDate } from '@/lib/certificates/register-html';
 import { CERTIFICATE_TYPE_LABELS, readRegister } from '@/lib/certificates/register-query';
+import { unexpected } from '@/lib/observability/unexpected';
+import { withFieldErrors } from '@/lib/field-errors';
 
 /**
  * FR-T08: the two annotations a bound register allows, and the export.
@@ -47,7 +49,7 @@ function actionErrorMessage(message: string): string {
     return 'The register is append-only — that entry cannot be changed.';
   }
   if (message.includes('FORBIDDEN')) return 'Only a Principal, Owner or Super Admin can cancel a certificate.';
-  return 'Could not update the register.';
+  return unexpected(message, 'certificates/register', 'Could not update the register.');
 }
 
 export async function cancelCertificate(formData: FormData): Promise<RegisterActionState> {
@@ -56,7 +58,7 @@ export async function cancelCertificate(formData: FormData): Promise<RegisterAct
     reason: formData.get('reason'),
     replacementIssueId: formData.get('replacementIssueId') ?? '',
   });
-  if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? 'Invalid input.' };
+  if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? 'Invalid input.', ...withFieldErrors(parsed.error) };
 
   const supabase = await supabaseServer();
   const { data, error } = await supabase.rpc('revoke_certificate', {
@@ -75,7 +77,7 @@ export async function linkCertificateReplacement(formData: FormData): Promise<Re
     cancelledIssueId: formData.get('cancelledIssueId'),
     replacementIssueId: formData.get('replacementIssueId'),
   });
-  if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? 'Invalid input.' };
+  if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? 'Invalid input.', ...withFieldErrors(parsed.error) };
 
   const supabase = await supabaseServer();
   const { data, error } = await supabase.rpc('set_certificate_replacement', {
@@ -114,7 +116,7 @@ export async function exportCertificateRegister(formData: FormData): Promise<Reg
     certificateType: formData.get('certificateType'),
     academicYear: formData.get('academicYear'),
   });
-  if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? 'Choose a certificate type and a year.' };
+  if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? 'Choose a certificate type and a year.', ...withFieldErrors(parsed.error) };
 
   const supabase = await supabaseServer();
   const filters = {
@@ -149,7 +151,7 @@ export async function exportCertificateRegister(formData: FormData): Promise<Reg
 
   let pdf: Buffer;
   try {
-    pdf = await renderPdf(doc);
+    pdf = await renderPdf(doc, { timeoutMs: BATCH_RENDER_TIMEOUT_MS });
   } catch (cause) {
     return {
       error:

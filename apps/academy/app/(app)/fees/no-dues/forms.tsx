@@ -2,7 +2,7 @@
 
 import { useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
-import { useForm } from 'react-hook-form';
+import { useForm, Controller } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { toast } from 'sonner';
 import {
@@ -12,11 +12,15 @@ import {
   type DisburseDepositInput,
   type RecordDepositInput,
   type StartClearanceInput,
-} from '@/lib/validation';
-import { approveRefund, clearItem, disburseRefund, netItem, overrideClearance, recordDeposit, setItemOutstanding, startClearance, waiveItem } from './actions';
+} from '@/lib/validation/fees';
+import { approveRefund, clearItem, disburseRefund, forfeitDeposit, netItem, overrideClearance, recordDeposit, setItemOutstanding, startClearance, waiveItem } from './actions';
+import { todayPk } from '@/lib/dates';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { useConfirm } from '@/components/use-confirm';
+import { DatePicker } from '@/components/ui/date-picker';
+import { StudentGrInput } from '@/components/ui/student-gr-input';
 
 const selectClass = 'h-10 w-full rounded-md border bg-background px-3 text-sm';
 type Result = { error: string | null };
@@ -45,9 +49,9 @@ export function StartClearanceForm() {
     <form onSubmit={onSubmit} className="flex flex-wrap items-end gap-2" noValidate>
       <div className="space-y-1">
         <Label htmlFor="clearGr">GR number</Label>
-        <Input id="clearGr" className="w-40" {...form.register('grNumber')} />
+        <StudentGrInput id="clearGr" {...form.register('grNumber')} />
       </div>
-      <Button type="submit" disabled={pending} data-testid="start-clearance">
+      <Button type="submit" disabled={pending} data-testid="start-clearance" className="mb-5">
         Start clearance
       </Button>
       {(error || form.formState.errors.grNumber) && <p role="alert" className="w-full text-sm text-destructive">{error ?? form.formState.errors.grNumber?.message}</p>}
@@ -57,13 +61,13 @@ export function StartClearanceForm() {
 
 export function RecordDepositForm() {
   const { pending, error, run } = useAction();
-  const form = useForm<RecordDepositInput>({ resolver: zodResolver(recordDepositSchema), defaultValues: { grNumber: '', receivedOn: '', mode: 'cash', receiptRef: '' } });
+  const form = useForm<RecordDepositInput>({ resolver: zodResolver(recordDepositSchema), defaultValues: { grNumber: '', receivedOn: todayPk(), mode: 'cash', receiptRef: '' } });
   const onSubmit = form.handleSubmit((v) => run(() => recordDeposit(v), 'Deposit recorded.'));
   return (
     <form onSubmit={onSubmit} className="grid gap-3 sm:grid-cols-3" noValidate>
       <div className="space-y-1">
         <Label htmlFor="depGr">GR number</Label>
-        <Input id="depGr" {...form.register('grNumber')} />
+        <StudentGrInput id="depGr" {...form.register('grNumber')} />
         {form.formState.errors.grNumber && <p className="text-xs text-destructive">{form.formState.errors.grNumber.message}</p>}
       </div>
       <div className="space-y-1">
@@ -73,7 +77,8 @@ export function RecordDepositForm() {
       </div>
       <div className="space-y-1">
         <Label htmlFor="depDate">Received on</Label>
-        <Input id="depDate" type="date" {...form.register('receivedOn')} />
+        <Controller control={form.control} name="receivedOn" render={({ field }) => <DatePicker id="depDate" value={field.value ?? ''} onChange={field.onChange} onBlur={field.onBlur} />} />
+        {form.formState.errors.receivedOn && <p className="text-xs text-destructive">{form.formState.errors.receivedOn.message}</p>}
       </div>
       <div className="space-y-1">
         <Label htmlFor="depMode">Mode</Label>
@@ -135,11 +140,14 @@ export function ItemControls({ itemId, domain, hasDeposit }: { itemId: string; d
 
 export function ClearanceActions({ clearanceId, enrolmentId, status, hasDeposit, approved }: { clearanceId: string; enrolmentId: string; status: string; hasDeposit: boolean; approved: boolean }) {
   const { pending, error, run } = useAction();
+  const [ask, confirmDialog] = useConfirm();
   const [reason, setReason] = useState('');
+  const [forfeitReason, setForfeitReason] = useState('');
   const form = useForm<DisburseDepositInput>({ resolver: zodResolver(disburseDepositSchema), defaultValues: { enrolmentId, instrumentType: 'cheque', instrumentRef: '' } });
   const onDisburse = form.handleSubmit((v) => run(() => disburseRefund(v), 'Refund disbursed.'));
   return (
     <div className="space-y-3">
+      {confirmDialog}
       {status === 'open' && (
         <div className="flex flex-wrap items-center gap-2">
           <Input aria-label="Override reason" className="h-8 w-72" placeholder="Owner override reason (20+ characters)" value={reason} onChange={(e) => setReason(e.target.value)} />
@@ -153,14 +161,31 @@ export function ClearanceActions({ clearanceId, enrolmentId, status, hasDeposit,
           Approve deposit refund
         </Button>
       )}
+      {hasDeposit && !approved && (
+        <div className="flex flex-wrap items-center gap-2">
+          <Input aria-label="Forfeit reason" className="h-8 w-72" placeholder="Owner: reason to forfeit the deposit (20+ characters)" value={forfeitReason} onChange={(e) => setForfeitReason(e.target.value)} />
+          <Button
+            size="sm"
+            variant="outline"
+            disabled={pending}
+            onClick={async () => {
+              if (await ask({ title: 'Keep this deposit instead of refunding it?', confirmLabel: 'Forfeit deposit', destructive: true }))
+                run(() => forfeitDeposit(enrolmentId, forfeitReason), 'Deposit forfeited.');
+            }}
+            data-testid="forfeit-deposit"
+          >
+            Forfeit deposit
+          </Button>
+        </div>
+      )}
       {status === 'cleared' && hasDeposit && approved && (
         <form onSubmit={onDisburse} className="flex flex-wrap items-center gap-2" noValidate>
-          <select className="h-8 rounded-md border bg-background px-2 text-sm" {...form.register('instrumentType')}>
+          <select aria-label="Refund method" className="h-8 rounded-md border bg-background px-2 text-sm" {...form.register('instrumentType')}>
             <option value="cheque">Cheque</option>
             <option value="transfer">Bank transfer</option>
             <option value="cash">Cash</option>
           </select>
-          <Input placeholder="Cheque / transfer no." className="h-8 w-48" {...form.register('instrumentRef')} />
+          <Input aria-label="Cheque / transfer no." placeholder="Cheque / transfer no." className="h-8 w-48" {...form.register('instrumentRef')} />
           <Button size="sm" type="submit" disabled={pending} data-testid="disburse-refund">
             Disburse refund
           </Button>

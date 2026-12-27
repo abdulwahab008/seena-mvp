@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { openFold } from './support/ready';
 import { seedHrTenant, signInAs, userClient } from './support/hr-seed';
 import { resolveNastaliqFont } from '../lib/pdf/font';
 
@@ -15,7 +16,6 @@ function pdfBaseFonts(body: Buffer): string[] {
 }
 
 test('a certificate is numbered once, prints with Nastaliq, reprints identically and respects the misconduct block', async ({ page, browser, baseURL }) => {
-  test.setTimeout(180000);
   const { db, tenantId, campusId, mkUser, owner } = await seedHrTenant('cert-e2e');
   await db.from('tenant').update({ name_ur: 'برائٹ فیوچر اسکول' }).eq('id', tenantId);
   const hr = await mkUser('hrmanager', 'hr_manager');
@@ -24,6 +24,7 @@ test('a certificate is numbered once, prints with Nastaliq, reprints identically
 
   await signInAs(page, hr.email);
   await page.goto('/staff/certificates');
+  await openFold(page, 'certificate-add');
   await page.getByLabel('Staff member').selectOption(teacher.staffId!);
   await page.getByLabel('Certificate', { exact: true }).selectOption('experience');
   await page.getByTestId('issue-certificate').click();
@@ -55,6 +56,7 @@ test('a certificate is numbered once, prints with Nastaliq, reprints identically
   const { error: termErr } = await hr$.rpc('issue_disciplinary_action', { p_staff_id: teacher.staffId!, p_action_type: 'termination', p_description: 'Gross misconduct' });
   expect(termErr).toBeNull();
   await page.goto('/staff/certificates');
+  await openFold(page, 'certificate-add');
   await page.getByLabel('Staff member').selectOption(teacher.staffId!);
   await page.getByLabel('Certificate', { exact: true }).selectOption('experience');
   await page.getByTestId('issue-certificate').click();
@@ -64,6 +66,7 @@ test('a certificate is numbered once, prints with Nastaliq, reprints identically
   const op = await octx.newPage();
   await signInAs(op, owner.email);
   await op.goto('/staff/certificates');
+  await openFold(op, 'certificate-add');
   await op.getByLabel('Staff member').selectOption(teacher.staffId!);
   await op.getByLabel('Certificate', { exact: true }).selectOption('experience');
   await op.getByLabel(/Owner override reason/).fill('Board inquiry cleared; owner approves release');

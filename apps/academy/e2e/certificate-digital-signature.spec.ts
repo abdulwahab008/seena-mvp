@@ -1,7 +1,9 @@
 import { test, expect } from '@playwright/test';
+import { pageReady } from './support/ready';
 import { createClient } from '@supabase/supabase-js';
 import { createHash, randomUUID } from 'node:crypto';
 import { makeSolidPng } from './fixtures/png';
+import { todayPk } from './support/today';
 
 // FR-T09: the signature, the stamp and the digest, end to end and against
 // real bytes. Every assertion is made on what actually happened rather than
@@ -147,7 +149,7 @@ async function seed() {
 
 async function signIn(page: import('@playwright/test').Page, email: string) {
   await page.goto('/login');
-  await page.waitForLoadState('networkidle');
+  await pageReady(page);
   await page.getByLabel('Email').fill(email);
   await page.getByLabel('Password').fill(PASSWORD);
   await page.getByRole('button', { name: 'Sign in' }).click();
@@ -156,16 +158,15 @@ async function signIn(page: import('@playwright/test').Page, email: string) {
 
 // The whole issuing sequence — two uploads, a Chromium render, an upload,
 // a read-back and a hash — is well past Playwright's 30s default.
-test.setTimeout(180_000);
 
 test('a signed certificate carries the composited signature, a stored digest, and 409s once its bytes are altered', async ({ page }) => {
   const { admin, ownerEmail, clerkEmail, principalEmail, tenantId, campusId, studentGr } = await seed();
-  const today = new Date().toISOString().slice(0, 10);
+  const today = todayPk();
 
   // ── The Owner sets who signs ──────────────────────────────────────────
   await signIn(page, ownerEmail);
   await page.goto('/certificates/signing');
-  await page.waitForLoadState('networkidle');
+  await pageReady(page);
   await expect(page.getByTestId('signing-identities-empty')).toBeVisible();
 
   // AC1: a signature that cannot print 45mm at 300 DPI is refused rather
@@ -253,7 +254,7 @@ test('a signed certificate carries the composited signature, a stored digest, an
   // ── The clerk issues, and the document is sealed ──────────────────────
   await signIn(page, clerkEmail);
   await page.goto('/certificates/issue');
-  await page.waitForLoadState('networkidle');
+  await pageReady(page);
 
   await page.getByTestId('cert-issue-student-trigger').click();
   await page.getByTestId(`cert-issue-student-${studentGr}`).click();
@@ -265,7 +266,7 @@ test('a signed certificate carries the composited signature, a stored digest, an
   await page.getByTestId('cert-issue-submit').click();
 
   const result = page.getByTestId('cert-issue-result');
-  await expect(result).toBeVisible({ timeout: 60_000 });
+  await expect(result).toBeVisible({ timeout: 30_000 });
 
   const { data: issueRow } = await admin
     .from('certificate_issue')
@@ -352,6 +353,6 @@ test('a signed certificate carries the composited signature, a stored digest, an
   // ── AC4, in the UI ───────────────────────────────────────────────────
   await signIn(page, principalEmail);
   await page.goto('/certificates/signing');
-  await page.waitForLoadState('networkidle');
+  await pageReady(page);
   await expect(page.getByTestId('signing-forbidden')).toBeVisible();
 });

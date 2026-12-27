@@ -2,6 +2,9 @@ import { supabaseServer } from '@/lib/supabase/server';
 import { Badge } from '@/components/ui/badge';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { SubscribeForm, SubscriptionActions } from './digest-forms';
+import { PageHeader } from '@/components/ui/page-header';
+
+export const metadata = { title: 'Scheduled digests' };
 
 const CHANNEL: Record<string, string> = { in_app: 'In the app', whatsapp: 'WhatsApp', sms: 'SMS', email: 'Email' };
 const STATUS_LABEL: Record<string, string> = { pending: 'queued', sent: 'sent', failed: 'failed', skipped_empty: 'skipped (nothing to report)', cancelled: 'cancelled' };
@@ -19,10 +22,7 @@ export default async function DigestsPage() {
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-semibold">Scheduled digests</h1>
-        <p className="text-sm text-muted-foreground">FR-S05 — get a summary at a fixed time without logging in. Times are local to the timezone you choose. If a report has nothing to say, nothing is sent.</p>
-      </div>
+      <PageHeader title="Scheduled digests" description="Get a summary at a fixed time without logging in. Times are local to the timezone you choose. If a report has nothing to say, nothing is sent." />
 
       <Card>
         <CardHeader>
@@ -70,6 +70,12 @@ export default async function DigestsPage() {
                   {s.last_scheduled_for ? ` for ${new Date(s.last_scheduled_for).toLocaleString('en-PK', { timeZone: s.timezone ?? 'Asia/Karachi' })}` : ''}
                   {s.last_attempt_no && s.last_attempt_no > 1 ? ` (attempt ${s.last_attempt_no})` : ''}
                   {s.last_was_fallback && s.last_channel_used ? ` — sent by ${CHANNEL[s.last_channel_used] ?? s.last_channel_used} because WhatsApp could not deliver` : ''}
+                  {s.last_status === 'failed' && s.last_error ? (
+                    <span className="text-destructive" data-testid="last-delivery-reason">
+                      {' '}
+                      Reason: {s.last_error}
+                    </span>
+                  ) : null}
                 </p>
               )}
               {s.last_status === 'failed' && s.last_error && (

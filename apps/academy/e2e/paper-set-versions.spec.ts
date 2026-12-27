@@ -1,11 +1,11 @@
 import { test, expect } from '@playwright/test';
+import { pageReady } from './support/ready';
 import { seedFeesTenant, SEED_PASSWORD } from './support/fees-seed';
 
 // FR-I07: build Set A and Set B from the question bank. Blueprint-identical sets, an honest failure when the bank is
 // too thin, and an answer key whose download name carries its own set code.
 
 test('build two sets from the bank, compare them and download the Set B key', async ({ page }) => {
-  test.setTimeout(150000);
   const { db, owner$, email, tenant, campusId } = await seedFeesTenant(0, 'sets-e2e');
   const { data: session } = await db.from('academic_session').select('id').eq('tenant_id', tenant).single();
   const { data: level } = await db.from('class_level').select('id').eq('tenant_id', tenant).eq('code', '1').single();
@@ -21,7 +21,7 @@ test('build two sets from the bank, compare them and download the Set B key', as
   expect((await db.from('question_bank_item').insert(bank)).error).toBeNull();
 
   await page.goto('/login');
-  await page.waitForLoadState('networkidle');
+  await pageReady(page);
   await page.getByLabel('Email').fill(email);
   await page.getByLabel('Password').fill(SEED_PASSWORD);
   await page.getByRole('button', { name: 'Sign in' }).click();

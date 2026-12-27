@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { pageReady } from './support/ready';
 import { seedSchoolOwner } from './support/school-owner-seed';
 
 test.describe('FR-M07: Scheduled Sends with Quiet Hours & PTA Anti-Spam Compliance', () => {
@@ -8,7 +9,7 @@ test.describe('FR-M07: Scheduled Sends with Quiet Hours & PTA Anti-Spam Complian
     // 1. Sign in as Owner
     const owner = await seedSchoolOwner('quiet-hours');
     await page.goto('/login');
-    await page.waitForLoadState('networkidle');
+    await pageReady(page);
     await page.getByLabel('Email').fill(owner.email);
     await page.getByLabel('Password').fill(owner.password);
     await page.getByRole('button', { name: 'Sign in' }).click();
@@ -16,7 +17,7 @@ test.describe('FR-M07: Scheduled Sends with Quiet Hours & PTA Anti-Spam Complian
 
     // 2. Navigate to Scheduled Sends Desk
     await page.goto('/communication/scheduled');
-    await page.waitForLoadState('networkidle');
+    await pageReady(page);
 
     // 3. Verify Header and Policy Metric Cards
     await expect(page.locator('h1')).toContainText('Scheduled Sends & Quiet Hours');
@@ -133,8 +134,8 @@ test.describe('FR-M07: Scheduled Sends with Quiet Hours & PTA Anti-Spam Complian
     await overrideDialog.getByPlaceholder(/Ramadan 2026 Night Schedule/i).fill(overrideNameVal);
 
     // Set date range (e.g. 2026-10-01 to 2026-10-30)
-    await overrideDialog.locator('input[type="date"]').first().fill('2026-10-01');
-    await overrideDialog.locator('input[type="date"]').nth(1).fill('2026-10-30');
+    await overrideDialog.getByLabel('Start date').fill('2099-10-01');
+    await overrideDialog.getByLabel('End date').fill('2099-10-30');
 
     // Quiet start 23:30, quiet end 09:00
     await overrideDialog.locator('input[type="time"]').first().fill('23:30');

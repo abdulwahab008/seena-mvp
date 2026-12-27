@@ -1,13 +1,17 @@
 'use server';
 
-import { recomputeMonthlyAttendanceSchema } from '@/lib/validation';
+import { recomputeMonthlyAttendanceSchema } from '@/lib/validation/attendance';
 import { supabaseServer } from '@/lib/supabase/server';
+import { withFieldErrors } from '@/lib/field-errors';
 
 export type SummaryRow = {
   enrolmentId: string;
   name: string;
   grNumber: string;
+  /** School days of the month so far for this pupil. */
   workingDays: number;
+  /** Days the register was taken; the percentage is days present over this. */
+  markedDays: number;
   presentDays: number;
   absentDays: number;
   lateCount: number;
@@ -35,7 +39,7 @@ export async function loadMonthlySummary(sectionId: string, year: number, month:
 
   const { data: summaries } = await supabase
     .from('attendance_month_summary')
-    .select('enrolment_id, working_days, present_days, absent_days, late_count, half_day_count, leave_days, attendance_pct, stale, recomputed_at')
+    .select('enrolment_id, working_days, marked_days, present_days, absent_days, late_count, half_day_count, leave_days, attendance_pct, stale, recomputed_at')
     .eq('year', year)
     .eq('month', month)
     .in('enrolment_id', enrolmentIds);
@@ -51,6 +55,7 @@ export async function loadMonthlySummary(sectionId: string, year: number, month:
         name: one(e.student)?.name_en ?? 'Unknown',
         grNumber: one(e.student)?.gr_number ?? '',
         workingDays: s.working_days,
+        markedDays: s.marked_days,
         presentDays: Number(s.present_days),
         absentDays: s.absent_days,
         lateCount: s.late_count,
@@ -81,7 +86,7 @@ export async function recomputeMonthlyAttendance(
     year: formData.get('year'),
     month: formData.get('month'),
   });
-  if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? 'Invalid input.', count: null };
+  if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? 'Invalid input.', ...withFieldErrors(parsed.error), count: null };
 
   const supabase = await supabaseServer();
   const { data, error } = await supabase.rpc('compute_month_attendance', {

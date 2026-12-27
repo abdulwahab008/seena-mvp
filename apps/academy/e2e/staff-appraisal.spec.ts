@@ -8,7 +8,6 @@ const today = () => new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Kar
 const addDays = (iso: string, n: number) => new Date(new Date(iso + 'T00:00:00Z').getTime() + n * 86_400_000).toISOString().slice(0, 10);
 
 test('a weighted appraisal is hidden until released, scores 80.00, and a dispute reaches the Owner', async ({ page, browser, baseURL }) => {
-  test.setTimeout(180000);
   const { db, tenantId, mkUser, owner } = await seedHrTenant('appr-e2e');
   const hr = await mkUser('hrmanager', 'hr_manager');
   const principal = await mkUser('principal', 'principal');
@@ -21,20 +20,30 @@ test('a weighted appraisal is hidden until released, scores 80.00, and a dispute
   await page.getByLabel('Opens').fill(addDays(today(), -30));
   await page.getByLabel('Closes').fill(today());
   // weights add up to 99: the cycle can be saved as a draft but not published
-  await page.getByLabel(/Competencies and weights/).fill('Subject knowledge | 25\nLesson planning | 20\nClassroom management | 20\nAssessment and feedback | 15\nProfessionalism | 10\nCommunication | 9');
+  await page.getByLabel('Weight 6', { exact: true }).fill('9');
   await expect(page.getByTestId('weights-hint')).toContainText('not 100');
   await page.getByTestId('create-cycle').click();
   await expect(page.getByTestId('cycle-status')).toHaveText('draft');
   await page.getByTestId('publish-cycle').click();
   await expect(page.getByTestId('publish-error')).toContainText('exactly 100');
 
-  await page.getByLabel('Competencies and weights').fill('Subject knowledge | 25\nLesson planning | 20\nClassroom management | 20\nAssessment and feedback | 15\nProfessionalism | 10\nCommunication | 10');
+  await page.getByLabel('Weight 6', { exact: true }).fill('10');
   await page.getByTestId('save-competencies').click();
   await page.getByTestId('publish-cycle').click();
   await expect(page.getByTestId('cycle-status')).toHaveText('published');
   await expect(page.getByTestId('report-eligible')).toHaveText('1');
   await expect(page.getByTestId('report-excluded')).toContainText('45 days');
   const { data: ap } = await db.from('appraisal').select('id').eq('tenant_id', tenantId).single();
+
+  // HR hands the rating to the Owner, then back to the Principal
+  await page.goto(`/staff/appraisals/${ap!.id}`);
+  await expect(page.getByTestId('appraisal-rater')).toContainText('principal user');
+  await page.getByTestId('reassign-rater-form').getByLabel('New rater').selectOption({ label: 'owner user (owner)' });
+  await page.getByTestId('reassign-rater-form-submit').click();
+  await expect(page.getByTestId('appraisal-rater')).toContainText('owner user');
+  await page.getByTestId('reassign-rater-form').getByLabel('New rater').selectOption({ label: 'principal user (principal)' });
+  await page.getByTestId('reassign-rater-form-submit').click();
+  await expect(page.getByTestId('appraisal-rater')).toContainText('principal user');
 
   const open = async (email: string): Promise<Page> => {
     const ctx = await browser.newContext({ baseURL: baseURL ?? undefined });

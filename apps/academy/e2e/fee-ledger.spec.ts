@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { pageReady } from './support/ready';
 import { createClient } from '@supabase/supabase-js';
 import { randomUUID } from 'node:crypto';
 
@@ -50,25 +51,22 @@ test('posting and reversing ledger entries keeps the balance correct throughout'
   const { email, password } = await seedOwnerWithSection();
 
   await page.goto('/login');
-  await page.waitForLoadState('networkidle');
+  await pageReady(page);
   await page.getByLabel('Email').fill(email);
   await page.getByLabel('Password').fill(password);
   await page.getByRole('button', { name: 'Sign in' }).click();
   await expect(page).toHaveURL(/\/dashboard$/);
 
-  await page.goto('/students');
-  await page.waitForLoadState('networkidle');
+  await page.goto('/students?admit=1');
+  await pageReady(page);
   await page.getByTestId('student-gender-trigger').click();
   await page.getByRole('option', { name: 'Female', exact: true }).click();
   await page.getByLabel('Name', { exact: true }).fill('Ledger E2E Child');
   await page.getByLabel('Date of birth').fill('2015-04-12');
+  await page.getByTestId('student-section-trigger').click();
+  await page.getByRole('option', { name: 'Class 1 A', exact: true }).click();
   await page.getByRole('button', { name: 'Admit student' }).click();
   await expect(page).toHaveURL(/\/students\/[0-9a-f-]+$/);
-
-  await page.getByTestId('enrol-section-trigger').click();
-  await page.getByRole('option', { name: 'Class 1 · A' }).click();
-  await page.getByRole('button', { name: 'Enrol into section' }).click();
-  await expect(page.getByText('Enrolled.')).toBeVisible();
 
   // Post a charge: balance goes to 5,000.
   await page.getByTestId('ledger-entry-type-trigger').click();
@@ -86,6 +84,8 @@ test('posting and reversing ledger entries keeps the balance correct throughout'
   await page.getByTestId('ledger-direction-trigger').click();
   await page.getByRole('option', { name: 'credit', exact: true }).click();
   await page.locator('#ledger-amount').fill('5000');
+  // An entry that lowers what the family owes is the owner's, and needs a reason.
+  await page.getByTestId('ledger-reason-input').fill('cheque received and banked by the owner');
   await page.getByRole('button', { name: 'Post entry' }).click();
   await expect(page.getByText('Entry posted.')).toBeVisible();
   await expect(page.getByTestId('ledger-balance')).toHaveText('Balance: PKR 0');

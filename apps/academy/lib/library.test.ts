@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { normaliseIsbn13, parseCopyCsv, pkrToPaisa } from './library';
+import { nextAccessionNo, normaliseIsbn13, parseCopyCsv, pkrToPaisa } from './library';
 
 describe('pkrToPaisa (FR-O03)', () => {
   it('converts PKR strings to integer paisa without floating point', () => {
@@ -65,5 +65,14 @@ describe('normaliseIsbn13 (FR-O01)', () => {
 
   it('the same work in two notations normalises to one value', () => {
     expect(normaliseIsbn13('978-969-352-601-1')).toBe(normaliseIsbn13('9789693526011'));
+  });
+});
+
+describe('nextAccessionNo', () => {
+  it('keeps the prefix and padding', () => {
+    expect(nextAccessionNo('LIB-0099')).toBe('LIB-0100');
+    expect(nextAccessionNo('ACC-9')).toBe('ACC-10');
+    expect(nextAccessionNo(null)).toBe('ACC-0001');
+    expect(nextAccessionNo('LOST')).toBe('ACC-0001');
   });
 });

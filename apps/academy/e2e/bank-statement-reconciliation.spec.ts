@@ -1,11 +1,11 @@
 import { test, expect } from '@playwright/test';
+import { pageReady } from './support/ready';
 import { seedFeesTenant, SEED_PASSWORD } from './support/fees-seed';
 
 // FR-K19 / FR-K20: upload a bank scroll through the real UI, see duplicate
 // files refused, reconcile, and resolve an exception.
 
 test('an accountant imports a bank statement once, reconciles it, and resolves a short payment', async ({ page }) => {
-  test.setTimeout(120000);
   const { db, email, campusId, challans } = await seedFeesTenant(3, 'bank-e2e');
   const [c1, c2, c3] = challans;
 
@@ -20,14 +20,14 @@ test('an accountant imports a bank statement once, reconciles it, and resolves a
   ].join('\n');
 
   await page.goto('/login');
-  await page.waitForLoadState('networkidle');
+  await pageReady(page);
   await page.getByLabel('Email').fill(email);
   await page.getByLabel('Password').fill(SEED_PASSWORD);
   await page.getByRole('button', { name: 'Sign in' }).click();
   await expect(page).toHaveURL(/\/dashboard$/);
 
   await page.goto('/fees/bank-statements');
-  await page.waitForLoadState('networkidle');
+  await pageReady(page);
 
   // Mapping profile from a sample header.
   await page.locator('#sample').setInputFiles({ name: 'sample.csv', mimeType: 'text/csv', buffer: Buffer.from(csv) });
@@ -46,18 +46,18 @@ test('an accountant imports a bank statement once, reconciles it, and resolves a
 
   await page.locator('#file').setInputFiles({ name: 'scroll-again.csv', mimeType: 'text/csv', buffer: Buffer.from(csv) });
   await page.getByRole('button', { name: 'Import statement' }).click();
-  await expect(page.getByTestId('upload-message')).toContainText('duplicate file (sha256 match, imported');
+  await expect(page.getByTestId('upload-message')).toContainText('This file was already imported on');
 
   await page.reload();
   await page.getByTestId('bank-import-row').first().getByRole('link').click();
   await page.getByTestId('reconcile-run').click();
-  await expect(page.getByTestId('recon-summary')).toContainText('Matched: 2');
-  await expect(page.getByTestId('recon-summary')).toContainText('Unresolved: 1');
+  await expect(page.getByTestId('recon-summary')).toContainText(/Matched\s*2/);
+  await expect(page.getByTestId('recon-summary')).toContainText(/Unresolved\s*1/);
 
   await page.getByTestId('exception-card').getByPlaceholder('Note (required)').fill('Parent paid the pre-due amount late');
   await page.getByTestId('exception-post').click();
   await expect(page.getByText('Payment posted.')).toBeVisible();
-  await expect(page.getByTestId('recon-summary')).toContainText('Unresolved: 0');
+  await expect(page.getByTestId('recon-summary')).toContainText(/Unresolved\s*0/);
 
   await page.getByTestId('close-import').click();
   await expect(page.getByText('Import closed.')).toBeVisible();

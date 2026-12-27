@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
 import { supabaseServer, supabaseServiceRole } from '@/lib/supabase/server';
+import { failed } from '@/lib/observability/api';
 
 // The student portal never receives the original (up to 5 MB): every visit
 // re-checks the caller's RLS access to the title and redirects to a signed URL
@@ -17,6 +18,6 @@ export async function GET(_req: NextRequest, { params }: { params: Promise<{ tit
   const { data, error } = await supabaseServiceRole()
     .storage.from('library-covers')
     .createSignedUrl(row.cover_path, SIGNED_URL_SECONDS, { transform: { width: 400, quality: 60, resize: 'contain' } });
-  if (error || !data) return NextResponse.json({ error: 'unavailable' }, { status: 502 });
+  if (error || !data) return failed('api/library-covers/[titleId]', error, { error: 'unavailable' }, 502);
   return NextResponse.redirect(data.signedUrl, 302);
 }

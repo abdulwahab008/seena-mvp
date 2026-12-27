@@ -8,12 +8,17 @@
 -- 0.5 discount on 2 days) = N - 3, generalising the FR's own
 -- 18-present/2-half_day/2-absent-of-22 example to any real month length.
 begin;
+-- The register refuses a weekly off day and a future date, so every school in this file works all
+-- seven days and its registers are for today or the days just past: the file passes whatever day it runs.
+alter table public.campus alter column working_days set default '{1,2,3,4,5,6,7}';
 select plan(14);
 
 select public.provision_tenant('test-att-weight-co', 'Attendance Weight Co', 'owner@attweightco.test');
 select id as tenant_id from public.tenant where slug = 'test-att-weight-co' \gset
 select id as campus_id from public.campus where tenant_id = :'tenant_id' \gset
 select id as session_id from public.academic_session where tenant_id = :'tenant_id' \gset
+-- The days just before today must still be inside the school year, also in the first days of April.
+update public.academic_session set starts_on = starts_on - 10 where tenant_id = :'tenant_id';
 select id as class1_id from public.class_level where tenant_id = :'tenant_id' and code = '1' \gset
 
 set local role authenticated;
@@ -46,17 +51,17 @@ select is(public.attendance_weight('absent'::public.student_attendance_status, :
 
 -- ── AC1: N working days, 2 absent + 2 half_day, rest present ──────────
 
-select (date_trunc('month', current_date))::date as month_start \gset
-select (date_trunc('month', current_date) + interval '1 month' - interval '1 day')::date as month_end \gset
-select extract(year from current_date)::int as this_year \gset
-select extract(month from current_date)::int as this_month \gset
+-- Last month: the summary counts school days up to today, so a month that is over is the full count.
+select (date_trunc('month', current_date - interval '1 month'))::date as month_start \gset
+select (date_trunc('month', current_date) - interval '1 day')::date as month_end \gset
+select extract(year from current_date - interval '1 month')::int as this_year \gset
+select extract(month from current_date - interval '1 month')::int as this_month \gset
 select public.working_days_between(:'campus_id'::uuid, :'month_start'::date, :'month_end'::date)::int as n_working \gset
 
 reset role;
 insert into public.attendance_day (tenant_id, campus_id, session_id, section_id, enrolment_id, attendance_date, status, source)
 select :'tenant_id'::uuid, :'campus_id'::uuid, :'session_id'::uuid, :'section_id'::uuid, :'enrol_id'::uuid, d::date, 'present', 'web'
-  from generate_series(:'month_start'::date, :'month_end'::date, interval '1 day') as d
- where extract(dow from d) <> 0;
+  from generate_series(:'month_start'::date, :'month_end'::date, interval '1 day') as d;
 
 update public.attendance_day set status = 'absent'
  where enrolment_id = :'enrol_id'::uuid
@@ -131,7 +136,7 @@ select set_config(
 --    'late' with none supplied; 'present' + a supplied arrival_time is
 --    stored as-is and never touches the weight ─────────────────────────
 
-select public.set_attendance_policy(:'campus_id'::uuid, :'session_id'::uuid);
+select public.set_attendance_policy(:'campus_id'::uuid, :'session_id'::uuid, p_lock_window_hours => 240);
 
 select public.save_attendance_register(
   :'section_id'::uuid, current_date,
@@ -171,11 +176,11 @@ select is(
 -- rather than save_attendance_register() directly — proves arrival_time
 -- actually survives the exceptions round trip the UI itself uses.
 select public.rpc_bulk_mark_attendance(
-  :'section_id'::uuid, current_date + 1,
+  :'section_id'::uuid, current_date - 1,
   jsonb_build_array(jsonb_build_object('enrolment_id', :'enrol_id', 'status', 'late', 'arrival_time', '09:40:00'))
 );
 select is(
-  (select arrival_time::text from public.attendance_day where enrolment_id = :'enrol_id'::uuid and attendance_date = current_date + 1),
+  (select arrival_time::text from public.attendance_day where enrolment_id = :'enrol_id'::uuid and attendance_date = current_date - 1),
   '09:40:00',
   'AC2: an arrival_time passed through rpc_bulk_mark_attendance''s own exceptions reaches attendance_day'
 );

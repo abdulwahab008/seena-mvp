@@ -1,11 +1,11 @@
 import { test, expect, type Page } from '@playwright/test';
+import { pageReady } from './support/ready';
 import { randomUUID } from 'node:crypto';
 import { seedFeesTenant, SEED_PASSWORD } from './support/fees-seed';
 
-// FR-N11: two parents see the same stale slot list; the second to click gets "slot just taken" with a refreshed list.
+// FR-N11: two parents see the same stale slot list; the second to click gets "This slot was just taken" with a refreshed list.
 
 test('two parents race for one PTM slot: one books, the other is told the slot was just taken', async ({ page, browser, baseURL }) => {
-  test.setTimeout(150000);
   const { db, owner$, tenant, campusId, challans } = await seedFeesTenant(2, 'ptm-e2e');
   const { data: session } = await db.from('academic_session').select('id').eq('tenant_id', tenant).single();
   const { data: section } = await db.from('class_section').select('id').eq('tenant_id', tenant).single();
@@ -34,7 +34,7 @@ test('two parents race for one PTM slot: one books, the other is told the slot w
 
   const signIn = async (p: Page, email: string) => {
     await p.goto('/login');
-    await p.waitForLoadState('networkidle');
+    await pageReady(p);
     await p.getByLabel('Email').fill(email);
     await p.getByLabel('Password').fill(SEED_PASSWORD);
     await p.getByRole('button', { name: 'Sign in' }).click();
@@ -58,7 +58,7 @@ test('two parents race for one PTM slot: one books, the other is told the slot w
 
   // Parent B's list is stale: the same slot still shows as free. Clicking it is refused, and the list is refreshed in place.
   await pageB.getByTestId('ptm-book').first().click();
-  await expect(pageB.getByTestId('ptm-message')).toHaveText('slot just taken');
+  await expect(pageB.getByTestId('ptm-message')).toHaveText('This slot was just taken. Please choose another.');
   await expect(pageB.locator('[data-testid="ptm-slot"][data-available="false"]')).toHaveCount(1);
   await expect(pageB.locator('[data-testid="ptm-slot"][data-available="true"]')).toHaveCount(2);
 

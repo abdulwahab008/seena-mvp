@@ -3,6 +3,11 @@ import { Badge } from '@/components/ui/badge';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { getExamOfficeScope, one } from '@/lib/exams/office-scope';
 import { ModerationForm, ReverseForm } from './moderation-forms';
+import { formatDatePk } from '@/lib/dates';
+import { AutoSubmit } from '@/components/ui/auto-submit';
+import { PageHeader } from '@/components/ui/page-header';
+
+export const metadata = { title: 'Moderation' };
 
 /**
  * FR-I15. Bounded, reasoned moderation of one section's theory marks, before
@@ -29,12 +34,7 @@ export default async function ModerationPage({ searchParams }: { searchParams: P
   const scope = await getExamOfficeScope(supabase);
 
   const header = (
-    <div>
-      <h1 className="text-2xl font-semibold">Moderation</h1>
-      <p className="text-sm text-muted-foreground">
-        FR-I15 — adjust a section whose paper proved unfair: bounded by the campus cap, reasoned, applied once and only before approval. The original marks are always kept.
-      </p>
-    </div>
+    <PageHeader title="Moderation" description="Adjust a section whose paper proved unfair: bounded by the campus cap, reasoned, applied once and only before approval. The original marks are always kept." />
   );
   if (!scope.campus || !scope.session) return <div className="space-y-6">{header}<p className="text-sm text-muted-foreground">No active campus or current session found.</p></div>;
   if (!scope.canWrite) {
@@ -112,6 +112,7 @@ export default async function ModerationPage({ searchParams }: { searchParams: P
         <button type="submit" className="h-9 rounded-md border px-3">
           Show
         </button>
+        <AutoSubmit />
       </form>
 
       {!subject || !section || !ctx ? (
@@ -161,7 +162,7 @@ export default async function ModerationPage({ searchParams }: { searchParams: P
               {(history ?? []).map((h) => (
                 <p key={h.id} data-testid="moderation-row" data-reversed={h.reversed_at ? 'true' : 'false'}>
                   Section {one(h.section)?.name}: {h.delta > 0 ? '+' : ''}
-                  {h.delta} marks ({h.affected_count} candidates, {h.capped_count} capped) on {new Date(h.applied_at).toLocaleDateString('en-GB')} — {h.reason}
+                  {h.delta} marks ({h.affected_count} candidates, {h.capped_count} capped) on {formatDatePk(h.applied_at)} — {h.reason}
                   {h.reversed_at ? ` — reversed: ${h.reverse_reason}` : ''}
                 </p>
               ))}

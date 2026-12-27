@@ -1,11 +1,11 @@
 import { test, expect } from '@playwright/test';
+import { pageReady } from './support/ready';
 import { seedFeesTenant, SEED_PASSWORD } from './support/fees-seed';
 
 // FR-I09: generate a seating plan from the UI. Three sections are interleaved so benchmates never share a section,
 // two paper sets alternate along every row, and a hall that is too small fails with the shortfall named.
 
 test('seating plan: sections interleaved, sets alternate, shortfall reported', async ({ page }) => {
-  test.setTimeout(150000);
   const { db, owner$, email, tenant, campusId } = await seedFeesTenant(0, 'seating-e2e');
   const { data: session } = await db.from('academic_session').select('id').eq('tenant_id', tenant).single();
   const { data: level } = await db.from('class_level').select('id').eq('tenant_id', tenant).eq('code', '1').single();
@@ -35,7 +35,7 @@ test('seating plan: sections interleaved, sets alternate, shortfall reported', a
   const slotId = (saved as { slot_id: string }).slot_id;
 
   await page.goto('/login');
-  await page.waitForLoadState('networkidle');
+  await pageReady(page);
   await page.getByLabel('Email').fill(email);
   await page.getByLabel('Password').fill(SEED_PASSWORD);
   await page.getByRole('button', { name: 'Sign in' }).click();

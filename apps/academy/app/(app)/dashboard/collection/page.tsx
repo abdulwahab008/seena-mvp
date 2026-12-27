@@ -1,12 +1,17 @@
-import { redirect } from 'next/navigation';
 import { supabaseServer, supabaseServiceRole } from '@/lib/supabase/server';
-import { FEES_DENIED_HOME, hasFeeAccess } from '@/lib/auth/fee-access';
-import { formatPct } from '@/lib/format-money';
+import { hasFeeAccess } from '@/lib/auth/fee-access';
+import { NoAccess } from '@/components/screens/status-screens';
+import { formatPct, formatPkr } from '@/lib/format-money';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { EmptyState } from '@/components/ui/empty-state';
 import { ExportCollectionButton } from './export-button';
+import { formatDateTimePk } from '@/lib/dates';
+import { AutoSubmit } from '@/components/ui/auto-submit';
+import { frameCampuses } from '@/lib/frame';
 
-const pkr = (paisa: number) => `PKR ${(paisa / 100).toLocaleString('en-PK')}`;
+export const metadata = { title: 'Billing versus collection' };
+
+const pkr = (paisa: number) => formatPkr(paisa);
 const efficiency = (billed: number, collected: number) => (billed > 0 ? Math.round((1000 * collected) / billed) / 10 : null);
 type SearchParams = { campus?: string; month?: string; class?: string };
 
@@ -22,7 +27,7 @@ export default async function CollectionDashboardPage({ searchParams }: { search
   // are limited to them in the database); anyone else would only see an empty page.
   const { data: verified } = await supabase.auth.getClaims();
   const role = verified?.claims.app_role;
-  if (!hasFeeAccess(role) && role !== 'vice_principal') redirect(FEES_DENIED_HOME);
+  if (!hasFeeAccess(role) && role !== 'vice_principal') return <NoAccess area="The collection dashboard" />;
 
   const { data: due } = await supabase.rpc('fee_collection_refresh_due');
   if (due) await supabaseServiceRole().rpc('refresh_fee_collection_metrics');
@@ -42,7 +47,7 @@ export default async function CollectionDashboardPage({ searchParams }: { search
   const [monthRes, trendRes, campusRes, classRes] = await Promise.all([
     monthQuery,
     supabase.rpc('fn_fee_collection_trend', { p_campus_id: campusId, p_months: 12 }),
-    supabase.from('campus').select('id, name').order('name'),
+    frameCampuses('name'),
     supabase.from('class_level').select('id, name_en').order('ordinal'),
   ]);
   const rows = monthRes.data ?? [];
@@ -71,7 +76,7 @@ export default async function CollectionDashboardPage({ searchParams }: { search
         <div>
           <h1 className="text-2xl font-semibold">Billing versus collection</h1>
           <p className="text-sm text-muted-foreground" data-testid="collection-as-of">
-            FR-K30 — each month is measured against what that month billed; arrears paid later fill the older month. {asOf ? `As of ${new Date(asOf).toLocaleString()}; rebuilt at least hourly.` : 'Rebuilt at least hourly.'}
+            Each month is measured against what that month billed; arrears paid later fill the older month. {asOf ? `As of ${formatDateTimePk(asOf)}; rebuilt at least hourly.` : 'Rebuilt at least hourly.'}
           </p>
         </div>
         <ExportCollectionButton />
@@ -96,6 +101,7 @@ export default async function CollectionDashboardPage({ searchParams }: { search
         <button type="submit" className="h-9 rounded-md border px-3">
           Show
         </button>
+        <AutoSubmit />
       </form>
 
       <div className="grid gap-4 sm:grid-cols-4" data-testid="collection-kpis">
@@ -130,7 +136,8 @@ export default async function CollectionDashboardPage({ searchParams }: { search
           <CardTitle className="text-base">12-month trend</CardTitle>
         </CardHeader>
         <CardContent className="space-y-2 text-sm" data-testid="collection-trend">
-          {trend.map((t) => (
+          {trend.every((t) => Number(t.billed_paisa) === 0) && <p className="text-muted-foreground">Nothing has been billed in the last 12 months.</p>}
+          {trend.some((t) => Number(t.billed_paisa) > 0) && trend.map((t) => (
             <div key={t.billing_period} className="grid grid-cols-[5rem_1fr_9rem] items-center gap-3" data-testid="trend-point">
               <span className="text-muted-foreground">{t.billing_period.slice(0, 7)}</span>
               <div className="h-3 w-full rounded bg-muted">
@@ -138,7 +145,7 @@ export default async function CollectionDashboardPage({ searchParams }: { search
                   <div className="h-3 rounded bg-primary" style={{ width: `${Number(t.billed_paisa) > 0 ? (Number(t.collected_paisa) / Number(t.billed_paisa)) * 100 : 0}%` }} />
                 </div>
               </div>
-              <span className="text-right">{pkr(Number(t.billed_paisa))} · {formatPct(t.collection_efficiency_pct === null ? null : Number(t.collection_efficiency_pct))}</span>
+              <span className="text-end">{pkr(Number(t.billed_paisa))} · {formatPct(t.collection_efficiency_pct === null ? null : Number(t.collection_efficiency_pct))}</span>
             </div>
           ))}
         </CardContent>

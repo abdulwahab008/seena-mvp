@@ -5,16 +5,17 @@ import { useForm, Controller } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { toast } from 'sonner';
 import { createEnquiry, mergeEnquiry, dismissDuplicateEnquiry, type DuplicateCandidate } from './actions';
-import { createEnquirySchema, ENQUIRY_SOURCES, type CreateEnquiryInput } from '@/lib/validation';
+import { createEnquirySchema, ENQUIRY_SOURCES, type CreateEnquiryInput } from '@/lib/validation/admissions';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { DatePicker } from '@/components/ui/date-picker';
+import { formatDatePk } from '@/lib/dates';
 
 type ClassLevel = { id: string; code: string; name_en: string };
 type Campus = { id: string; code: string; name: string };
-type Session = { id: string; name: string };
+type Session = { id: string; name: string; campus_id: string | null };
 
 export function CreateEnquiryForm({
   campuses,
@@ -32,17 +33,21 @@ export function CreateEnquiryForm({
     control,
     reset,
     watch,
+    setValue,
     formState: { errors },
   } = useForm<CreateEnquiryInput>({
     resolver: zodResolver(createEnquirySchema),
     defaultValues: {
       campusId: campuses[0]?.id ?? '',
-      sessionId: sessions[0]?.id ?? '',
+      sessionId: sessions.find((s) => s.campus_id === null || s.campus_id === campuses[0]?.id)?.id ?? '',
       whatsappOptIn: false,
       source: 'walk_in',
     },
   });
   const source = watch('source');
+  // Each campus runs its own same-named sessions: list only the chosen campus's.
+  const campusId = watch('campusId');
+  const campusSessions = sessions.filter((s) => s.campus_id === null || s.campus_id === campusId);
   const [newEnquiryId, setNewEnquiryId] = useState<string | null>(null);
   const [duplicates, setDuplicates] = useState<DuplicateCandidate[] | null>(null);
 
@@ -67,7 +72,21 @@ export function CreateEnquiryForm({
       if (result.error) toast.error(result.error);
       else {
         toast.success(`Enquiry recorded for ${values.childName}.`);
-        reset({ campusId: values.campusId, sessionId: values.sessionId, whatsappOptIn: false, source: 'walk_in' });
+        reset({
+          campusId: values.campusId,
+          sessionId: values.sessionId,
+          whatsappOptIn: false,
+          source: 'walk_in',
+          childName: '',
+          childNameUr: '',
+          dob: '',
+          classAppliedId: '',
+          parentName: '',
+          parentCnic: '',
+          phone: '',
+          referrerName: '',
+          ageOverrideReason: '',
+        });
         setNewEnquiryId(result.newEnquiryId);
         setDuplicates(result.duplicates && result.duplicates.length > 0 ? result.duplicates : null);
       }
@@ -97,15 +116,21 @@ export function CreateEnquiryForm({
 
   return (
     <div className="space-y-4">
-      <form onSubmit={onSubmit} className="grid grid-cols-2 gap-3 rounded-lg border p-4 md:grid-cols-3" noValidate>
+      <form onSubmit={onSubmit} className="grid grid-cols-2 gap-3 md:grid-cols-3" noValidate>
       <div className="space-y-1">
         <Label htmlFor="campusId">Campus</Label>
         <Controller
           control={control}
           name="campusId"
           render={({ field }) => (
-            <Select value={field.value} onValueChange={field.onChange}>
-              <SelectTrigger data-testid="enquiry-campus-trigger">
+            <Select
+              value={field.value}
+              onValueChange={(v) => {
+                field.onChange(v);
+                setValue('sessionId', sessions.find((s) => s.campus_id === null || s.campus_id === v)?.id ?? '');
+              }}
+            >
+              <SelectTrigger id="campusId" data-testid="enquiry-campus-trigger">
                 <SelectValue placeholder="Select a campus" />
               </SelectTrigger>
               <SelectContent>
@@ -126,11 +151,11 @@ export function CreateEnquiryForm({
           name="sessionId"
           render={({ field }) => (
             <Select value={field.value} onValueChange={field.onChange}>
-              <SelectTrigger data-testid="enquiry-session-trigger">
+              <SelectTrigger id="sessionId" data-testid="enquiry-session-trigger">
                 <SelectValue placeholder="Select a session" />
               </SelectTrigger>
               <SelectContent>
-                {sessions.map((s) => (
+                {campusSessions.map((s) => (
                   <SelectItem key={s.id} value={s.id}>
                     {s.name}
                   </SelectItem>
@@ -147,7 +172,7 @@ export function CreateEnquiryForm({
           name="classAppliedId"
           render={({ field }) => (
             <Select value={field.value} onValueChange={field.onChange}>
-              <SelectTrigger data-testid="enquiry-class-trigger">
+              <SelectTrigger id="classAppliedId" data-testid="enquiry-class-trigger">
                 <SelectValue placeholder="Select a class" />
               </SelectTrigger>
               <SelectContent>
@@ -203,7 +228,7 @@ export function CreateEnquiryForm({
           name="source"
           render={({ field }) => (
             <Select value={field.value} onValueChange={field.onChange}>
-              <SelectTrigger data-testid="enquiry-source-trigger">
+              <SelectTrigger id="source" data-testid="enquiry-source-trigger">
                 <SelectValue placeholder="Select a source" />
               </SelectTrigger>
               <SelectContent>
@@ -251,7 +276,7 @@ export function CreateEnquiryForm({
               >
                 <span>
                   {d.child_name} — {d.enquiry_no}
-                  {d.last_followup_at && ` · last follow-up ${new Date(d.last_followup_at).toLocaleDateString()}`}
+                  {d.last_followup_at && ` · last follow-up ${formatDatePk(d.last_followup_at)}`}
                 </span>
                 <span className="flex gap-2">
                   <Button type="button" size="sm" variant="outline" disabled={pending} onClick={() => onDismiss(d.id)}>

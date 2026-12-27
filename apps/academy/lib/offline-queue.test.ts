@@ -7,6 +7,8 @@ import {
   queueDepth,
   readQueue,
   recordAttempt,
+  storeFor,
+  waitingForOthers,
   type QueueStore,
   type QueuedRegister,
   type SyncOutcome,
@@ -171,5 +173,72 @@ describe('flushQueue', () => {
 
     expect(send.mock.calls.map(([entry]) => entry.idempotencyKey)).toEqual(['key-1', 'key-2']);
     expect(report).toMatchObject({ applied: 2, remaining: 0 });
+  });
+});
+
+// A staff-room computer or a shared phone: two people sign in on one browser.
+describe('one queue per person on a shared device', () => {
+  const TEACHER_A = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
+  const TEACHER_B = 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb';
+
+  /** A stand-in for window.localStorage: keys can be listed, as the "others waiting" count needs. */
+  function deviceStorage() {
+    const map = new Map<string, string>();
+    return {
+      get length() {
+        return map.size;
+      },
+      key: (index: number) => [...map.keys()][index] ?? null,
+      getItem: (key: string) => map.get(key) ?? null,
+      setItem: (key: string, value: string) => {
+        map.set(key, value);
+      },
+    };
+  }
+
+  it('keeps what one person captured out of the next person\u2019s queue', async () => {
+    const device = deviceStorage();
+    enqueue(storeFor(device, TEACHER_A), { ...CAPTURE, idempotencyKey: 'a-1' });
+
+    const second = storeFor(device, TEACHER_B);
+    expect(queueDepth(second)).toBe(0);
+
+    const send = vi.fn<(entry: QueuedRegister) => Promise<SyncOutcome>>().mockResolvedValue({ kind: 'applied', saved: 1 });
+    const report = await flushQueue(second, send);
+
+    // Nothing of the first person's is uploaded under the second person's sign-in.
+    expect(send).not.toHaveBeenCalled();
+    expect(report).toMatchObject({ applied: 0, remaining: 0 });
+    expect(queueDepth(storeFor(device, TEACHER_A))).toBe(1);
+  });
+
+  it('tells the person at the device how many captures are waiting for someone else', () => {
+    const device = deviceStorage();
+    enqueue(storeFor(device, TEACHER_A), { ...CAPTURE, idempotencyKey: 'a-1' });
+    enqueue(storeFor(device, TEACHER_A), { ...CAPTURE, attendanceDate: '2026-08-14', idempotencyKey: 'a-2' });
+    enqueue(storeFor(device, TEACHER_B), { ...CAPTURE, idempotencyKey: 'b-1' });
+
+    expect(waitingForOthers(device, OFFLINE_QUEUE_KEY, TEACHER_B)).toBe(2);
+    expect(waitingForOthers(device, OFFLINE_QUEUE_KEY, TEACHER_A)).toBe(1);
+  });
+
+  it('does not count an unreadable queue or keys that belong to something else', () => {
+    const device = deviceStorage();
+    device.setItem(`${OFFLINE_QUEUE_KEY}:${TEACHER_A}`, 'not json');
+    device.setItem('theme', 'dark');
+    device.setItem(`${OFFLINE_QUEUE_KEY}-other:${TEACHER_A}`, '[1,2,3]');
+
+    expect(waitingForOthers(device, OFFLINE_QUEUE_KEY, TEACHER_B)).toBe(0);
+  });
+
+  it('hands a queue saved before queues had owners to the first person, once', () => {
+    const device = deviceStorage();
+    enqueue(device, { ...CAPTURE, idempotencyKey: 'old-1' });
+
+    expect(queueDepth(storeFor(device, TEACHER_A))).toBe(1);
+    // The second person does not get a copy of it.
+    expect(queueDepth(storeFor(device, TEACHER_B))).toBe(0);
+    expect(queueDepth(device)).toBe(0);
+    expect(waitingForOthers(device, OFFLINE_QUEUE_KEY, TEACHER_B)).toBe(1);
   });
 });

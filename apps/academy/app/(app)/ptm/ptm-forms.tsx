@@ -1,18 +1,17 @@
 'use client';
 
 import { useState, useTransition } from 'react';
-import { useRouter } from 'next/navigation';
-import { useForm } from 'react-hook-form';
+import { useForm, Controller } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { toast } from 'sonner';
-import { ptmEventSchema, type PtmEventInput } from '@/lib/validation';
+import { ptmEventSchema, type PtmEventInput } from '@/lib/validation/teaching';
 import { createEvent, generateSlots } from './actions';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { DatePicker } from '@/components/ui/date-picker';
 
 export function EventForm({ campusId }: { campusId: string }) {
-  const router = useRouter();
   const [pending, startTransition] = useTransition();
   const [error, setError] = useState<string | null>(null);
   const form = useForm<PtmEventInput>({ resolver: zodResolver(ptmEventSchema), defaultValues: { title: '', eventDate: '', startTime: '09:00', cutoffHours: 24, opensAt: '', slotMinutes: 10 } });
@@ -23,7 +22,6 @@ export function EventForm({ campusId }: { campusId: string }) {
       if (!r.error) {
         toast.success('PTM created.');
         form.reset();
-        router.refresh();
       }
     }),
   );
@@ -37,7 +35,7 @@ export function EventForm({ campusId }: { campusId: string }) {
       </div>
       <div className="space-y-1">
         <Label htmlFor="ptmDate">Meeting date</Label>
-        <Input id="ptmDate" type="date" {...form.register('eventDate')} />
+        <Controller control={form.control} name="eventDate" render={({ field }) => <DatePicker id="ptmDate" value={field.value ?? ''} onChange={field.onChange} onBlur={field.onBlur} />} />
         {err.eventDate && <p className="text-xs text-destructive">{err.eventDate.message}</p>}
       </div>
       <div className="space-y-1">
@@ -69,7 +67,6 @@ export function EventForm({ campusId }: { campusId: string }) {
 }
 
 export function SlotsForm({ eventId, teachers }: { eventId: string; teachers: { id: string; name: string }[] }) {
-  const router = useRouter();
   const [pending, startTransition] = useTransition();
   const [error, setError] = useState<string | null>(null);
   const [picked, setPicked] = useState<string[]>([]);
@@ -81,7 +78,6 @@ export function SlotsForm({ eventId, teachers }: { eventId: string; teachers: { 
       setError(r.error);
       if (!r.error) {
         toast.success(`${r.count ?? 0} slots added.`);
-        router.refresh();
       }
     });
   return (

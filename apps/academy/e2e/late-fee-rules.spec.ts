@@ -1,6 +1,8 @@
 import { test, expect } from '@playwright/test';
+import { pageReady } from './support/ready';
 import { createClient } from '@supabase/supabase-js';
 import { randomUUID } from 'node:crypto';
+import { pkNow } from './support/pk-time';
 
 const SUPABASE_URL = process.env.NEXT_PUBLIC_SUPABASE_URL ?? 'http://127.0.0.1:54321';
 const SERVICE_ROLE_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY!;
@@ -14,7 +16,7 @@ const SERVICE_ROLE_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY!;
 // day, which would throw off this test's own exact day-count arithmetic,
 // same reasoning as this batch's late_fee_rules.test.sql pgTAP file.
 function findSafePeriod(): { period: string; dueDate: string } {
-  const now = new Date();
+  const now = pkNow();
   for (let offset = 0; offset < 12; offset++) {
     const periodStart = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() + offset, 1));
     const periodEnd = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() + offset + 1, 0));
@@ -112,7 +114,7 @@ test('an owner configures a per_day late fee rule and previews the accrued amoun
   const asOf = addDays(dueDate, 10);
 
   await page.goto('/login');
-  await page.waitForLoadState('networkidle');
+  await pageReady(page);
   await page.getByLabel('Email').fill(email);
   await page.getByLabel('Password').fill(password);
   await page.getByRole('button', { name: 'Sign in' }).click();
@@ -120,23 +122,20 @@ test('an owner configures a per_day late fee rule and previews the accrued amoun
 
   // Admit a student and enrol into the section — enrolling auto-builds a
   // fee plan (FR-K04) against the published TUITION structure line.
-  await page.goto('/students');
-  await page.waitForLoadState('networkidle');
+  await page.goto('/students?admit=1');
+  await pageReady(page);
   await page.getByTestId('student-gender-trigger').click();
   await page.getByRole('option', { name: 'Male', exact: true }).click();
   await page.getByLabel('Name', { exact: true }).fill('Late Fee Child');
   await page.getByLabel('Date of birth').fill('2015-04-12');
+  await page.getByTestId('student-section-trigger').click();
+  await page.getByRole('option', { name: 'Class 1 A', exact: true }).click();
   await page.getByRole('button', { name: 'Admit student' }).click();
   await expect(page).toHaveURL(/\/students\/[0-9a-f-]+$/);
 
-  await page.getByTestId('enrol-section-trigger').click();
-  await page.getByRole('option', { name: 'Class 1 · A' }).click();
-  await page.getByRole('button', { name: 'Enrol into section' }).click();
-  await expect(page.getByText('Enrolled.')).toBeVisible();
-
   // Generate a challan for the first safe (non-Sunday-due) upcoming period.
   await page.goto('/fees/challans');
-  await page.waitForLoadState('networkidle');
+  await pageReady(page);
   await page.getByTestId('challan-period-input').fill(period);
   await page.getByTestId('generate-button').click();
   await expect(page.getByText('Challans generated.')).toBeVisible();
@@ -144,7 +143,7 @@ test('an owner configures a per_day late fee rule and previews the accrued amoun
 
   // Configure a per_day rule: 3 grace days, PKR 50/day, capped at PKR 1,000.
   await page.goto('/fees/late-fee-rules');
-  await page.waitForLoadState('networkidle');
+  await pageReady(page);
   await page.getByLabel('Grace days').fill('3');
   await page.getByLabel('Amount (PKR)').fill('50');
   await page.getByLabel('Cap (PKR, optional)').fill('1000');

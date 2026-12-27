@@ -1,10 +1,11 @@
 import { Metadata } from 'next';
-import { supabaseServer } from '@/lib/supabase/server';
+import { activeCampusFirst } from '@/lib/campus-context';
+import { frameCampuses } from '@/lib/frame';
 import { getPayrollRuns } from '../actions';
 import { RunsDesk } from './runs-desk';
 
 export const metadata: Metadata = {
-  title: 'Payroll Runs & Approvals | Payroll | Seena Academy',
+  title: 'Payroll Runs & Approvals',
 };
 
 type SearchParams = { campus?: string };
@@ -17,12 +18,7 @@ export default async function PayrollRunsPage({
   const params = await searchParams;
   const campusId = params.campus || null;
 
-  const supabase = await supabaseServer();
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  const { data: campuses } = await (supabase as any)
-    .from('campus')
-    .select('id, code, name')
-    .order('name');
+  const { data: campuses } = await frameCampuses('name');
 
   const runs = await getPayrollRuns(campusId);
 
@@ -30,7 +26,7 @@ export default async function PayrollRunsPage({
     <div className="space-y-6">
       <RunsDesk
         initialRuns={runs}
-        campuses={campuses || []}
+        campuses={await activeCampusFirst(campuses)}
         selectedCampusId={campusId}
       />
     </div>

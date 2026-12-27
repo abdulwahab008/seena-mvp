@@ -1,6 +1,12 @@
 import { supabaseServer } from '@/lib/supabase/server';
 import { readVouchers } from '@/lib/expenses/voucher-query';
 import { ApprovalQueue } from './approval-queue';
+import { Pager } from '@/components/ui/list-controls';
+import { listHref } from '@/lib/list-controls';
+import { frameCampuses, frameRole } from '@/lib/frame';
+import { PageHeader } from '@/components/ui/page-header';
+
+export const metadata = { title: 'Vouchers awaiting approval' };
 
 /**
  * FR-L11 AC1. The Principal's (and Owner's) pending queue.
@@ -16,14 +22,11 @@ const APPROVER_ROLES = ['super_admin', 'owner', 'principal', 'vice_principal'];
 export default async function ExpenseApprovalsPage({
   searchParams,
 }: {
-  searchParams: Promise<{ campus?: string }>;
+  searchParams: Promise<{ campus?: string; page?: string }>;
 }) {
   const params = await searchParams;
   const supabase = await supabaseServer();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-  const { data: appUser } = await supabase.from('app_user').select('app_role').eq('user_id', user!.id).single();
+  const { data: appUser } = await frameRole();
   const role = appUser?.app_role ?? 'none';
 
   if (!APPROVER_ROLES.includes(role)) {
@@ -37,11 +40,7 @@ export default async function ExpenseApprovalsPage({
     );
   }
 
-  const { data: campusRows } = await supabase
-    .from('campus')
-    .select('id, code, name')
-    .eq('status', 'active')
-    .order('code');
+  const { data: campusRows } = await frameCampuses();
   const campuses = campusRows ?? [];
 
   const filters = {
@@ -49,20 +48,14 @@ export default async function ExpenseApprovalsPage({
     status: 'pending_approval' as const,
   };
 
-  const { rows, approvals } = await readVouchers(supabase, filters);
+  const { rows, approvals, window } = await readVouchers(supabase, filters, params.page);
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-semibold">Vouchers awaiting approval</h1>
-        <p className="text-sm text-muted-foreground">
-          FR-L11 — nothing here has been paid, and nothing here can be until it is approved by the role its amount requires. A
-          rejection needs a reason of at least 10 characters and is final: the voucher is locked and a correction means a new
-          one.
-        </p>
-      </div>
+      <PageHeader title="Vouchers awaiting approval" description="Nothing here has been paid, and nothing here can be until it is approved by the role its amount requires. A rejection needs a reason of at least 10 characters and is final: the voucher is locked and a correction means a new one." />
 
       <ApprovalQueue role={role} campuses={campuses} filters={filters} rows={rows} approvals={approvals} />
+      <Pager window={window} what="vouchers awaiting approval" hrefFor={(p) => listHref('/expenses/approvals', params, { page: p > 1 ? String(p) : undefined })} />
     </div>
   );
 }

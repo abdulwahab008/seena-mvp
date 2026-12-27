@@ -2,11 +2,12 @@
 
 import { useTransition } from 'react';
 import { useForm, Controller } from 'react-hook-form';
+import type { z } from 'zod';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { toast } from 'sonner';
-import { CalendarClock, MapPin, Users, GraduationCap, Sparkles, PlusCircle } from 'lucide-react';
+import { CalendarClock, PlusCircle } from 'lucide-react';
 import { createTestSitting } from './actions';
-import { createTestSittingSchema, type CreateTestSittingInput } from '@/lib/validation';
+import { createTestSittingSchema, type CreateTestSittingInput } from '@/lib/validation/admissions';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -35,7 +36,7 @@ export function SittingForm({
     reset,
     setValue,
     formState: { errors },
-  } = useForm<CreateTestSittingInput>({
+  } = useForm<z.input<typeof createTestSittingSchema>, unknown, CreateTestSittingInput>({
     resolver: zodResolver(createTestSittingSchema),
     defaultValues: { campusId, sessionId, capacity: 30 },
   });

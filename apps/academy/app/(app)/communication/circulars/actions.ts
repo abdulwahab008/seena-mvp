@@ -2,9 +2,19 @@
 
 import { supabaseServer } from '@/lib/supabase/server';
 import { revalidatePath } from 'next/cache';
+import { getCurrentActor } from '@/lib/hr/current-role';
+import { contentMatchesType } from '@/lib/uploads/sniff';
+import { unexpected } from '@/lib/observability/unexpected';
 
 const MAX_ATTACHMENT_SIZE_BYTES = 10 * 1024 * 1024; // 10 MB = 10,485,760 bytes
 const MAX_ATTACHMENTS_PER_CIRCULAR = 5;
+
+function friendly(message: string | undefined): string {
+  if (!message) return 'Could not save the circular. Please try again.';
+  if (message.includes('ck_circular_expiry')) return 'The expiry time must be after the publish time.';
+  if (/permission|row-level security|FORBIDDEN/i.test(message)) return 'You are not allowed to do this.';
+  return unexpected(message, 'communication/circulars', 'Could not save the circular. Please try again.');
+}
 
 export interface CircularAttachmentInput {
   storage_path: string;
@@ -28,7 +38,7 @@ export interface CreateCircularPayload {
 export async function fetchCircularsDashboardData() {
   const supabase = await supabaseServer();
 
-  const client = supabase as any;
+  const client = supabase;
 
   const [circularsRes, segmentsRes, campusesRes, statsRes] = await Promise.all([
     client
@@ -71,14 +81,15 @@ export async function fetchCircularsDashboardData() {
     client
       .from('campus')
       .select('id, name')
+      .eq('status', 'active')
       .order('name'),
     client
       .from('v_circular_read_stats')
       .select('*'),
   ]);
 
-  const statsMap = new Map((statsRes.data || []).map((s: any) => [s.circular_id, s]));
-  const circularsWithStats = (circularsRes.data || []).map((c: any) => ({
+  const statsMap = new Map((statsRes.data || []).map((s) => [s.circular_id, s]));
+  const circularsWithStats = (circularsRes.data || []).map((c) => ({
     ...c,
     stats: statsMap.get(c.id) || null,
   }));
@@ -90,6 +101,21 @@ export async function fetchCircularsDashboardData() {
   };
 }
 
+// Stores one attachment under the school's own folder; the storage policy enforces the folder and the role.
+export async function uploadCircularFile(formData: FormData): Promise<{ error: string | null; storagePath?: string }> {
+  const file = formData.get('file');
+  if (!(file instanceof File) || file.size === 0) return { error: 'Choose a file to attach.' };
+  if (file.size > MAX_ATTACHMENT_SIZE_BYTES) return { error: `"${file.name}" is over the 10 MB limit.` };
+  if (!(await contentMatchesType(file))) return { error: `"${file.name}" isn't a PDF, image, Office or text file.` };
+  const actor = await getCurrentActor();
+  if (!actor) return { error: 'Sign in again.' };
+  const storagePath = `${actor.tenantId}/${crypto.randomUUID()}-${file.name.replace(/[^\w.-]+/g, '_')}`;
+  const supabase = await supabaseServer();
+  const { error } = await supabase.storage.from('circulars').upload(storagePath, file, { contentType: file.type, upsert: false });
+  if (error) return { error: friendly(error.message) };
+  return { error: null, storagePath };
+}
+
 export async function createCircularAction(payload: CreateCircularPayload) {
   const supabase = await supabaseServer();
 
@@ -97,12 +123,17 @@ export async function createCircularAction(payload: CreateCircularPayload) {
   if (!payload.title || !payload.title.trim()) {
     return { success: false, error: 'Circular title is required.' };
   }
+  if (payload.title.trim().length > 200) return { success: false, error: 'Keep the title under 200 characters.' };
 
   // Validate bilingual body (at least one must be provided)
   const hasEn = payload.body_en && payload.body_en.trim().length > 0;
   const hasUr = payload.body_ur && payload.body_ur.trim().length > 0;
   if (!hasEn && !hasUr) {
     return { success: false, error: 'At least one body content (English or Urdu) is required.' };
+  }
+
+  if (payload.expires_at && new Date(payload.expires_at) <= new Date(payload.publish_at || Date.now())) {
+    return { success: false, error: 'The expiry time must be after the publish time.' };
   }
 
   // AC 1: Validate attachments count
@@ -124,97 +155,46 @@ export async function createCircularAction(payload: CreateCircularPayload) {
     }
   }
 
-  // Get active tenant
-  const { data: tenantData } = await supabase.rpc('app.auth_tenant_id' as any);
-  // Or fetch tenant_id from first campus if RPC name is schema-qualified
-  const { data: userData } = await supabase.auth.getUser();
-  const userId = userData.user?.id;
-
-  const client = supabase as any;
-
-  let tenantId: string | undefined = undefined;
-  if (userId) {
-    const { data: userApp } = await client
-      .from('app_user')
-      .select('tenant_id')
-      .eq('user_id', userId)
-      .maybeSingle();
-    tenantId = userApp?.tenant_id;
-  }
-
-  // Insert circular
-  const { data: circData, error: circError } = await client
-    .from('circular')
-    .insert({
-      title: payload.title.trim(),
-      body_en: payload.body_en?.trim() || null,
-      body_ur: payload.body_ur?.trim() || null,
-      campus_id: payload.campus_id || null,
-      publish_at: payload.publish_at || new Date().toISOString(),
-      expires_at: payload.expires_at || null,
-      status: payload.status || 'draft',
-      created_by: userId,
-      ...(tenantId ? { tenant_id: tenantId } : {}),
-    } as any)
-    .select()
-    .single();
-
-  if (circError || !circData) {
-    return { success: false, error: circError?.message || 'Failed to create circular.' };
-  }
-
-  const circularId = (circData as any).id;
-
-  // Insert attachments if any
-  if (attachments.length > 0) {
-    const attachmentRows = attachments.map((att) => ({
-      circular_id: circularId,
+  // One database call saves the circular, its attachments and its audience together: a circular
+  // published from this form is never visible to parents without its audience, and a failure
+  // part-way leaves nothing behind.
+  const client = supabase;
+  const { data: circularId, error: circError } = await client.rpc('create_circular', {
+    p_title: payload.title.trim(),
+    p_body_en: payload.body_en?.trim() || null,
+    p_body_ur: payload.body_ur?.trim() || null,
+    p_campus_id: payload.campus_id || null,
+    p_publish_at: payload.publish_at || null,
+    p_expires_at: payload.expires_at || null,
+    p_status: payload.status || 'draft',
+    p_attachments: attachments.map((att) => ({
       storage_path: att.storage_path,
       file_name: att.file_name,
       mime_type: att.mime_type,
       size_bytes: att.size_bytes,
-    }));
-
-    const { error: attError } = await client
-      .from('circular_attachment')
-      .insert(attachmentRows as any);
-
-    if (attError) {
-      return { success: false, error: attError.message };
-    }
+    })),
+    p_segment_ids: payload.segment_ids ?? [],
+  });
+  if (circError || !circularId) {
+    return { success: false, error: friendly(circError?.message) };
   }
-
-  // Insert targeted segments if any
-  if (payload.segment_ids && payload.segment_ids.length > 0) {
-    const audienceRows = payload.segment_ids.map((segId) => ({
-      circular_id: circularId,
-      segment_id: segId,
-    }));
-
-    const { error: audError } = await client
-      .from('circular_audience')
-      .insert(audienceRows as any);
-
-    if (audError) {
-      return { success: false, error: audError.message };
-    }
-  }
+  const { data: circData } = await client.from('circular').select().eq('id', circularId).maybeSingle();
 
   revalidatePath('/communication/circulars');
   revalidatePath('/portal/circulars');
-  return { success: true, circular: circData };
+  return { success: true, circular: circData ?? { id: circularId } };
 }
 
 export async function publishCircularAction(circularId: string, publishAt?: string) {
   const supabase = await supabaseServer();
 
-  const { data, error } = await supabase.rpc('publish_circular' as any, {
+  const { data, error } = await supabase.rpc('publish_circular', {
     p_circular_id: circularId,
     p_publish_at: publishAt || new Date().toISOString(),
   });
 
   if (error) {
-    return { success: false, error: error.message };
+    return { success: false, error: friendly(error.message) };
   }
 
   revalidatePath('/communication/circulars');
@@ -225,12 +205,12 @@ export async function publishCircularAction(circularId: string, publishAt?: stri
 export async function unpublishCircularAction(circularId: string) {
   const supabase = await supabaseServer();
 
-  const { data, error } = await supabase.rpc('unpublish_circular' as any, {
+  const { data, error } = await supabase.rpc('unpublish_circular', {
     p_circular_id: circularId,
   });
 
   if (error) {
-    return { success: false, error: error.message };
+    return { success: false, error: friendly(error.message) };
   }
 
   revalidatePath('/communication/circulars');
@@ -240,7 +220,7 @@ export async function unpublishCircularAction(circularId: string) {
 
 export async function fetchCircularStatsAction(circularId: string) {
   const supabase = await supabaseServer();
-  const client = supabase as any;
+  const client = supabase;
 
   const [statsRes, unreadRes] = await Promise.all([
     client
@@ -267,7 +247,7 @@ export async function exportUnreadSegmentAction(circularId: string, segmentName:
     return { success: false, error: 'Segment name is required.' };
   }
 
-  const { data, error } = await (supabase as any).rpc('export_circular_unread_segment', {
+  const { data, error } = await supabase.rpc('export_circular_unread_segment', {
     p_circular_id: circularId,
     p_segment_name: segmentName.trim(),
   });
@@ -284,7 +264,7 @@ export async function exportUnreadSegmentAction(circularId: string, segmentName:
 export async function recordCircularReadAction(circularId: string, guardianId?: string) {
   const supabase = await supabaseServer();
 
-  const { data, error } = await (supabase as any).rpc('mark_circular_read', {
+  const { data, error } = await supabase.rpc('mark_circular_read', {
     p_circular_id: circularId,
     p_guardian_id: guardianId || null,
   });

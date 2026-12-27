@@ -1,67 +1,59 @@
 import { supabaseServer } from '@/lib/supabase/server';
-import { Card, CardContent } from '@/components/ui/card';
-import { InviteForm } from './invite-form';
+import Link from '@/components/app-link';
+import { Button } from '@/components/ui/button';
+import { StaffDirectorySearch } from './directory/staff-directory-search';
 import { AddStaffModal } from './add-staff-modal';
+import type { StaffDirectoryRow } from './directory/actions';
+import { pickActiveCampus } from '@/lib/campus-context';
+import { withLoginRoles } from '@/lib/staff-directory';
+import { frameActor, frameCampuses } from '@/lib/frame';
+import { PageHeader } from '@/components/ui/page-header';
+
+export const metadata = { title: 'All Staff' };
+
+// Who register_staff_member() allows.
+const STAFF_REGISTRAR_ROLES = ['super_admin', 'owner', 'principal', 'hr_manager'];
 
 export const dynamic = 'force-dynamic';
 
 export default async function StaffPage() {
   const supabase = await supabaseServer();
+  const actor = await frameActor();
+  const [{ data }, { data: campuses }, { data: departments }] = await Promise.all([
+    supabase.rpc('search_staff', { p_include_former: false }),
+    frameCampuses(),
+    supabase.from('department').select('id, name_en, code').order('code'),
+  ]);
+  const { data: designations } = await supabase.from('designation').select('id, name_en').order('name_en');
 
-  const { data: campuses } = await supabase.from('campus').select('id, name').eq('status', 'active').order('code');
-  const { data: invitations } = await supabase
-    .from('tenant_invitation')
-    .select('id, email, app_role, expires_at, accepted_at')
-    .is('accepted_at', null)
-    .order('created_at', { ascending: false });
-
-  const { data: subjects } = await supabase.from('subject').select('id, name_en, code').order('name_en');
-  const { data: departments } = await supabase.from('department').select('id, name_en, code, name_ur').order('code');
-
-  const firstCampus = campuses?.[0];
+  const firstCampus = (await pickActiveCampus(campuses));
 
   return (
     <div className="space-y-6">
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-semibold">Staff Management</h1>
-          <p className="text-sm text-muted-foreground">
-            FR-A07 — Register official school staff records or send fast-track email invitations.
-          </p>
-        </div>
-        {firstCampus && (
+        <PageHeader title="All Staff" description="Add your staff here, or import them from Excel. Only leaders and HR see mobile numbers and ID documents." className="mb-0" />
+        {firstCampus && actor && STAFF_REGISTRAR_ROLES.includes(actor.role) && (
+          <div className="flex flex-wrap gap-2">
+            <Button asChild variant="outline">
+              <Link href="/staff/import" data-testid="import-staff-link">
+                Import from Excel
+              </Link>
+            </Button>
           <AddStaffModal
             campusId={firstCampus.id}
             campusName={firstCampus.name}
-            subjects={subjects ?? []}
             departments={departments ?? []}
+            actorRole={actor.role}
           />
+          </div>
         )}
       </div>
-      {firstCampus && (
-        <div className="space-y-2 rounded-lg border p-4 bg-muted/10">
-          <h2 className="text-sm font-semibold text-foreground">Quick Email Invitation</h2>
-          <p className="text-xs text-muted-foreground">Invite a staff member via email to create their own password and profile.</p>
-          <InviteForm campusId={firstCampus.id} />
-        </div>
-      )}
-      <div className="space-y-2">
-        <h2 className="text-sm font-medium text-muted-foreground">Pending invitations</h2>
-        {!invitations || invitations.length === 0 ? (
-          <p className="text-sm text-muted-foreground">No pending invitations.</p>
-        ) : (
-          invitations.map((i) => (
-            <Card key={i.id} data-testid={`invite-row-${i.email}`}>
-              <CardContent className="flex items-center justify-between p-3 text-sm">
-                <span>
-                  {i.email} — {i.app_role.replace(/_/g, ' ')}
-                </span>
-                <span className="text-muted-foreground">expires {new Date(i.expires_at).toLocaleDateString()}</span>
-              </CardContent>
-            </Card>
-          ))
-        )}
-      </div>
+      <StaffDirectorySearch
+        initialResults={await withLoginRoles((data as Omit<StaffDirectoryRow, 'role' | 'login' | 'alsoTeaches'>[]) ?? [])}
+        departments={departments ?? []}
+        designations={designations ?? []}
+        actorRole={actor?.role ?? ''}
+      />
     </div>
   );
 }

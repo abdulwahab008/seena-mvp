@@ -1,4 +1,4 @@
-import Link from 'next/link';
+import Link from '@/components/app-link';
 import { notFound } from 'next/navigation';
 import { z } from 'zod';
 import { supabaseServer } from '@/lib/supabase/server';
@@ -6,13 +6,15 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { ReportGrid, type GridColumn, type GridRow } from '../report-grid';
 import { ExportReportButtons } from '../report-actions';
 
+export const metadata = { title: 'Saved report' };
+
 // Runs a saved report as the person looking at it: SECURITY INVOKER, so a report shared by
 // another campus's Principal shows this person's own campus rows, and a column their role
 // may not see makes the run fail with an explanation rather than leak.
 
 const resultSchema = z.object({
   columns: z.array(z.object({ key: z.string(), label: z.string(), type: z.string() })),
-  rows: z.array(z.record(z.union([z.string(), z.number(), z.boolean(), z.null()]))),
+  rows: z.array(z.record(z.string(), z.union([z.string(), z.number(), z.boolean(), z.null()]))),
   total_rows: z.number(),
   capped: z.boolean(),
   page: z.number(),
@@ -43,7 +45,7 @@ export default async function SavedReportPage({ params, searchParams }: { params
       </div>
 
       {error && (
-        <div role="alert" className="rounded-md border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900" data-testid="run-error">
+        <div role="alert" className="rounded-md border border-warning/30 bg-warning-muted p-3 text-sm text-foreground" data-testid="run-error">
           {error.message.includes('column_not_permitted')
             ? 'Not permitted: this report includes a column your role is not allowed to see, so it cannot be run for you.'
             : 'This report could not be run.'}
@@ -53,10 +55,10 @@ export default async function SavedReportPage({ params, searchParams }: { params
       {result?.success && (
         <>
           <p className="text-sm text-muted-foreground" data-testid="run-summary">
-            Showing {result.data.rows.length} of {result.data.total_rows} rows (page {result.data.page}){result.data.elapsed_ms !== undefined ? ` · ${Math.round(result.data.elapsed_ms)} ms` : ''}
+            Showing {result.data.rows.length} of {result.data.total_rows} rows (page {result.data.page})
           </p>
           {result.data.notice && (
-            <p role="status" className="rounded-md border border-amber-300 bg-amber-50 p-2 text-sm text-amber-900" data-testid="run-notice">
+            <p role="status" className="rounded-md border border-warning/30 bg-warning-muted p-2 text-sm text-foreground" data-testid="run-notice">
               {result.data.notice}
             </p>
           )}

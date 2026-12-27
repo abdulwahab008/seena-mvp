@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { pageReady, showFullMenu } from './support/ready';
 import { createClient } from '@supabase/supabase-js';
 import { randomUUID } from 'node:crypto';
 
@@ -29,97 +30,77 @@ async function seedOwner() {
 
 async function signIn(page: import('@playwright/test').Page, email: string, password: string) {
   await page.goto('/login');
-  await page.waitForLoadState('networkidle');
+  await pageReady(page);
   await page.getByLabel('Email').fill(email);
   await page.getByLabel('Password').fill(password);
   await page.getByRole('button', { name: 'Sign in' }).click();
   await expect(page).toHaveURL(/\/dashboard$/);
 }
 
-test('a fresh tenant starts the onboarding checklist at 0/7 with every step pending, and login is not gated on it', async ({ page }) => {
+test('a new school is led through setup in order, with Setup first in the menu, and login is not gated on it', async ({ page }) => {
   const { email, password } = await seedOwner();
 
   // FR-A03's own Notes: login must never be gated on onboarding — a fresh
   // owner lands on the normal dashboard, not forced into the wizard.
   await signIn(page, email, password);
+  await expect(page.getByTestId('dashboard-setup-card')).toContainText('Next: Check your school name and address');
 
-  await page.getByRole('link', { name: 'Setup' }).click();
+  const menu = page.getByRole('navigation', { name: 'Main' }).first();
+  await expect(menu.getByRole('link').first()).toHaveText('Setup');
+  // An owner has no staff record, so their menu has no My Work.
+  await expect(menu.getByRole('link', { name: 'My Work' })).toHaveCount(0);
+
+  await menu.getByRole('link', { name: 'Setup', exact: true }).click();
   await expect(page).toHaveURL(/\/onboarding$/);
-  await expect(page.getByTestId('onboarding-progress')).toHaveText('0/7 complete');
+  await expect(page.getByTestId('setup-progress')).toHaveText('0 of 14 steps done');
+  const next = page.getByTestId('setup-next');
+  await expect(next).toContainText('Check your school name and address');
 
-  for (const key of ['campus_details', 'branding', 'academic_session', 'class_structure', 'fee_heads', 'staff_invitations', 'first_student']) {
-    await expect(page.getByTestId(`onboarding-status-${key}`)).toHaveText('Not started');
-  }
-});
+  await page.getByTestId('setup-confirm-school').click();
+  await expect(next).toContainText('Check the school year dates');
+  await page.getByTestId('setup-confirm-year').click();
+  await expect(next).toContainText('Add your classes and sections');
+  await expect(page.getByTestId('setup-progress')).toHaveText('2 of 14 steps done');
 
-test('an owner applies a class preset, marks a step done and skips another, and progress is resumable across a reload', async ({ page }) => {
-  const { email, password } = await seedOwner();
-  await signIn(page, email, password);
-  await page.goto('/onboarding');
-  await page.waitForLoadState('networkidle');
-
-  // AC: picking the "Nursery, KG, 1-10" preset creates 12 class rows with
-  // one default section each, and the step is auto-marked done.
+  // Picking a ready-made set of classes ticks the step and moves on.
   await page.getByTestId('onboarding-apply-preset').click();
-  await expect(page.getByText('Class structure applied.')).toBeVisible();
-  await expect(page.getByTestId('onboarding-status-class_structure')).toHaveText('Done');
-  await expect(page.getByTestId('onboarding-progress')).toHaveText('1/7 complete');
-
-  // AC: steps 1-3 done, closing and resuming (here: a full reload) opens
-  // exactly where they left off — steps 1-3 shown complete.
-  await page.getByTestId('onboarding-done-campus_details').click();
-  await expect(page.getByText('Marked done.')).toBeVisible();
-  await expect(page.getByTestId('onboarding-status-campus_details')).toHaveText('Done');
-
-  // AC: skipping fee heads still counts toward the resolved total, and the
-  // step is flagged as skipped, not silently dropped.
-  await page.getByTestId('onboarding-skip-fee_heads').click();
-  await expect(page.getByText('Skipped.')).toBeVisible();
-  await expect(page.getByTestId('onboarding-status-fee_heads')).toHaveText('Skipped');
-
-  await expect(page.getByTestId('onboarding-progress')).toHaveText('3/7 complete');
-
+  await expect(page.getByText('Classes added, each with section A.')).toBeVisible();
+  await expect(page.getByTestId('setup-step-classes')).toHaveAttribute('data-done', 'true');
+  await expect(next).toContainText('Set the school timings');
   await page.reload();
-  await page.waitForLoadState('networkidle');
-  await expect(page.getByTestId('onboarding-progress')).toHaveText('3/7 complete');
-  await expect(page.getByTestId('onboarding-status-campus_details')).toHaveText('Done');
-  await expect(page.getByTestId('onboarding-status-class_structure')).toHaveText('Done');
-  await expect(page.getByTestId('onboarding-status-fee_heads')).toHaveText('Skipped');
-  await expect(page.getByTestId('onboarding-status-branding')).toHaveText('Not started');
+  await expect(page.getByTestId('setup-progress')).toHaveText('3 of 14 steps done');
 });
 
-test('the Fees module stays blocked until the fee_heads step is actually done, even after it was skipped', async ({ page }) => {
+test('once setup is finished, Setup moves to the bottom of the menu', async ({ page }) => {
+  const { email, password, tenantId } = await seedOwner();
+  const admin = createClient(SUPABASE_URL, SERVICE_ROLE_KEY, { auth: { persistSession: false } });
+  await admin.from('tenant').update({ setup_finished_at: new Date().toISOString() }).eq('id', tenantId);
+
+  await signIn(page, email, password);
+  await expect(page.getByTestId('dashboard-setup-card')).toHaveCount(0);
+  const links = page.getByRole('navigation', { name: 'Main' }).first().getByRole('link');
+  await expect(links.first()).toHaveText('Home');
+  await expect(links.last()).toHaveText('Settings');
+  await showFullMenu(page);
+  await expect(links.first()).toHaveText('Dashboard');
+  await expect(links.last()).toHaveText('Setup');
+});
+
+test('Fee structure asks for fee types first, and opens once one exists', async ({ page }) => {
   const { email, password } = await seedOwner();
   await signIn(page, email, password);
 
   await page.goto('/fees/structure');
-  await page.waitForLoadState('networkidle');
-  await expect(page.getByText('Finish the fee heads step in your setup checklist first.')).toBeVisible();
+  await expect(page.getByText('First add what you charge for, like tuition and admission.')).toBeVisible();
 
-  await page.goto('/onboarding');
-  await page.waitForLoadState('networkidle');
-  await page.getByTestId('onboarding-skip-fee_heads').click();
-  await expect(page.getByText('Skipped.')).toBeVisible();
-
-  // AC: a skipped step still blocks the Fees module — only 'done' lifts it.
-  await page.goto('/fees/structure');
-  await page.waitForLoadState('networkidle');
-  await expect(page.getByText('Finish the fee heads step in your setup checklist first.')).toBeVisible();
-
-  await page.goto('/fees/heads');
-  await page.waitForLoadState('networkidle');
+  await page.getByRole('link', { name: 'Add fee types' }).click();
+  await expect(page).toHaveURL(/\/fees\/heads$/);
   await page.getByLabel('Code').fill('TUITION');
   await page.getByLabel('Name (English)').fill('Tuition Fee');
   await page.getByLabel('Name (Urdu)').fill('فیس تعلیم');
-  await page.getByRole('button', { name: 'Add fee head' }).click();
-  await expect(page.getByText('Tuition Fee created.')).toBeVisible();
-
-  await page.goto('/onboarding');
-  await page.waitForLoadState('networkidle');
-  await page.getByTestId('onboarding-done-fee_heads').click();
-  await expect(page.getByTestId('onboarding-status-fee_heads')).toHaveText('Done');
+  await page.getByRole('button', { name: 'Add fee type' }).click();
+  await expect(page.getByText('Tuition Fee added.')).toBeVisible();
 
   await page.goto('/fees/structure');
-  await page.waitForLoadState('networkidle');
-  await expect(page.getByText('Finish the fee heads step in your setup checklist first.')).not.toBeVisible();
+  await expect(page.getByText('First add what you charge for, like tuition and admission.')).not.toBeVisible();
 });

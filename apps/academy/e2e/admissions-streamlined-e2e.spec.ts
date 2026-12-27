@@ -1,4 +1,6 @@
 import { test, expect } from '@playwright/test';
+import { pageReady, showFullMenu, openFold } from './support/ready';
+import { openCashShift } from './support/cash-shift';
 import { seedSchoolOwner, seedSection } from './support/school-owner-seed';
 
 test.describe('Admissions Module E2E & Streamlined Fast-Track Flow', () => {
@@ -17,15 +19,17 @@ test.describe('Admissions Module E2E & Streamlined Fast-Track Flow', () => {
     if (levelError || !firstLevel) throw levelError ?? new Error('no class level seeded');
     await seedSection(owner, firstLevel.code as string);
     await page.goto('/login');
-    await page.waitForLoadState('networkidle');
+    await pageReady(page);
     await page.getByLabel('Email').fill(owner.email);
     await page.getByLabel('Password').fill(owner.password);
     await page.getByRole('button', { name: 'Sign in' }).click();
     await expect(page).toHaveURL(/\/dashboard$/);
 
     // 2. Check Applications page & verify Abdul Wahab is enrolled
+    // Admission-fee cash needs an open counter shift.
+    await openCashShift(page);
     await page.goto('/admissions/applications');
-    await page.waitForLoadState('networkidle');
+    await pageReady(page);
     await expect(page.locator('h1')).toContainText('Applications');
 
     const abdulWahabRow = page.locator('[data-testid^="application-row-"]').filter({ hasText: 'Abdul Wahab' });
@@ -34,6 +38,7 @@ test.describe('Admissions Module E2E & Streamlined Fast-Track Flow', () => {
     }
 
     // 3. Test Sidebar Navigation to Walk-in Desk
+    await showFullMenu(page);
     const admissionsSection = page.getByRole('button', { name: 'Admissions', exact: true });
     if (await admissionsSection.isVisible()) {
       const isExpanded = await admissionsSection.getAttribute('aria-expanded');
@@ -71,8 +76,10 @@ test.describe('Admissions Module E2E & Streamlined Fast-Track Flow', () => {
     // Select day 15
     await page.locator('[data-testid="walkin-dob-popover"]').getByRole('button', { name: '15', exact: true }).first().click();
 
+    await page.getByTestId('walkin-gender-male').click();
     await page.locator('#walkin-parentName').fill('Farhan Qureshi');
     await page.locator('#walkin-phone').fill('03009876543');
+    await page.locator('#walkin-admissionFee').fill('4000');
 
     // Submit the spot admission
     const submitBtn = page.getByTestId('walkin-submit-btn');
@@ -98,12 +105,13 @@ test.describe('Admissions Module E2E & Streamlined Fast-Track Flow', () => {
 
     // 7. Verify Enquiries page has shortcut to Walk-in Desk
     await page.goto('/admissions/enquiries');
-    await page.waitForLoadState('networkidle');
+    await openFold(page, 'enquiry-add');
+    await pageReady(page);
     await expect(page.getByTestId('goto-walkin-desk-button')).toBeVisible();
 
     // 8. Verify the student is active in Directory (/students)
     await page.goto('/students');
-    await page.waitForLoadState('networkidle');
+    await pageReady(page);
     await expect(page.getByText(childName)).toBeVisible({ timeout: 10000 });
 
   });

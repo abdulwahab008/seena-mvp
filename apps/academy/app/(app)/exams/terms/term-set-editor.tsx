@@ -1,11 +1,13 @@
 'use client';
 
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { useMemo, useState, useTransition } from 'react';
 import { useForm } from 'react-hook-form';
+import type { z } from 'zod';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { toast } from 'sonner';
 import { activateExamTerms, deleteExamTerm, lockExamTerm, upsertExamTerm } from './actions';
-import { formatWeightPct, upsertExamTermSchema, type UpsertExamTermInput } from '@/lib/validation';
+import { formatWeightPct, upsertExamTermSchema, type UpsertExamTermInput } from '@/lib/validation/exams';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -31,8 +33,8 @@ type Props = {
 
 const STATUS_LABEL: Record<string, string> = {
   draft: 'Draft',
-  active: 'Active — selectable in mark entry',
-  locked: 'Locked by approved marks',
+  active: 'Active — teachers can enter marks',
+  locked: 'Locked — marks approved',
 };
 
 export function TermSetEditor({ campusId, sessionId, canWrite, terms }: Props) {
@@ -54,8 +56,9 @@ export function TermSetEditor({ campusId, sessionId, canWrite, terms }: Props) {
     register,
     handleSubmit,
     reset,
+    watch,
     formState: { errors },
-  } = useForm<UpsertExamTermInput>({
+  } = useForm<z.input<typeof upsertExamTermSchema>, unknown, UpsertExamTermInput>({
     resolver: zodResolver(upsertExamTermSchema),
     defaultValues: {
       campusId,
@@ -68,6 +71,11 @@ export function TermSetEditor({ campusId, sessionId, canWrite, terms }: Props) {
       countsTowardAnnual: true,
     },
   });
+
+  // Saving a code that already exists replaces that term (it is how a term is edited), which
+  // looked like adding a new one and quietly lost the old name and weight.
+  const typedCode = (watch('code') ?? '').trim().toUpperCase();
+  const existingTerm = typedCode ? terms.find((t) => t.code.toUpperCase() === typedCode) : undefined;
 
   const onSubmit = handleSubmit((values) => {
     const fd = new FormData();
@@ -140,42 +148,42 @@ export function TermSetEditor({ campusId, sessionId, canWrite, terms }: Props) {
   return (
     <div className="space-y-6">
       <div className="rounded-lg border">
-        <table className="w-full text-sm">
-          <thead className="border-b bg-muted/40 text-left">
-            <tr>
-              <th className="p-3 font-medium">#</th>
-              <th className="p-3 font-medium">Code</th>
-              <th className="p-3 font-medium">Term</th>
-              <th className="p-3 font-medium">Weightage</th>
-              <th className="p-3 font-medium">Counts toward annual</th>
-              <th className="p-3 font-medium">Status</th>
-              <th className="p-3 font-medium" />
-            </tr>
-          </thead>
-          <tbody>
+        <Table>
+          <TableHeader>
+            <TableRow>
+              <TableHead>#</TableHead>
+              <TableHead>Code</TableHead>
+              <TableHead>Term</TableHead>
+              <TableHead>Weight</TableHead>
+              <TableHead>Counts in final result</TableHead>
+              <TableHead>Status</TableHead>
+              <TableHead />
+            </TableRow>
+          </TableHeader>
+          <TableBody>
             {terms.length === 0 && (
-              <tr>
-                <td colSpan={7} className="p-4 text-muted-foreground" data-testid="exam-term-empty">
-                  No exam terms defined for this session yet.
-                </td>
-              </tr>
+              <TableRow>
+                <TableCell colSpan={7} className="text-muted-foreground" data-testid="exam-term-empty">
+                  No exam terms yet. Add one with the form below.
+                </TableCell>
+              </TableRow>
             )}
             {terms.map((t) => (
-              <tr key={t.id} className="border-b last:border-0" data-testid={`exam-term-row-${t.code}`}>
-                <td className="p-3 tabular-nums">{t.sequence}</td>
-                <td className="p-3 font-mono text-xs">{t.code}</td>
-                <td className="p-3">
+              <TableRow key={t.id} className="last:border-0" data-testid={`exam-term-row-${t.code}`}>
+                <TableCell className="tabular-nums">{t.sequence}</TableCell>
+                <TableCell className="font-mono text-xs">{t.code}</TableCell>
+                <TableCell>
                   {t.name}
-                  {t.name_ur && <span className="ml-2 text-muted-foreground">{t.name_ur}</span>}
-                </td>
-                <td className="p-3 tabular-nums" data-testid={`exam-term-weight-${t.code}`}>
+                  {t.name_ur && <span className="ms-2 text-muted-foreground">{t.name_ur}</span>}
+                </TableCell>
+                <TableCell className="tabular-nums" data-testid={`exam-term-weight-${t.code}`}>
                   {formatWeightPct(Number(t.weight_pct ?? 0))}%
-                </td>
-                <td className="p-3">{t.counts_toward_annual ? 'Yes' : 'No — excluded from the 100% total'}</td>
-                <td className="p-3" data-testid={`exam-term-status-${t.code}`}>
+                </TableCell>
+                <TableCell>{t.counts_toward_annual ? 'Yes' : 'No — not in the 100% total'}</TableCell>
+                <TableCell data-testid={`exam-term-status-${t.code}`}>
                   {STATUS_LABEL[t.status] ?? t.status}
-                </td>
-                <td className="p-3 text-right">
+                </TableCell>
+                <TableCell className="text-end">
                   {canWrite && t.status === 'draft' && (
                     <Button
                       variant="ghost"
@@ -198,16 +206,16 @@ export function TermSetEditor({ campusId, sessionId, canWrite, terms }: Props) {
                       Lock (marks approved)
                     </Button>
                   )}
-                </td>
-              </tr>
+                </TableCell>
+              </TableRow>
             ))}
-          </tbody>
-        </table>
+          </TableBody>
+        </Table>
       </div>
 
       <div className="flex flex-wrap items-center gap-4 rounded-lg border p-4">
         <div>
-          <p className="text-sm text-muted-foreground">Counting terms total</p>
+          <p className="text-sm text-muted-foreground">Total of counted terms</p>
           <p
             className={`text-2xl font-semibold tabular-nums ${totalIsValid ? '' : 'text-destructive'}`}
             data-testid="exam-term-counting-total"
@@ -216,12 +224,11 @@ export function TermSetEditor({ campusId, sessionId, canWrite, terms }: Props) {
           </p>
         </div>
         <p className="max-w-md text-xs text-muted-foreground">
-          Activation requires the counting terms to total exactly 100.00%. Terms flagged as not counting toward the annual
-          result are excluded from this figure but still appear on the report card.
+          Counted terms must add up to exactly 100% before you can activate. Other terms still show on the report card.
         </p>
         {canWrite && (
-          <Button className="ml-auto" disabled={pending || !hasDraft} data-testid="activate-terms" onClick={onActivate}>
-            {pending ? 'Working…' : 'Activate term set'}
+          <Button className="ms-auto" disabled={pending || !hasDraft} data-testid="activate-terms" onClick={onActivate}>
+            {pending ? 'Working…' : 'Activate exam terms'}
           </Button>
         )}
       </div>
@@ -243,21 +250,26 @@ export function TermSetEditor({ campusId, sessionId, canWrite, terms }: Props) {
             <Input id="nameUr" placeholder="پہلی سہ ماہی" {...register('nameUr')} />
           </div>
           <div className="space-y-1">
-            <Label htmlFor="sequence">Position</Label>
+            <Label htmlFor="sequence">Order</Label>
             <Input id="sequence" type="number" min={1} max={40} {...register('sequence')} />
             {errors.sequence && <p className="text-xs text-destructive">{errors.sequence.message}</p>}
           </div>
           <div className="space-y-1">
-            <Label htmlFor="weightPct">Weightage %</Label>
+            <Label htmlFor="weightPct">Weight %</Label>
             <Input id="weightPct" type="number" step="0.01" min={0} max={100} {...register('weightPct')} />
             {errors.weightPct && <p className="text-xs text-destructive">{errors.weightPct.message}</p>}
           </div>
           <label className="flex items-center gap-2 self-end pb-2 text-sm">
             <input type="checkbox" {...register('countsTowardAnnual')} />
-            Counts toward annual
+            Counts in final result
           </label>
+          {existingTerm && (
+            <p className="col-span-full text-sm text-warning" data-testid="exam-term-will-update">
+              {existingTerm.code} already exists ({existingTerm.name}). Saving replaces it.
+            </p>
+          )}
           <Button type="submit" disabled={pending} className="col-span-full w-fit" data-testid="save-exam-term">
-            {pending ? 'Saving…' : 'Save term'}
+            {pending ? 'Saving…' : existingTerm ? 'Update term' : 'Save term'}
           </Button>
         </form>
       )}
@@ -266,13 +278,13 @@ export function TermSetEditor({ campusId, sessionId, canWrite, terms }: Props) {
         open={Boolean(termToRemove)}
         onClose={() => setTermToRemove(null)}
         onConfirm={confirmDeleteTerm}
-        title="Remove Exam Term"
+        title="Remove exam term"
         description={
           termToRemove
-            ? `Are you sure you want to remove the draft exam term "${termToRemove.name}" (${termToRemove.code})? This action cannot be undone.`
+            ? `Remove the draft exam term "${termToRemove.name}" (${termToRemove.code})? You cannot undo this.`
             : undefined
         }
-        confirmLabel={pending ? 'Removing…' : 'Remove Term'}
+        confirmLabel={pending ? 'Removing…' : 'Remove term'}
         destructive
         pending={pending}
       />

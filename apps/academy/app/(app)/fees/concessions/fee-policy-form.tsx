@@ -2,10 +2,11 @@
 
 import { useTransition } from 'react';
 import { useForm } from 'react-hook-form';
+import type { z } from 'zod';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { toast } from 'sonner';
 import { setFeePolicy } from './actions';
-import { setFeePolicySchema, type SetFeePolicyInput } from '@/lib/validation';
+import { setFeePolicySchema, type SetFeePolicyInput } from '@/lib/validation/fees';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -16,7 +17,7 @@ export function FeePolicyForm({ maxStackedConcessionPct }: { maxStackedConcessio
     register,
     handleSubmit,
     formState: { errors },
-  } = useForm<SetFeePolicyInput>({
+  } = useForm<z.input<typeof setFeePolicySchema>, unknown, SetFeePolicyInput>({
     resolver: zodResolver(setFeePolicySchema),
     defaultValues: { maxStackedConcessionPct: maxStackedConcessionPct ?? undefined, allowNegativeNet: false },
   });

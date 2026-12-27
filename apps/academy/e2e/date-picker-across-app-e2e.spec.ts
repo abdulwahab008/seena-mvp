@@ -1,5 +1,7 @@
 import { test, expect } from '@playwright/test';
+import { pageReady } from './support/ready';
 import { seedSchoolOwner, seedSection } from './support/school-owner-seed';
+import { todayPk } from './support/today';
 
 test.describe('Universal DatePicker Functionality & UI Consistency Across Modules', () => {
   test('Owner can interact with calendar popovers, year/month selectors, and Today shortcuts across modules', async ({ page }) => {
@@ -8,7 +10,7 @@ test.describe('Universal DatePicker Functionality & UI Consistency Across Module
     // The attendance register only renders its date field once the campus has a section.
     await seedSection(owner);
     await page.goto('/login');
-    await page.waitForLoadState('networkidle');
+    await pageReady(page);
     await page.getByLabel('Email').fill(owner.email);
     await page.getByLabel('Password').fill(owner.password);
     await page.getByRole('button', { name: 'Sign in' }).click();
@@ -16,7 +18,7 @@ test.describe('Universal DatePicker Functionality & UI Consistency Across Module
 
     // 2. Test DatePicker in Fees Collection Reports (/fees/reports)
     await page.goto('/fees/reports');
-    await page.waitForLoadState('networkidle');
+    await pageReady(page);
     await expect(page.locator('h1')).toContainText('Daily collection report');
 
     const reportFrom = page.getByTestId('report-from-input');
@@ -25,7 +27,7 @@ test.describe('Universal DatePicker Functionality & UI Consistency Across Module
     await expect(reportTo).toBeVisible();
 
     // Click calendar toggle icon on report-from
-    const fromCalendarBtn = reportFrom.locator('..').getByRole('button', { name: 'Toggle calendar date picker' });
+    const fromCalendarBtn = reportFrom.locator('..').getByRole('button', { name: 'Open picker' });
     await fromCalendarBtn.click();
 
     // Verify calendar popover is open
@@ -36,12 +38,15 @@ test.describe('Universal DatePicker Functionality & UI Consistency Across Module
     // Click "Today" button and verify date filled
     await fromPopover.getByRole('button', { name: 'Today' }).click();
     await expect(fromPopover).not.toBeVisible();
-    const todayStr = new Date().toISOString().slice(0, 10);
-    await expect(reportFrom).toHaveValue(todayStr);
+    // The Today button uses the browser's own date; the register below defaults to the school's (Karachi) date.
+    const now = new Date();
+    const browserToday = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+    await expect(reportFrom).toHaveValue(browserToday);
+    const todayStr = todayPk();
 
     // 3. Test DatePicker in Audit Export (/audit-export)
     await page.goto('/audit-export');
-    await page.waitForLoadState('networkidle');
+    await pageReady(page);
     await expect(page.locator('h1')).toContainText('Audit trail export');
 
     const exportFrom = page.getByTestId('export-from-input');
@@ -61,14 +66,14 @@ test.describe('Universal DatePicker Functionality & UI Consistency Across Module
     expect(exportToVal).toMatch(/^\d{4}-\d{2}-15$/);
 
     // Test clear button
-    const clearBtn = exportTo.locator('..').getByRole('button', { name: 'Clear date' });
+    const clearBtn = exportTo.locator('..').getByRole('button', { name: 'Clear field' });
     await expect(clearBtn).toBeVisible();
     await clearBtn.click();
     await expect(exportTo).toHaveValue('');
 
     // 4. Test DatePicker in Attendance Register (/attendance/register)
     await page.goto('/attendance/register');
-    await page.waitForLoadState('networkidle');
+    await pageReady(page);
     await expect(page.locator('h1')).toContainText('Attendance Register');
 
     const registerDate = page.getByTestId('register-date');
@@ -77,16 +82,16 @@ test.describe('Universal DatePicker Functionality & UI Consistency Across Module
     await expect(registerDate).toHaveValue(todayStr);
 
     // Open calendar popover and verify month/year jump selects
-    const regCalendarBtn = registerDate.locator('..').getByRole('button', { name: 'Toggle calendar date picker' });
+    const regCalendarBtn = registerDate.locator('..').getByRole('button', { name: 'Open picker' });
     await regCalendarBtn.click();
     const regPopover = page.getByTestId('register-date-popover');
     await expect(regPopover).toBeVisible();
     await expect(regPopover.locator('select')).toHaveCount(2); // Month and Year selects
 
-    // 5. Test DatePicker in Academic Sessions (/sessions)
+    // 5. Test DatePicker in School Years (/sessions)
     await page.goto('/sessions');
-    await page.waitForLoadState('networkidle');
-    await expect(page.locator('h1')).toContainText('Academic Sessions');
+    await pageReady(page);
+    await expect(page.locator('h1')).toContainText('School Years');
 
     const sessionStarts = page.getByTestId('session-starts');
     const sessionEnds = page.getByTestId('session-ends');

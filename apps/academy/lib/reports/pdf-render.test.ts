@@ -79,8 +79,11 @@ describe('a 500-row report rendered to PDF', () => {
       expect(t).toContain('Row ref');
     }
     for (const t of texts) {
-      const starts = new Set([...t.matchAll(/ROW-(\d{4})/g)].map((m) => m[1]));
-      const ends = new Set([...t.matchAll(/END-(\d{4})/g)].map((m) => m[1]));
+      // The hyphen is optional on purpose. Depending on the machine's fonts a reference can wrap at
+      // its hyphen inside the narrow column, and pdftotext then reads "ROW-" + "0444" as "ROW0444".
+      // That is one cell on two lines, not a row split across two pages.
+      const starts = new Set([...t.matchAll(/ROW-?(\d{4})/g)].map((m) => m[1]));
+      const ends = new Set([...t.matchAll(/END-?(\d{4})/g)].map((m) => m[1]));
       expect([...starts].sort()).toEqual([...ends].sort());
     }
     expect(texts.join('\n').match(/Total \(500 rows\)/g)).toHaveLength(1);

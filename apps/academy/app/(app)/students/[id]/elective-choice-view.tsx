@@ -2,10 +2,11 @@
 
 import { useTransition } from 'react';
 import { useForm, Controller } from 'react-hook-form';
+import type { z } from 'zod';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { toast } from 'sonner';
 import { setElectiveChoice } from '../actions';
-import { setStudentElectiveChoiceSchema, type SetStudentElectiveChoiceInput } from '@/lib/validation';
+import { setStudentElectiveChoiceSchema, type SetStudentElectiveChoiceInput } from '@/lib/validation/students';
 import { Button } from '@/components/ui/button';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 
@@ -28,7 +29,7 @@ function BucketRow({
     control,
     handleSubmit,
     formState: { errors },
-  } = useForm<SetStudentElectiveChoiceInput>({
+  } = useForm<z.input<typeof setStudentElectiveChoiceSchema>, unknown, SetStudentElectiveChoiceInput>({
     resolver: zodResolver(setStudentElectiveChoiceSchema),
     defaultValues: { sessionId, classLevelId, electiveBucket: bucket.bucket, subjectId: bucket.chosenSubjectId ?? '' },
   });
@@ -48,7 +49,7 @@ function BucketRow({
   });
 
   return (
-    <form onSubmit={onSubmit} className="flex flex-wrap items-end gap-2 rounded-lg border p-3" data-testid={`elective-bucket-${bucket.bucket}`}>
+    <form onSubmit={onSubmit} className="flex flex-wrap items-end gap-2 rounded-lg bg-muted/50 p-4" data-testid={`elective-bucket-${bucket.bucket}`}>
       <div className="space-y-1">
         <p className="text-sm font-medium">Bucket {bucket.bucket}</p>
         <Controller
@@ -56,7 +57,7 @@ function BucketRow({
           name="subjectId"
           render={({ field }) => (
             <Select value={field.value} onValueChange={field.onChange}>
-              <SelectTrigger data-testid={`elective-bucket-${bucket.bucket}-trigger`} className="w-56">
+              <SelectTrigger aria-label={`Bucket ${bucket.bucket} subject`} data-testid={`elective-bucket-${bucket.bucket}-trigger`} className="w-56">
                 <SelectValue placeholder="Choose subject" />
               </SelectTrigger>
               <SelectContent>

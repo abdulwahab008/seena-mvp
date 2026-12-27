@@ -1,7 +1,13 @@
+import Link from '@/components/app-link';
 import { supabaseServer } from '@/lib/supabase/server';
 import { readMarkEntryOptions } from '@/lib/exams/mark-query';
-import { MARK_APPROVER_ROLES } from '@/lib/validation';
+import { MARK_APPROVER_ROLES } from '@/lib/validation/exams';
 import { ApprovalBoard } from './approval-board';
+import { pickActiveCampus } from '@/lib/campus-context';
+import { frameCampuses, frameRole } from '@/lib/frame';
+import { PageHeader } from '@/components/ui/page-header';
+
+export const metadata = { title: 'Mark approval' };
 
 /**
  * FR-I16. The Exam Controller's sign-off screen.
@@ -18,10 +24,7 @@ export default async function MarkApprovalsPage({ searchParams }: { searchParams
   const params = await searchParams;
   const supabase = await supabaseServer();
 
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-  const { data: appUser } = await supabase.from('app_user').select('app_role').eq('user_id', user!.id).single();
+  const { data: appUser } = await frameRole();
   const role = appUser?.app_role ?? 'none';
 
   if (!MARK_APPROVER_ROLES.includes(role as (typeof MARK_APPROVER_ROLES)[number])) {
@@ -35,13 +38,8 @@ export default async function MarkApprovalsPage({ searchParams }: { searchParams
     );
   }
 
-  const { data: campuses } = await supabase
-    .from('campus')
-    .select('id, name')
-    .eq('status', 'active')
-    .order('code')
-    .limit(1);
-  const campus = campuses?.[0];
+  const { data: campuses } = await frameCampuses();
+  const campus = (await pickActiveCampus(campuses));
   const { data: sessions } = campus
     ? await supabase
         .from('academic_session')
@@ -70,7 +68,7 @@ export default async function MarkApprovalsPage({ searchParams }: { searchParams
       <div className="space-y-6">
         <h1 className="text-2xl font-semibold">Mark approval</h1>
         <p className="text-sm text-muted-foreground" data-testid="mark-approvals-no-term">
-          No activated exam term found for this campus and session.
+          No exam term is active for this campus and session yet. <Link href="/exams/terms" className="font-medium text-foreground underline">Set up and activate one under Exam Terms</Link>.
         </p>
       </div>
     );
@@ -80,14 +78,7 @@ export default async function MarkApprovalsPage({ searchParams }: { searchParams
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-semibold">Mark approval</h1>
-        <p className="text-sm text-muted-foreground">
-          FR-I16 — approving a paper for a section makes its marks read-only for everyone, including the teacher who
-          entered them and any service-role job. A set is only approvable once every candidate has a mark or an exam
-          status.
-        </p>
-      </div>
+      <PageHeader title="Mark approval" description="Approving a paper for a section makes its marks read-only for everyone, including the teacher who entered them and any service-role job. A set is only approvable once every candidate has a mark or an exam status." />
 
       <p className="text-sm text-muted-foreground">
         {campus.name} &middot; {session.name} &middot; {term.name}

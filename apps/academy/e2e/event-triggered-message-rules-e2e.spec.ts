@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { pageReady } from './support/ready';
 import { seedSchoolOwner } from './support/school-owner-seed';
 
 test.describe('FR-M08: Event-Triggered Message Rules & Asynchronous Deduplication Engine', () => {
@@ -8,7 +9,7 @@ test.describe('FR-M08: Event-Triggered Message Rules & Asynchronous Deduplicatio
     // 1. Sign in as Owner
     const owner = await seedSchoolOwner('trigger-rules');
     await page.goto('/login');
-    await page.waitForLoadState('networkidle');
+    await pageReady(page);
     await page.getByLabel('Email').fill(owner.email);
     await page.getByLabel('Password').fill(owner.password);
     await page.getByRole('button', { name: 'Sign in' }).click();
@@ -16,14 +17,14 @@ test.describe('FR-M08: Event-Triggered Message Rules & Asynchronous Deduplicatio
 
     // 2. Navigate to Event-Triggered Message Rules Desk
     await page.goto('/communication/triggers');
-    await page.waitForLoadState('networkidle');
+    await pageReady(page);
 
     // 3. Verify Page Title and Metrics
     await expect(page.locator('h1')).toContainText('Event-Triggered Message Rules');
     await expect(page.getByRole('main').getByText('Trigger Rules', { exact: true })).toBeVisible();
     await expect(page.getByText('Outbox Enqueued', { exact: true })).toBeVisible();
     await expect(page.getByText('Pending Queue', { exact: true })).toBeVisible();
-    await expect(page.getByText('Cancelled / Deduped', { exact: true })).toBeVisible();
+    await expect(page.getByText('Cancelled or duplicate', { exact: true })).toBeVisible();
 
     // 4. Verify Default Seeded Rules Exist
     await expect(page.getByText('Daily Absence Alert (SMS)').first()).toBeVisible();
@@ -65,7 +66,7 @@ test.describe('FR-M08: Event-Triggered Message Rules & Asynchronous Deduplicatio
     await expect(page.getByText(/Overdue evaluation completed/i)).toBeVisible({ timeout: 10000 });
 
     // 8. Test Trigger Fire Dedupe Log Tab (AC 1 & AC 2)
-    await page.getByRole('button', { name: /Trigger Fire Dedupe Log/i }).click();
+    await page.getByRole('button', { name: /Trigger log/i }).click();
     await expect(page.getByText('Trigger Fire Audit Log & Deduplication Engine')).toBeVisible();
 
     // 9. Test Dispatch Pending Queue Action

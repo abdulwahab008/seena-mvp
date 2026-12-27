@@ -2,6 +2,8 @@
  * FR-J11. The shape fn_report_card_packet_plan() returns, and the named errors
  * the packet RPCs raise turned into something a person can read.
  */
+import { unexpected } from '@/lib/observability/unexpected';
+
 export type PacketStatus = 'with_challan' | 'card_only' | 'withheld' | 'no_card';
 
 export type PacketCandidate = {
@@ -55,5 +57,5 @@ export function packetError(message: string): string {
   // FR-J08's own sentences ("Result withheld — please contact the accounts office…") pass through.
   const line = message.split('\n')[0]?.trim() ?? message;
   if (/withheld/i.test(line)) return line;
-  return 'Could not assemble the packet.';
+  return unexpected(message, 'exams/packetError', 'Could not assemble the packet.');
 }

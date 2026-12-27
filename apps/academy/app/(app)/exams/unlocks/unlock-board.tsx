@@ -5,10 +5,11 @@ import { useRouter } from 'next/navigation';
 import { toast } from 'sonner';
 import { breakGlassUnlock, rejectMarkUnlock, relockExpiredUnlocks } from './actions';
 import type { MarkUnlockException, MarkUnlockRequestRow } from '@/lib/exams/mark-query';
-import { DEFAULT_UNLOCK_WINDOW_MINUTES, unlockMinutesLeft } from '@/lib/validation';
+import { DEFAULT_UNLOCK_WINDOW_MINUTES, unlockMinutesLeft } from '@/lib/validation/exams';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { formatDateTimePk } from '@/lib/dates';
 
 /**
  * FR-I17's board.
@@ -18,7 +19,7 @@ import { Label } from '@/components/ui/label';
  *   pending  — what a Principal has to decide. The Approve control is hidden
  *              on a request the signed-in user raised, because the database
  *              refuses it (UNLOCK_SELF_APPROVAL) and a button that always
- *              fails is worse than no button.
+ *              fails is worse than no button. The Owner may decide their own.
  *   open     — windows that are running right now, with the minutes left. The
  *              countdown is decoration: the deadline is enforced server-side
  *              on every write, so a stale tab cannot buy a single extra edit.
@@ -28,6 +29,7 @@ import { Label } from '@/components/ui/label';
 type Props = {
   currentUserId: string;
   canDecide: boolean;
+  canDecideOwn: boolean;
   pending: MarkUnlockRequestRow[];
   open: MarkUnlockRequestRow[];
   decided: MarkUnlockRequestRow[];
@@ -37,7 +39,7 @@ type Props = {
 const label = (r: MarkUnlockRequestRow) =>
   `${r.class_name ?? ''} ${r.section_name ?? ''} · ${r.subject_name ?? ''}`.trim();
 
-export function UnlockBoard({ currentUserId, canDecide, pending, open, decided, exceptions }: Props) {
+export function UnlockBoard({ currentUserId, canDecide, canDecideOwn, pending, open, decided, exceptions }: Props) {
   const router = useRouter();
   const [pendingTransition, startTransition] = useTransition();
   const [windows, setWindows] = useState<Record<string, string>>({});
@@ -92,13 +94,13 @@ export function UnlockBoard({ currentUserId, canDecide, pending, open, decided, 
           </p>
         )}
         {pending.map((r) => {
-          const own = r.requested_by === currentUserId;
+          const own = r.requested_by === currentUserId && !canDecideOwn;
           return (
             <div key={r.id} className="space-y-3 rounded-md border p-4" data-testid={`unlock-pending-${r.id}`}>
               <div className="flex flex-wrap items-center gap-3">
                 <span className="font-medium">{label(r)}</span>
                 <span className="text-xs text-muted-foreground">
-                  raised by {r.requested_by_name ?? 'someone'} on {new Date(r.requested_at).toLocaleString()}
+                  raised by {r.requested_by_name ?? 'someone'} on {formatDateTimePk(r.requested_at)}
                 </span>
               </div>
               <p className="text-sm" data-testid={`unlock-reason-${r.id}`}>
@@ -154,7 +156,7 @@ export function UnlockBoard({ currentUserId, canDecide, pending, open, decided, 
           <h2 className="text-lg font-semibold">Windows open now</h2>
           <Button
             variant="outline"
-            className="ml-auto"
+            className="ms-auto"
             disabled={busy === 'sweep' || pendingTransition}
             data-testid="unlock-run-sweep"
             onClick={() => void onSweep()}
@@ -174,7 +176,7 @@ export function UnlockBoard({ currentUserId, canDecide, pending, open, decided, 
               <span className="text-xs" data-testid={`unlock-expiry-${r.id}`}>
                 closes in {unlockMinutesLeft(r.expires_at) ?? 0} min
               </span>
-              <span className="ml-auto text-xs text-muted-foreground">
+              <span className="ms-auto text-xs text-muted-foreground">
                 {r.edit_count} mark{r.edit_count === 1 ? '' : 's'} changed so far
               </span>
             </div>
@@ -214,7 +216,7 @@ export function UnlockBoard({ currentUserId, canDecide, pending, open, decided, 
                 {e.windows_with_edits} changed a mark &middot; sections {e.sections.join(', ')}
               </span>
             </div>
-            <ul className="mt-2 list-disc space-y-1 pl-5 text-sm" data-testid={`unlock-reasons-${e.subject_name}`}>
+            <ul className="mt-2 list-disc space-y-1 ps-5 text-sm" data-testid={`unlock-reasons-${e.subject_name}`}>
               {e.reasons.map((reason, i) => (
                 <li key={`${e.exam_subject_id}-${i}`}>{reason}</li>
               ))}

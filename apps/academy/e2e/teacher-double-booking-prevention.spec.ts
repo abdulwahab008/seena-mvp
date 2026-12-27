@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { pageReady } from './support/ready';
 import { createClient } from '@supabase/supabase-js';
 import { randomUUID } from 'node:crypto';
 
@@ -98,33 +99,33 @@ test('an owner sees a named clash naming the section and time when double-bookin
   const { ownerEmail, password, versionId, sectionIds } = await seedTenant(2);
 
   await page.goto('/login');
-  await page.waitForLoadState('networkidle');
+  await pageReady(page);
   await page.getByLabel('Email').fill(ownerEmail);
   await page.getByLabel('Password').fill(password);
   await page.getByRole('button', { name: 'Sign in' }).click();
   await expect(page).toHaveURL(/\/dashboard$/);
 
   await page.goto(`/academic-setup/timetable?version=${versionId}&section=${sectionIds[0]}`);
-  await page.waitForLoadState('networkidle');
+  await pageReady(page);
 
   await page.getByTestId('slot-subject-trigger').click();
-  await page.getByRole('option', { name: 'Physics (PHY)' }).click();
+  await page.getByRole('option', { name: 'Physics' }).click();
   await page.getByTestId('slot-staff-trigger').click();
   await page.getByRole('option', { name: 'Mr Kamran' }).click();
   await page.getByTestId('slot-weekday-trigger').click();
   await page.getByRole('option', { name: 'Monday', exact: true }).click();
   await page.getByTestId('slot-period-input').fill('2');
   await page.getByTestId('save-slot-button').click();
-  await expect(page.getByText('Slot saved.')).toBeVisible();
+  await expect(page.getByText('Period saved.')).toBeVisible();
 
   // AC: assigning the same teacher to section B at the same clock time is
   // rejected, naming section A and the clash time — not just a generic
   // "conflict" message.
   await page.goto(`/academic-setup/timetable?version=${versionId}&section=${sectionIds[1]}`);
-  await page.waitForLoadState('networkidle');
+  await pageReady(page);
 
   await page.getByTestId('slot-subject-trigger').click();
-  await page.getByRole('option', { name: 'Physics (PHY)' }).click();
+  await page.getByRole('option', { name: 'Physics' }).click();
   await page.getByTestId('slot-staff-trigger').click();
   await page.getByRole('option', { name: 'Mr Kamran' }).click();
   await page.getByTestId('slot-weekday-trigger').click();

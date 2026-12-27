@@ -1,7 +1,6 @@
 'use client';
 
 import { useState } from 'react';
-import { useRouter } from 'next/navigation';
 import { addTicketMessageAction, resolveTicketAction } from '@/app/portal/tickets/actions';
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
@@ -16,7 +15,6 @@ interface StaffTicketResponseClientProps {
 }
 
 export function StaffTicketResponseClient({ ticketId, status }: StaffTicketResponseClientProps) {
-  const router = useRouter();
 
   // Reply form state
   const [replyBody, setReplyBody] = useState('');
@@ -52,7 +50,6 @@ export function StaffTicketResponseClient({ ticketId, status }: StaffTicketRespo
     } else {
       setReplyBody('');
       setIsInternal(false);
-      router.refresh();
     }
   }
 
@@ -73,7 +70,6 @@ export function StaffTicketResponseClient({ ticketId, status }: StaffTicketRespo
     } else {
       setResolveOpen(false);
       setResolutionNote('');
-      router.refresh();
     }
   }
 
@@ -85,7 +81,7 @@ export function StaffTicketResponseClient({ ticketId, status }: StaffTicketRespo
           <Button
             variant="outline"
             size="sm"
-            className="gap-1.5 text-emerald-600 border-emerald-300 hover:bg-emerald-50"
+            className="gap-1.5 text-success border-success/30 hover:bg-success-muted"
             onClick={() => setResolveOpen(true)}
           >
             <CheckCircle2 className="h-4 w-4" />
@@ -141,7 +137,7 @@ export function StaffTicketResponseClient({ ticketId, status }: StaffTicketRespo
           </div>
         )}
 
-        <Textarea
+        <Textarea aria-label={isInternal ? 'Internal staff note' : 'Reply to the parent'}
           placeholder={
             isInternal
               ? 'Write an internal staff note (visible ONLY to school staff, hidden from parents)...'
@@ -151,7 +147,7 @@ export function StaffTicketResponseClient({ ticketId, status }: StaffTicketRespo
           value={replyBody}
           onChange={(e) => setReplyBody(e.target.value)}
           required
-          className={isInternal ? 'border-amber-400 bg-amber-50/30' : ''}
+          className={isInternal ? 'border-warning bg-warning-muted/30' : ''}
         />
 
         <div className="flex flex-wrap items-center justify-between gap-3">
@@ -165,7 +161,7 @@ export function StaffTicketResponseClient({ ticketId, status }: StaffTicketRespo
               htmlFor="internalNote"
               className="text-xs font-normal cursor-pointer flex items-center gap-1 text-muted-foreground"
             >
-              <Lock className="h-3 w-3 text-amber-600" />
+              <Lock className="h-3 w-3 text-warning" />
               Staff Internal Note (Hidden from parent)
             </Label>
           </div>

@@ -1,14 +1,14 @@
 import { test, expect } from '@playwright/test';
+import { pageReady } from './support/ready';
 import { seedFeesTenant, SEED_PASSWORD } from './support/fees-seed';
 
 // FR-K26: the ladder is created from the screen and rungs can be paused.
 
 test('an owner creates the default reminder ladder and pauses a rung', async ({ page }) => {
-  test.setTimeout(90000);
   const { email } = await seedFeesTenant(0, 'reminder-e2e');
 
   await page.goto('/login');
-  await page.waitForLoadState('networkidle');
+  await pageReady(page);
   await page.getByLabel('Email').fill(email);
   await page.getByLabel('Password').fill(SEED_PASSWORD);
   await page.getByRole('button', { name: 'Sign in' }).click();

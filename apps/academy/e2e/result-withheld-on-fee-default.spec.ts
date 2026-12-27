@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { pageReady } from './support/ready';
 import { createClient } from '@supabase/supabase-js';
 import { randomUUID } from 'node:crypto';
 
@@ -192,12 +193,13 @@ async function seed() {
     });
     if (error) throw error;
   };
+  // A payment is recorded the way the cash counter records it. Writing a credit straight onto the
+  // ledger is owner-only since audit fix SEC-05, so an accountant can no longer clear dues by hand.
   const pay = async (enrolmentId: string, paisa: number) => {
-    const { error } = await accountantClient.rpc('post_ledger_entry', {
+    const { error } = await accountantClient.rpc('record_payment', {
       p_enrolment_id: enrolmentId,
-      p_entry_type: 'payment',
       p_amount_paisa: paisa,
-      p_direction: 'credit',
+      p_mode: 'cash',
     });
     if (error) throw error;
   };
@@ -240,6 +242,11 @@ async function seed() {
       p_section_id: sectionA!.id,
     });
     if (error) throw error;
+    // Audit ACAD-04: families see a term's results, and a result goes out by SMS, only once the section is released.
+    const { error: releaseError } = await db
+      .from('exam_result_release')
+      .upsert({ tenant_id: tenant, campus_id: campus!.id, exam_term_id: term!.id, section_id: sectionA!.id }, { onConflict: 'exam_term_id,section_id' });
+    if (releaseError) throw releaseError;
   };
 
   return {
@@ -258,7 +265,7 @@ async function seed() {
 
 async function signIn(page: import('@playwright/test').Page, email: string) {
   await page.goto('/login');
-  await page.waitForLoadState('networkidle');
+  await pageReady(page);
   await page.getByLabel('Email').fill(email);
   await page.getByLabel('Password').fill(PASSWORD);
   await page.getByRole('button', { name: 'Sign in' }).click();
@@ -270,7 +277,7 @@ async function signIn(page: import('@playwright/test').Page, email: string) {
 
 async function openWithholds(page: import('@playwright/test').Page) {
   await page.goto('/exams/results');
-  await page.waitForLoadState('networkidle');
+  await pageReady(page);
   await page.getByTestId('withhold-class-select').selectOption({ label: 'Class 9' });
   await page.getByTestId('open-withholds').click();
   await expect(page.getByTestId('withhold-sheet')).toBeVisible();
@@ -279,7 +286,6 @@ async function openWithholds(page: import('@playwright/test').Page) {
 test('a fee defaulter is withheld from the parent and the report card, stays visible internally, and is released by payment or by hardship', async ({
   page,
 }) => {
-  test.setTimeout(180_000);
 
   const { accountantEmail, principalEmail, parentEmail, enrol, charge, pay, linkParent, enterMarks, approve } =
     await seed();
@@ -337,7 +343,7 @@ test('a fee defaulter is withheld from the parent and the report card, stays vis
   await page.context().clearCookies();
   await signIn(page, parentEmail);
   await page.goto('/portal/results');
-  await page.waitForLoadState('networkidle');
+  await pageReady(page);
   await expect(page.getByTestId('portal-result-withheld')).toHaveText(
     'Result withheld — please contact the accounts office',
   );
@@ -368,7 +374,7 @@ test('a fee defaulter is withheld from the parent and the report card, stays vis
   await page.context().clearCookies();
   await signIn(page, parentEmail);
   await page.goto('/portal/results');
-  await page.waitForLoadState('networkidle');
+  await pageReady(page);
   await expect(page.getByTestId('portal-result-table')).toBeVisible();
   await expect(page.getByTestId('portal-result-Physics')).toContainText('480');
 });

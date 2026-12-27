@@ -2,11 +2,11 @@ import { describe, expect, it } from 'vitest';
 import { checkGlyphCoverage, hasCodepoint, isUrduScriptCodepoint, parseCmapRanges } from './font';
 
 /**
- * A real Nastaliq binary is deliberately not committed (see font.ts), so
- * the cmap parser is exercised against fonts synthesised right here: a
+ * The cmap parser is exercised against fonts synthesised right here: a
  * minimal but structurally valid sfnt carrying exactly the subtable under
- * test. That keeps the test hermetic and lets it assert on codepoints that
- * are known-present and known-absent, which a real font never lets you do.
+ * test. That lets it assert on codepoints that are known-present and
+ * known-absent, which a real font never lets you do. The real font that
+ * ships with the app is checked in bundled-font.test.ts.
  */
 
 function u16(v: number): number[] {

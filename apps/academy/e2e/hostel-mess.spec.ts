@@ -1,10 +1,10 @@
 import { test, expect } from '@playwright/test';
+import { pageReady } from './support/ready';
 import { seedFeesTenant, SEED_PASSWORD } from './support/fees-seed';
 
 // FR-Q05: the Principal publishes a full week; a parent reads it, requests mess-off, and is refused inside the notice period.
 
 test('publish the weekly menu; a parent requests mess-off with and without enough notice', async ({ page, browser, baseURL }) => {
-  test.setTimeout(180000);
   const { db, owner$, email, tenant, campusId } = await seedFeesTenant(1, 'mess-e2e');
   const block = await owner$.rpc('create_hostel_block', { p_campus_id: campusId, p_code: 'IQ', p_name: 'Iqbal Block', p_gender: 'male', p_rooms: 2, p_beds_per_room: 4 });
   expect(block.error).toBeNull();
@@ -20,7 +20,7 @@ test('publish the weekly menu; a parent requests mess-off with and without enoug
 
   const signIn = async (p: import('@playwright/test').Page, mail: string) => {
     await p.goto('/login');
-    await p.waitForLoadState('networkidle');
+    await pageReady(p);
     await p.getByLabel('Email').fill(mail);
     await p.getByLabel('Password').fill(SEED_PASSWORD);
     await p.getByRole('button', { name: 'Sign in' }).click();
@@ -38,7 +38,7 @@ test('publish the weekly menu; a parent requests mess-off with and without enoug
     }
   }
   await page.getByTestId('publish-menu').click();
-  await expect(page.getByTestId('menu-error')).toContainText('MENU_INCOMPLETE');
+  await expect(page.getByTestId('menu-error')).toContainText('All 21 meal slots');
   await page.getByLabel('Sunday dinner', { exact: true }).fill('Biryani');
   await page.getByTestId('publish-menu').click();
   await expect(page.getByText(/published/i).first()).toBeVisible();
@@ -55,7 +55,7 @@ test('publish the weekly menu; a parent requests mess-off with and without enoug
   await form.getByLabel('First day away').fill(soon);
   await form.getByLabel('Last day away').fill(soon);
   await form.locator('button[type="submit"]').click();
-  await expect(form.getByRole('alert')).toContainText('NOTICE_PERIOD_NOT_MET');
+  await expect(form.getByRole('alert')).toContainText('It is too late to request these days');
 
   const later = new Date(Date.now() + 6 * 86_400_000).toLocaleDateString('en-CA', { timeZone: 'Asia/Karachi' });
   await form.getByLabel('First day away').fill(later);

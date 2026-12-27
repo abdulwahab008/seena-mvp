@@ -1,10 +1,10 @@
 import { test, expect } from '@playwright/test';
+import { pageReady } from './support/ready';
 import { seedFeesTenant, SEED_PASSWORD } from './support/fees-seed';
 
 // FR-G16: the weekly evaluation raises a level-1 warning below the threshold; a teacher closes it with a reason.
 
 test('a student below the minimum gets a warning that can be closed with a reason', async ({ page }) => {
-  test.setTimeout(120000);
   const { db, owner$, email, tenant, campusId, challans } = await seedFeesTenant(1, 'short-e2e');
   const enrolmentId = challans[0]!.enrolment_id;
   const { data: session } = await db.from('academic_session').select('id').eq('tenant_id', tenant).single();
@@ -22,7 +22,7 @@ test('a student below the minimum gets a warning that can be closed with a reaso
   expect(insertError).toBeNull();
 
   await page.goto('/login');
-  await page.waitForLoadState('networkidle');
+  await pageReady(page);
   await page.getByLabel('Email').fill(email);
   await page.getByLabel('Password').fill(SEED_PASSWORD);
   await page.getByRole('button', { name: 'Sign in' }).click();

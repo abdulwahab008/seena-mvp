@@ -1,9 +1,10 @@
 'use client';
 
 import * as React from 'react';
-import { Calendar as CalendarIcon, ChevronLeft, ChevronRight, X, Clock, Check } from 'lucide-react';
+import { Calendar as CalendarIcon, ChevronLeft, ChevronRight, X, Clock } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
+import { useFieldError } from '@/components/ui/field-errors';
 
 export interface DatePickerProps {
   id?: string;
@@ -19,6 +20,10 @@ export interface DatePickerProps {
   className?: string;
   required?: boolean;
   'data-testid'?: string;
+  'aria-label'?: string;
+  /** Set when the field has a message under it (see FieldMessage). */
+  'aria-invalid'?: boolean;
+  'aria-describedby'?: string;
   yearRange?: { start?: number; end?: number };
 }
 
@@ -64,20 +69,38 @@ export function DatePicker({
   name,
   value: controlledValue,
   defaultValue,
-  onChange,
+  onChange: onChangeProp,
   onBlur,
-  placeholder = 'Select date (YYYY-MM-DD)',
+  placeholder = 'Pick a date',
   min,
   max,
   disabled = false,
   className,
   required,
   'data-testid': testId,
+  'aria-label': ariaLabel,
+  'aria-invalid': ariaInvalid,
+  'aria-describedby': ariaDescribedBy,
   yearRange,
 }: DatePickerProps) {
+  // Inside a FieldErrorsScope, the message for this field's name goes under it (audit UX-08).
+  const field = useFieldError(name, id);
+  const onChange = (date: string) => {
+    field.clear();
+    onChangeProp?.(date);
+  };
   const [internalValue, setInternalValue] = React.useState<string>(controlledValue ?? defaultValue ?? '');
   const [open, setOpen] = React.useState(false);
+  const [focused, setFocused] = React.useState(false);
   const containerRef = React.useRef<HTMLDivElement>(null);
+  const inputRef = React.useRef<HTMLInputElement>(null);
+
+  // A date picked from the calendar (or cleared) is set by the component, so the browser raises
+  // no change event for it. Raise one once the new value is in the box: a filter bar listening
+  // on its form (see AutoSubmit) then applies a picked date the same way as a typed one.
+  const announceChange = () => {
+    setTimeout(() => inputRef.current?.dispatchEvent(new Event('change', { bubbles: true })), 0);
+  };
 
   const selectedDate = parseISODate(controlledValue !== undefined ? controlledValue : internalValue);
 
@@ -122,6 +145,7 @@ export function DatePicker({
     }
     onChange?.(iso);
     setOpen(false);
+    announceChange();
   };
 
   const handleClear = (e: React.MouseEvent) => {
@@ -130,6 +154,7 @@ export function DatePicker({
       setInternalValue('');
     }
     onChange?.('');
+    announceChange();
   };
 
   const handleToday = () => {
@@ -145,6 +170,7 @@ export function DatePicker({
     }
     onChange?.(iso);
     setOpen(false);
+    announceChange();
   };
 
   // Calendar calculations
@@ -161,18 +187,34 @@ export function DatePicker({
   }
 
   const currentValue = controlledValue !== undefined ? controlledValue : internalValue;
+  // The box holds 2026-12-10, which is what the forms send. While nobody is typing in it, it
+  // reads "10 Dec 2026" instead; a click or a Tab into it shows the plain value again to edit.
+  const readable = !focused && /^\d{4}-\d{2}-\d{2}$/.test(currentValue) ? formatDisplayDate(currentValue) : '';
 
   return (
     <div ref={containerRef} className={cn('relative inline-block w-full', className)}>
-      <div className="relative flex items-center w-full">
+      <div
+        className={cn(
+          'relative flex items-center w-full',
+          // Drawn by the style sheet, not as page text, so it is never mistaken for a second copy of the value.
+          readable && 'after:pointer-events-none after:absolute after:start-3 after:text-sm after:content-[attr(data-readable)]',
+          readable && disabled && 'after:opacity-50',
+        )}
+        data-readable={readable || undefined}
+      >
         {/* Real input for automation, direct typing, and form submissions */}
         <input
-          id={id}
+          ref={inputRef}
+          id={field.id}
           name={name}
           type="text"
+          data-date-field=""
+          title={readable ? `${readable}. Type a date as 15/03/2020, or pick one.` : 'Type a date as 15/03/2020, or pick one.'}
           value={currentValue}
           onChange={(e) => {
-            const val = e.target.value;
+            // People here type 15/03/1990; the form wants 1990-03-15.
+            const dmy = e.target.value.match(/^(\d{1,2})[/.-](\d{1,2})[/.-](\d{4})$/);
+            const val = dmy ? `${dmy[3]}-${dmy[2]!.padStart(2, '0')}-${dmy[1]!.padStart(2, '0')}` : e.target.value;
             if (controlledValue === undefined) {
               setInternalValue(val);
             }
@@ -184,28 +226,50 @@ export function DatePicker({
             }
           }}
           onClick={() => !disabled && setOpen(true)}
-          onBlur={onBlur}
+          onFocus={() => setFocused(true)}
+          onBlur={() => {
+            setFocused(false);
+            onBlur?.();
+          }}
+          onKeyDown={(e) => {
+            // The calendar is a help, not a trap: Escape puts it away, the down arrow brings it back.
+            if (e.key === 'Escape' && open) {
+              // Put the calendar away, and only the calendar: not the dialog the field sits in.
+              e.preventDefault();
+              e.stopPropagation();
+              setOpen(false);
+            }
+            if (e.key === 'ArrowDown' && !open && !disabled) {
+              e.preventDefault();
+              setOpen(true);
+            }
+          }}
           placeholder={placeholder}
           disabled={disabled}
           required={required}
           data-testid={testId}
+          data-compact
+          aria-label={ariaLabel}
+          aria-invalid={ariaInvalid || field.invalid}
+          aria-describedby={field.describedBy(ariaDescribedBy)}
           className={cn(
-            'flex h-10 w-full rounded-md border border-input bg-background pl-3 pr-16 py-2 text-sm ring-offset-background transition-colors',
+            'flex h-10 w-full rounded-md border border-input bg-background ps-3 pe-20 py-2 text-sm ring-offset-background transition-colors',
             'file:border-0 file:bg-transparent file:text-sm file:font-medium placeholder:text-muted-foreground',
             'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2',
             disabled && 'cursor-not-allowed opacity-50',
-            currentValue ? 'font-mono' : ''
+            currentValue ? 'font-mono' : '',
+            readable && 'text-transparent',
           )}
         />
 
         {/* Clear & Calendar action buttons */}
-        <div className="absolute right-2 flex items-center gap-1 text-muted-foreground">
+        <div className="absolute end-2 flex items-center gap-1 text-muted-foreground">
           {currentValue && !disabled && (
             <button
               type="button"
               onClick={handleClear}
-              className="rounded p-1 hover:bg-muted hover:text-foreground cursor-pointer transition-colors"
-              aria-label="Clear date"
+              className="inline-flex h-8 w-8 items-center justify-center rounded hover:bg-muted hover:text-foreground cursor-pointer transition-colors"
+              aria-label="Clear field"
             >
               <X className="h-3.5 w-3.5" />
             </button>
@@ -215,8 +279,8 @@ export function DatePicker({
             type="button"
             onClick={() => !disabled && setOpen(!open)}
             disabled={disabled}
-            aria-label="Toggle calendar date picker"
-            className="rounded p-1 hover:bg-muted hover:text-foreground cursor-pointer transition-colors"
+            aria-label="Open picker"
+            className="inline-flex h-8 w-8 items-center justify-center rounded hover:bg-muted hover:text-foreground cursor-pointer transition-colors"
           >
             <CalendarIcon className="h-4 w-4" />
           </button>
@@ -226,7 +290,7 @@ export function DatePicker({
       {/* Popover Calendar */}
       {open && (
         <div
-          className="absolute left-0 z-50 mt-1 w-72 rounded-lg border bg-popover p-3 text-popover-foreground shadow-2xl animate-in fade-in-0 zoom-in-95"
+          className="absolute start-0 z-50 mt-1 w-72 rounded-lg border bg-popover p-3 text-popover-foreground shadow-2xl animate-in fade-in-0 zoom-in-95"
           data-testid={`${testId ?? 'date-picker'}-popover`}
         >
           {/* Header Controls: Month & Year Jump */}
@@ -236,6 +300,7 @@ export function DatePicker({
               variant="outline"
               size="sm"
               className="h-7 w-7 p-0 cursor-pointer"
+              aria-label="Previous month"
               onClick={() => {
                 if (viewMonth === 0) {
                   setViewMonth(11);
@@ -251,6 +316,8 @@ export function DatePicker({
             <div className="flex items-center gap-1">
               <select
                 className="h-7 rounded border border-input bg-background px-1.5 text-xs font-medium focus:outline-none focus:ring-1 focus:ring-ring cursor-pointer"
+                title="Month shown"
+                aria-label="Month shown"
                 value={viewMonth}
                 onChange={(e) => setViewMonth(parseInt(e.target.value, 10))}
               >
@@ -263,6 +330,8 @@ export function DatePicker({
 
               <select
                 className="h-7 rounded border border-input bg-background px-1.5 text-xs font-medium focus:outline-none focus:ring-1 focus:ring-ring cursor-pointer"
+                title="Year shown"
+                aria-label="Year shown"
                 value={viewYear}
                 onChange={(e) => setViewYear(parseInt(e.target.value, 10))}
               >
@@ -279,6 +348,7 @@ export function DatePicker({
               variant="outline"
               size="sm"
               className="h-7 w-7 p-0 cursor-pointer"
+              aria-label="Next month"
               onClick={() => {
                 if (viewMonth === 11) {
                   setViewMonth(0);
@@ -319,18 +389,22 @@ export function DatePicker({
                 new Date().getFullYear() === viewYear &&
                 new Date().getMonth() === viewMonth &&
                 new Date().getDate() === day;
+              const iso = `${viewYear}-${String(viewMonth + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+              const outOfRange = (!!min && iso < min) || (!!max && iso > max);
 
               return (
                 <button
                   key={`day-${day}`}
                   type="button"
+                  disabled={outOfRange}
+                  aria-pressed={Boolean(isSelected)}
                   onClick={() => handleSelectDay(day)}
                   className={cn(
-                    'h-8 w-8 rounded-md text-xs font-medium transition-colors flex items-center justify-center mx-auto cursor-pointer',
+                    'h-8 w-8 rounded-md text-xs font-medium transition-colors flex items-center justify-center mx-auto cursor-pointer disabled:cursor-not-allowed disabled:opacity-30',
                     isSelected
-                      ? 'bg-indigo-600 text-white font-bold hover:bg-indigo-700'
+                      ? 'bg-primary text-primary-foreground font-bold hover:bg-primary/90'
                       : 'hover:bg-accent hover:text-accent-foreground',
-                    isToday && !isSelected && 'border border-indigo-600 text-indigo-600 font-semibold'
+                    isToday && !isSelected && 'border border-primary text-primary font-semibold'
                   )}
                 >
                   {day}
@@ -344,7 +418,7 @@ export function DatePicker({
             <button
               type="button"
               onClick={handleToday}
-              className="text-indigo-600 dark:text-indigo-400 hover:underline font-medium cursor-pointer"
+              className="text-primary hover:underline font-medium cursor-pointer"
             >
               Today
             </button>
@@ -358,6 +432,7 @@ export function DatePicker({
           </div>
         </div>
       )}
+      {field.node}
     </div>
   );
 }
@@ -370,11 +445,10 @@ export interface DateTimePickerProps {
   onChange?: (datetime: string) => void;
   onBlur?: () => void;
   placeholder?: string;
-  min?: string;
-  max?: string;
   disabled?: boolean;
   className?: string;
   required?: boolean;
+  'aria-label'?: string;
   'data-testid'?: string;
   yearRange?: { start?: number; end?: number };
 }
@@ -418,17 +492,22 @@ export function DateTimePicker({
   name,
   value: controlledValue,
   defaultValue,
-  onChange,
+  onChange: onChangeProp,
   onBlur,
   placeholder = 'Select date & time (YYYY-MM-DDTHH:mm)',
-  min,
-  max,
   disabled = false,
   className,
   required,
   'data-testid': testId,
+  'aria-label': ariaLabel,
   yearRange,
 }: DateTimePickerProps) {
+  // Inside a FieldErrorsScope, the message for this field's name goes under it (audit UX-08).
+  const field = useFieldError(name, id);
+  const onChange = (datetime: string) => {
+    field.clear();
+    onChangeProp?.(datetime);
+  };
   const [internalValue, setInternalValue] = React.useState<string>(controlledValue ?? defaultValue ?? '');
   const [open, setOpen] = React.useState(false);
   const containerRef = React.useRef<HTMLDivElement>(null);
@@ -549,7 +628,7 @@ export function DateTimePicker({
       <div className="relative flex items-center w-full">
         {/* Real input for direct typing, automation, and form submissions */}
         <input
-          id={id}
+          id={field.id}
           name={name}
           type="text"
           value={currentValue}
@@ -574,8 +653,12 @@ export function DateTimePicker({
           disabled={disabled}
           required={required}
           data-testid={testId}
+          data-compact
+          aria-label={ariaLabel}
+          aria-invalid={field.invalid}
+          aria-describedby={field.describedBy()}
           className={cn(
-            'flex h-9 w-full rounded-md border border-input bg-background pl-3 pr-16 py-1.5 text-xs ring-offset-background transition-colors',
+            'flex h-9 w-full rounded-md border border-input bg-background ps-3 pe-20 py-1.5 text-xs ring-offset-background transition-colors',
             'file:border-0 file:bg-transparent file:text-sm file:font-medium placeholder:text-muted-foreground',
             'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2',
             disabled && 'cursor-not-allowed opacity-50',
@@ -583,12 +666,12 @@ export function DateTimePicker({
           )}
         />
 
-        <div className="absolute right-2 flex items-center gap-1 text-muted-foreground">
+        <div className="absolute end-2 flex items-center gap-1 text-muted-foreground">
           {currentValue && !disabled && (
             <button
               type="button"
               onClick={handleClear}
-              className="rounded p-1 hover:bg-muted hover:text-foreground cursor-pointer transition-colors"
+              className="inline-flex h-8 w-8 items-center justify-center rounded hover:bg-muted hover:text-foreground cursor-pointer transition-colors"
               aria-label="Clear date & time"
             >
               <X className="h-3.5 w-3.5" />
@@ -600,7 +683,7 @@ export function DateTimePicker({
             onClick={() => !disabled && setOpen(!open)}
             disabled={disabled}
             aria-label="Toggle calendar date & time picker"
-            className="rounded p-1 hover:bg-muted hover:text-foreground cursor-pointer transition-colors"
+            className="inline-flex h-8 w-8 items-center justify-center rounded hover:bg-muted hover:text-foreground cursor-pointer transition-colors"
           >
             <CalendarIcon className="h-4 w-4" />
           </button>
@@ -618,7 +701,7 @@ export function DateTimePicker({
       {/* Calendar & Time Popover */}
       {open && (
         <div
-          className="absolute left-0 z-50 mt-1 w-[320px] rounded-xl border border-border bg-card p-3.5 text-card-foreground shadow-2xl"
+          className="absolute start-0 z-50 mt-1 w-[320px] rounded-xl border border-border bg-card p-3.5 text-card-foreground shadow-2xl"
           data-testid={`${testId ?? 'datetime-picker'}-popover`}
         >
           {/* Header Controls: Month & Year */}
@@ -628,6 +711,7 @@ export function DateTimePicker({
               variant="outline"
               size="sm"
               className="h-7 w-7 p-0 cursor-pointer"
+              aria-label="Previous month"
               onClick={() => {
                 if (viewMonth === 0) {
                   setViewMonth(11);
@@ -642,6 +726,7 @@ export function DateTimePicker({
 
             <div className="flex items-center gap-1">
               <select
+                aria-label="Month shown"
                 className="h-7 rounded border border-input bg-background px-1.5 text-xs font-medium focus:outline-none focus:ring-1 focus:ring-ring cursor-pointer"
                 value={viewMonth}
                 onChange={(e) => setViewMonth(parseInt(e.target.value, 10))}
@@ -654,6 +739,7 @@ export function DateTimePicker({
               </select>
 
               <select
+                aria-label="Year shown"
                 className="h-7 rounded border border-input bg-background px-1.5 text-xs font-medium focus:outline-none focus:ring-1 focus:ring-ring cursor-pointer"
                 value={viewYear}
                 onChange={(e) => setViewYear(parseInt(e.target.value, 10))}
@@ -671,6 +757,7 @@ export function DateTimePicker({
               variant="outline"
               size="sm"
               className="h-7 w-7 p-0 cursor-pointer"
+              aria-label="Next month"
               onClick={() => {
                 if (viewMonth === 11) {
                   setViewMonth(0);
@@ -785,9 +872,10 @@ export function DateTimePicker({
             <div className="flex items-center justify-between text-xs">
               <span className="font-semibold text-foreground flex items-center gap-1">
                 <Clock className="h-3.5 w-3.5 text-primary" />
-                Exam Start Time:
+                Time:
               </span>
               <input
+                aria-label="Time"
                 type="time"
                 value={selectedTime}
                 onChange={(e) => handleTimeChange(e.target.value)}
@@ -831,6 +919,7 @@ export function DateTimePicker({
           </div>
         </div>
       )}
+      {field.node}
     </div>
   );
 }

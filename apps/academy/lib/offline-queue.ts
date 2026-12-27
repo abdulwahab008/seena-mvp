@@ -15,6 +15,7 @@
 //
 // Every function here takes its store explicitly so the queue is unit
 // testable without a DOM, and so nothing in this module touches window.
+// The screens pass storeFor(window.localStorage, userId): one queue per person.
 
 export type QueuedMark = { enrolmentId: string; status: string; arrivalTime?: string };
 
@@ -37,6 +38,52 @@ export interface QueueStore {
 }
 
 export const OFFLINE_QUEUE_KEY = 'seena.attendance.offline-queue.v1';
+
+/**
+ * One person's own queue on a shared device.
+ *
+ * A staff-room computer or a school phone is used by several people. The queues (this one and the
+ * boarding queue in lib/transport/boarding-queue.ts) used to be one list per device, so the next
+ * person to sign in uploaded what the previous person had captured, under their own name. Wrapped
+ * in this, each person's queue lives under its own key. What somebody else captured stays where it
+ * is, untouched, until that person signs in on the device again.
+ *
+ * A queue saved before this change has no owner. It goes to whoever opens the screen first, once,
+ * which is what used to happen to every queue.
+ */
+export function storeFor(store: QueueStore, userId: string): QueueStore {
+  const own = (key: string) => `${key}:${userId}`;
+  return {
+    getItem(key) {
+      const mine = store.getItem(own(key));
+      if (mine !== null) return mine;
+      const unowned = store.getItem(key);
+      if (unowned === null || unowned === '[]') return null;
+      store.setItem(own(key), unowned);
+      store.setItem(key, '[]');
+      return unowned;
+    },
+    setItem(key, value) {
+      store.setItem(own(key), value);
+    },
+  };
+}
+
+/** How many captures other people have left waiting on this device, so the screen can say so. */
+export function waitingForOthers(storage: { length: number; key(index: number): string | null; getItem(key: string): string | null }, queueKey: string, userId: string): number {
+  let waiting = 0;
+  for (let i = 0; i < storage.length; i++) {
+    const key = storage.key(i);
+    if (!key || !key.startsWith(`${queueKey}:`) || key === `${queueKey}:${userId}`) continue;
+    try {
+      const parsed: unknown = JSON.parse(storage.getItem(key) ?? '[]');
+      if (Array.isArray(parsed)) waiting += parsed.length;
+    } catch {
+      // Someone else's unreadable queue is not this person's to count or repair.
+    }
+  }
+  return waiting;
+}
 
 export function readQueue(store: QueueStore): QueuedRegister[] {
   const raw = store.getItem(OFFLINE_QUEUE_KEY);

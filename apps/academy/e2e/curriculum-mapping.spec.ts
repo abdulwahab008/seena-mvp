@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { pageReady } from './support/ready';
 import { createClient } from '@supabase/supabase-js';
 import { randomUUID } from 'node:crypto';
 
@@ -39,54 +40,50 @@ test('an owner maps a subject onto class 9 and sees the weekly-period total upda
   const { email, password } = await seedOwnerWithSubject();
 
   await page.goto('/login');
-  await page.waitForLoadState('networkidle');
+  await pageReady(page);
   await page.getByLabel('Email').fill(email);
   await page.getByLabel('Password').fill(password);
   await page.getByRole('button', { name: 'Sign in' }).click();
   await expect(page).toHaveURL(/\/dashboard$/);
 
   await page.goto('/academic-setup/curriculum');
-  await page.waitForLoadState('networkidle');
-
-  await page.getByTestId('curriculum-class-trigger').click();
-  await page.getByRole('option', { name: 'Class 9', exact: true }).click();
+  await pageReady(page);
+  await page.getByRole('table').getByRole('button', { name: 'Class 9', exact: true }).click();
 
   await page.getByTestId('curriculum-subject-trigger').click();
   await page.getByRole('option', { name: 'Mathematics', exact: true }).click();
-  await page.getByLabel('Weekly periods').fill('6');
-  await page.getByRole('button', { name: 'Map subject' }).click();
+  await page.getByLabel('Periods a week *').fill('6');
+  await page.getByRole('button', { name: 'Add to class' }).click();
 
-  await expect(page.getByText('Mathematics mapped.')).toBeVisible();
+  await expect(page.getByText('Mathematics added.')).toBeVisible();
   const row = page.getByTestId('curriculum-row-Mathematics');
   await expect(row).toBeVisible();
   await expect(row).toContainText('6');
-  await expect(row).toContainText('Compulsory');
-  await expect(page.getByTestId('curriculum-total')).toHaveText('Total weekly periods: 6 / 40');
+  await expect(row).toContainText('Everyone');
+  await expect(page.getByTestId('curriculum-total')).toHaveText('Periods a week: 6'); // no school timings yet, so no week to compare with
 });
 
 test('submitting with no subject chosen shows a field error instead of silently doing nothing', async ({ page }) => {
   const { email, password } = await seedOwnerWithSubject();
 
   await page.goto('/login');
-  await page.waitForLoadState('networkidle');
+  await pageReady(page);
   await page.getByLabel('Email').fill(email);
   await page.getByLabel('Password').fill(password);
   await page.getByRole('button', { name: 'Sign in' }).click();
   await expect(page).toHaveURL(/\/dashboard$/);
 
   await page.goto('/academic-setup/curriculum');
-  await page.waitForLoadState('networkidle');
-
-  await page.getByTestId('curriculum-class-trigger').click();
-  await page.getByRole('option', { name: 'Class 9', exact: true }).click();
+  await pageReady(page);
+  await page.getByRole('table').getByRole('button', { name: 'Class 9', exact: true }).click();
 
   // No subject chosen, but weekly periods filled — previously this
   // silently failed react-hook-form's internal validation with no visible
   // feedback at all (AC: curriculum-mapper-silent-required-field-failure).
-  await page.getByLabel('Weekly periods').fill('6');
-  await page.getByRole('button', { name: 'Map subject' }).click();
+  await page.getByLabel('Periods a week *').fill('6');
+  await page.getByRole('button', { name: 'Add to class' }).click();
 
-  await expect(page.getByText('Choose a subject')).toBeVisible();
+  await expect(page.getByText('Choose a subject', { exact: true })).toBeVisible();
   await expect(page.getByTestId('curriculum-row-Mathematics')).not.toBeVisible();
 });
 
@@ -94,25 +91,23 @@ test('weekly periods over 12 is rejected with a visible error, not silently save
   const { email, password } = await seedOwnerWithSubject();
 
   await page.goto('/login');
-  await page.waitForLoadState('networkidle');
+  await pageReady(page);
   await page.getByLabel('Email').fill(email);
   await page.getByLabel('Password').fill(password);
   await page.getByRole('button', { name: 'Sign in' }).click();
   await expect(page).toHaveURL(/\/dashboard$/);
 
   await page.goto('/academic-setup/curriculum');
-  await page.waitForLoadState('networkidle');
-
-  await page.getByTestId('curriculum-class-trigger').click();
-  await page.getByRole('option', { name: 'Class 9', exact: true }).click();
+  await pageReady(page);
+  await page.getByRole('table').getByRole('button', { name: 'Class 9', exact: true }).click();
 
   await page.getByTestId('curriculum-subject-trigger').click();
   await page.getByRole('option', { name: 'Mathematics', exact: true }).click();
   // The old HTML max=12 was silently unenforceable (the form has
   // noValidate), and the server only rejected 0/negative — 15 used to
   // save successfully with no feedback at all.
-  await page.getByLabel('Weekly periods').fill('15');
-  await page.getByRole('button', { name: 'Map subject' }).click();
+  await page.getByLabel('Periods a week *').fill('15');
+  await page.getByRole('button', { name: 'Add to class' }).click();
 
   await expect(page.getByText('Must be at most 12')).toBeVisible();
   await expect(page.getByTestId('curriculum-row-Mathematics')).not.toBeVisible();

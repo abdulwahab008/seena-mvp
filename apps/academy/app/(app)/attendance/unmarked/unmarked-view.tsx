@@ -1,15 +1,16 @@
 'use client';
 
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { useState, useTransition } from 'react';
 import { toast } from 'sonner';
 import { runUnmarkedAttendanceCheck, type UnmarkedSection } from './actions';
 import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { DatePicker } from '@/components/ui/date-picker';
+import { todayPk } from '@/lib/dates';
 
 function todayIso() {
-  return new Date().toISOString().slice(0, 10);
+  return todayPk();
 }
 
 export function UnmarkedView({ campusId }: { campusId: string }) {
@@ -47,7 +48,7 @@ export function UnmarkedView({ campusId }: { campusId: string }) {
       </div>
 
       {ran && skipped && (
-        <p className="rounded-lg border border-amber-300 bg-amber-50 p-3 text-sm text-amber-800" data-testid="unmarked-holiday-banner">
+        <p className="rounded-lg border border-warning/30 bg-warning-muted p-3 text-sm text-foreground" data-testid="unmarked-holiday-banner">
           Skipped — {holidayReason} is a declared holiday.
         </p>
       )}
@@ -60,26 +61,26 @@ export function UnmarkedView({ campusId }: { campusId: string }) {
 
       {ran && !skipped && sections.length > 0 && (
         <div className="overflow-x-auto rounded-lg border">
-          <table className="w-full text-sm">
-            <thead>
-              <tr className="border-b bg-muted/50 text-left">
-                <th className="p-2">Section</th>
-                <th className="p-2">Class teacher</th>
-                <th className="p-2">Status</th>
-              </tr>
-            </thead>
-            <tbody>
+          <Table>
+            <TableHeader>
+              <TableRow>
+                <TableHead>Section</TableHead>
+                <TableHead>Class teacher</TableHead>
+                <TableHead>Status</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
               {sections.map((s) => (
-                <tr key={s.sectionId} className="border-b" data-testid={`unmarked-row-${s.sectionId}`}>
-                  <td className="p-2">{s.sectionLabel}</td>
-                  <td className="p-2">{s.classTeacherName}</td>
-                  <td className="p-2" data-testid={`unmarked-status-${s.sectionId}`}>
+                <TableRow key={s.sectionId} data-testid={`unmarked-row-${s.sectionId}`}>
+                  <TableCell>{s.sectionLabel}</TableCell>
+                  <TableCell>{s.classTeacherName}</TableCell>
+                  <TableCell data-testid={`unmarked-status-${s.sectionId}`}>
                     {s.status}
-                  </td>
-                </tr>
+                  </TableCell>
+                </TableRow>
               ))}
-            </tbody>
-          </table>
+            </TableBody>
+          </Table>
         </div>
       )}
     </div>

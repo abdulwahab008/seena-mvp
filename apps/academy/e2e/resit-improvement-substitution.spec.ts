@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { pageReady } from './support/ready';
 import { seedFeesTenant, SEED_PASSWORD } from './support/fees-seed';
 
 // FR-J14: re-sit and improvement attempts kept beside the original.
@@ -9,7 +10,6 @@ import { seedFeesTenant, SEED_PASSWORD } from './support/fees-seed';
 //        exception.
 
 test('a failed paper is re-sat and published capped at the pass mark; an exception unlocks an absentee', async ({ page }) => {
-  test.setTimeout(150000);
   const { db, email, tenant, campusId, challans } = await seedFeesTenant(2, 'resit-e2e');
   const { data: session } = await db.from('academic_session').select('id').eq('tenant_id', tenant).single();
   const { data: section } = await db.from('class_section').select('id, class_level_id').eq('tenant_id', tenant).single();
@@ -48,7 +48,7 @@ test('a failed paper is re-sat and published capped at the pass mark; an excepti
   expect(resultError).toBeNull();
 
   await page.goto('/login');
-  await page.waitForLoadState('networkidle');
+  await pageReady(page);
   await page.getByLabel('Email').fill(email);
   await page.getByLabel('Password').fill(SEED_PASSWORD);
   await page.getByRole('button', { name: 'Sign in' }).click();

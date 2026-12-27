@@ -2,14 +2,16 @@
 
 import { useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
-import { useForm } from 'react-hook-form';
+import { useForm, Controller } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { toast } from 'sonner';
-import { houseMoveSchema, housePointsSchema, houseSchema, type HouseInput, type HouseMoveInput, type HousePointsInput } from '@/lib/validation';
+import { houseMoveSchema, housePointsSchema, houseSchema, type HouseInput, type HouseMoveInput, type HousePointsInput } from '@/lib/validation/students';
 import { autoAssign, awardPoints, createHouse, deleteHouse, moveStudent, setBalancing, type AutoAssignResult } from './actions';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { DatePicker } from '@/components/ui/date-picker';
+import { StudentGrInput } from '@/components/ui/student-gr-input';
 
 function useRun() {
   const router = useRouter();
@@ -54,6 +56,7 @@ export function HouseForm({ campusId }: { campusId: string }) {
       <div className="space-y-1 sm:col-span-2">
         <Label htmlFor="houseMotto">Motto (optional)</Label>
         <Input id="houseMotto" {...form.register('motto')} />
+        {form.formState.errors.motto && <p className="text-xs text-destructive">{form.formState.errors.motto.message}</p>}
       </div>
       {error && <p role="alert" className="text-sm text-destructive sm:col-span-4" data-testid="house-error">{error}</p>}
       <div className="sm:col-span-4">
@@ -104,7 +107,7 @@ export function DeleteHouseButton({ houseId }: { houseId: string }) {
       <Button size="sm" variant="outline" disabled={pending} onClick={() => run(() => deleteHouse(houseId), 'House deleted.')}>
         Delete
       </Button>
-      {error && <span role="alert" className="ml-2 text-xs text-destructive">{error}</span>}
+      {error && <span role="alert" className="ms-2 text-xs text-destructive">{error}</span>}
     </span>
   );
 }
@@ -117,7 +120,7 @@ export function MoveForm({ houses }: { houses: HouseOption[] }) {
     <form onSubmit={onSubmit} className="grid gap-3 sm:grid-cols-4" noValidate>
       <div className="space-y-1">
         <Label htmlFor="moveGr">GR number</Label>
-        <Input id="moveGr" {...form.register('grNumber')} />
+        <StudentGrInput id="moveGr" {...form.register('grNumber')} />
         {form.formState.errors.grNumber && <p className="text-xs text-destructive">{form.formState.errors.grNumber.message}</p>}
       </div>
       <div className="space-y-1">
@@ -132,7 +135,8 @@ export function MoveForm({ houses }: { houses: HouseOption[] }) {
       </div>
       <div className="space-y-1">
         <Label htmlFor="moveDate">Effective from</Label>
-        <Input id="moveDate" type="date" {...form.register('effectiveDate')} />
+        <Controller control={form.control} name="effectiveDate" render={({ field }) => <DatePicker id="moveDate" value={field.value ?? ''} onChange={field.onChange} onBlur={field.onBlur} />} />
+        {form.formState.errors.effectiveDate && <p className="text-xs text-destructive">{form.formState.errors.effectiveDate.message}</p>}
       </div>
       {error && <p role="alert" className="text-sm text-destructive sm:col-span-4" data-testid="move-error">{error}</p>}
       <div className="sm:col-span-4">
@@ -152,16 +156,18 @@ export function PointsForm() {
     <form onSubmit={onSubmit} className="grid gap-3 sm:grid-cols-5" noValidate>
       <div className="space-y-1">
         <Label htmlFor="ptGr">GR number</Label>
-        <Input id="ptGr" {...form.register('grNumber')} />
+        <StudentGrInput id="ptGr" {...form.register('grNumber')} />
         {form.formState.errors.grNumber && <p className="text-xs text-destructive">{form.formState.errors.grNumber.message}</p>}
       </div>
       <div className="space-y-1">
         <Label htmlFor="ptPoints">Points</Label>
         <Input id="ptPoints" type="number" {...form.register('points', { valueAsNumber: true })} />
+        {form.formState.errors.points && <p className="text-xs text-destructive">{form.formState.errors.points.message}</p>}
       </div>
       <div className="space-y-1">
         <Label htmlFor="ptDate">Date earned</Label>
-        <Input id="ptDate" type="date" {...form.register('awardedOn')} />
+        <Controller control={form.control} name="awardedOn" render={({ field }) => <DatePicker id="ptDate" value={field.value ?? ''} onChange={field.onChange} onBlur={field.onBlur} />} />
+        {form.formState.errors.awardedOn && <p className="text-xs text-destructive">{form.formState.errors.awardedOn.message}</p>}
       </div>
       <div className="space-y-1">
         <Label htmlFor="ptCat">Category</Label>
@@ -175,6 +181,7 @@ export function PointsForm() {
       <div className="space-y-1">
         <Label htmlFor="ptNote">Note</Label>
         <Input id="ptNote" {...form.register('note')} />
+        {form.formState.errors.note && <p className="text-xs text-destructive">{form.formState.errors.note.message}</p>}
       </div>
       {error && <p role="alert" className="text-sm text-destructive sm:col-span-5" data-testid="points-error">{error}</p>}
       <div className="sm:col-span-5">

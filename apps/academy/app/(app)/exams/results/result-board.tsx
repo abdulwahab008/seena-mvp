@@ -1,7 +1,8 @@
 'use client';
 
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { useState } from 'react';
-import Link from 'next/link';
+import Link from '@/components/app-link';
 import { toast } from 'sonner';
 import { computeSubjectResults, readResultSheet } from './actions';
 import type { MarkSectionOption } from '@/lib/exams/mark-query';
@@ -9,6 +10,7 @@ import type { SubjectResultRow, SubjectResultSheet } from '@/lib/exams/result-qu
 import { resultDisplay } from '@/lib/exams/result-query';
 import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
+import { formatDateTimePk } from '@/lib/dates';
 
 /**
  * FR-J02's board: one section's candidates, their computed subjects, and the
@@ -73,6 +75,7 @@ export function ResultBoard({ examTermId, termName, sections }: Props) {
             onChange={(e) => {
               setSectionId(e.target.value);
               setSheet(null);
+              if (e.target.value) void load(e.target.value);
             }}
           >
             <option value="">Choose a section…</option>
@@ -99,8 +102,9 @@ export function ResultBoard({ examTermId, termName, sections }: Props) {
               </p>
             ) : (
               <p className="text-destructive" data-testid="result-no-scale">
-                No grade scale is configured for {sheet.board}. Marks can still be signed off, but nothing can be
-                graded until one exists —{' '}
+                No grade scale for {sheet.board} covers this session. Marks can still be signed off, but nothing can be
+                graded until one does. A scale only counts from its &quot;Effective from&quot; date, which must be on or
+                before the session&apos;s first day —{' '}
                 <Link href="/exams/grading" className="underline">
                   configure it here
                 </Link>
@@ -136,7 +140,7 @@ export function ResultBoard({ examTermId, termName, sections }: Props) {
           ) : (
             <div className="space-y-4">
               <p className="text-xs text-muted-foreground" data-testid="result-computed-at">
-                Computed {sheet.computed_at ? new Date(sheet.computed_at).toLocaleString() : '—'}
+                Computed {sheet.computed_at ? formatDateTimePk(sheet.computed_at) : '—'}
               </p>
               {sheet.candidates.map((c) => (
                 <div key={c.enrolment_id} className="space-y-2 rounded-md border p-4" data-testid={`result-${c.gr_number}`}>
@@ -156,35 +160,35 @@ export function ResultBoard({ examTermId, termName, sections }: Props) {
                     )}
                   </div>
 
-                  <table className="w-full text-sm">
-                    <thead className="text-left text-muted-foreground">
-                      <tr>
-                        <th className="py-1">Subject</th>
-                        <th className="py-1">Obtained</th>
-                        <th className="py-1">Out of</th>
-                        <th className="py-1">%</th>
-                        <th className="py-1">Grade</th>
-                        <th className="py-1">GPA</th>
-                        <th className="py-1">Result</th>
-                      </tr>
-                    </thead>
-                    <tbody>
+                  <Table compact>
+                    <TableHeader>
+                      <TableRow>
+                        <TableHead>Subject</TableHead>
+                        <TableHead>Obtained</TableHead>
+                        <TableHead>Out of</TableHead>
+                        <TableHead>%</TableHead>
+                        <TableHead>Grade</TableHead>
+                        <TableHead>GPA</TableHead>
+                        <TableHead>Result</TableHead>
+                      </TableRow>
+                    </TableHeader>
+                    <TableBody>
                       {c.subjects.map((row) => (
-                        <tr key={row.subject_id} data-testid={`result-${c.gr_number}-${row.subject_name}`}>
-                          <td className="py-1 font-medium">
+                        <TableRow key={row.subject_id} data-testid={`result-${c.gr_number}-${row.subject_name}`}>
+                          <TableCell className="font-medium">
                             {row.subject_name}
                             {row.is_stale && (
-                              <span className="ml-2 text-xs text-destructive" data-testid={`result-stale-${c.gr_number}-${row.subject_name}`}>
+                              <span className="ms-2 text-xs text-destructive" data-testid={`result-stale-${c.gr_number}-${row.subject_name}`}>
                                 stale
                               </span>
                             )}
-                          </td>
-                          <td className="py-1">{Number(row.obtained).toFixed(2)}</td>
-                          <td className="py-1">{row.max_marks}</td>
-                          <td className="py-1">{pct(row)}</td>
-                          <td className="py-1">{resultDisplay(row)}</td>
-                          <td className="py-1">{row.gpa_point === null ? '—' : Number(row.gpa_point).toFixed(2)}</td>
-                          <td className="py-1">
+                          </TableCell>
+                          <TableCell>{Number(row.obtained).toFixed(2)}</TableCell>
+                          <TableCell>{row.max_marks}</TableCell>
+                          <TableCell>{pct(row)}</TableCell>
+                          <TableCell>{resultDisplay(row)}</TableCell>
+                          <TableCell>{row.gpa_point === null ? '—' : Number(row.gpa_point).toFixed(2)}</TableCell>
+                          <TableCell>
                             {row.is_pass === null ? (
                               <span className="text-muted-foreground">
                                 {row.report_symbol === 'EX'
@@ -209,11 +213,11 @@ export function ResultBoard({ examTermId, termName, sections }: Props) {
                                 )}
                               </span>
                             )}
-                          </td>
-                        </tr>
+                          </TableCell>
+                        </TableRow>
                       ))}
-                    </tbody>
-                  </table>
+                    </TableBody>
+                  </Table>
                 </div>
               ))}
             </div>

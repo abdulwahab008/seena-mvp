@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { pageReady } from './support/ready';
 import { createClient } from '@supabase/supabase-js';
 import { randomUUID } from 'node:crypto';
 
@@ -157,25 +158,25 @@ test('an owner builds a parallel elective block, sees both members share the cel
   const { ownerEmail, password, versionId, sectionId } = await seedTenant();
 
   await page.goto('/login');
-  await page.waitForLoadState('networkidle');
+  await pageReady(page);
   await page.getByLabel('Email').fill(ownerEmail);
   await page.getByLabel('Password').fill(password);
   await page.getByRole('button', { name: 'Sign in' }).click();
   await expect(page).toHaveURL(/\/dashboard$/);
 
   await page.goto(`/academic-setup/timetable?version=${versionId}&section=${sectionId}`);
-  await page.waitForLoadState('networkidle');
+  await pageReady(page);
 
   // A plain, ordinary period first — proves the new toggle doesn't disturb
   // the existing non-elective flow.
   await page.getByTestId('slot-subject-trigger').click();
-  await page.getByRole('option', { name: 'Maths (MATH)' }).click();
+  await page.getByRole('option', { name: 'Maths' }).click();
   await page.getByTestId('slot-weekday-trigger').click();
   await page.getByRole('option', { name: 'Monday', exact: true }).click();
   await page.getByTestId('slot-period-input').fill('1');
   await page.getByTestId('save-slot-button').click();
-  await expect(page.getByText('Slot saved.').last()).toBeVisible();
-  await expect(page.getByTestId('grid-cell-1-1')).toContainText('MATH');
+  await expect(page.getByText('Period saved.').last()).toBeVisible();
+  await expect(page.getByTestId('grid-cell-1-1')).toContainText('Maths');
   await expect(page.getByTestId('slot-elective-toggle')).not.toBeChecked();
 
   // AC2: start a genuine parallel elective block — Computer Science first.
@@ -185,17 +186,17 @@ test('an owner builds a parallel elective block, sees both members share the cel
   await page.getByTestId('slot-elective-toggle').check();
   await page.getByTestId('slot-elective-bucket-input').fill('1');
   await page.getByTestId('slot-subject-trigger').click();
-  await page.getByRole('option', { name: 'Computer Science (CS)' }).click();
+  await page.getByRole('option', { name: 'Computer Science' }).click();
   await page.getByTestId('slot-staff-trigger').click();
   await page.getByRole('option', { name: 'CS Teacher' }).click();
   await page.getByTestId('slot-room-trigger').click();
   await page.getByRole('option', { name: 'Room 1 (R1)' }).click();
   await page.getByTestId('save-slot-button').click();
-  await expect(page.getByText('Slot saved.').last()).toBeVisible();
+  await expect(page.getByText('Period saved.').last()).toBeVisible();
 
   let cell = page.getByTestId('grid-cell-1-2');
-  await expect(cell).toContainText('CS');
-  await expect(cell).toContainText('(bucket 1)');
+  await expect(cell).toContainText('Computer Science');
+  await expect(cell).toContainText('(group 1)');
   await expect(cell).toContainText('R1');
 
   // AC2/AC4: returning to that exact cell auto-joins the existing group —
@@ -209,27 +210,27 @@ test('an owner builds a parallel elective block, sees both members share the cel
   // Biology joins as the block's second, independent member — its own
   // teacher and room, no clash with CS's.
   await page.getByTestId('slot-subject-trigger').click();
-  await page.getByRole('option', { name: 'Biology (BIO)' }).click();
+  await page.getByRole('option', { name: 'Biology' }).click();
   await page.getByTestId('slot-staff-trigger').click();
   await page.getByRole('option', { name: 'Bio Teacher' }).click();
   await page.getByTestId('slot-room-trigger').click();
   await page.getByRole('option', { name: 'Room 2 (R2)' }).click();
   await page.getByTestId('save-slot-button').click();
-  await expect(page.getByText('Slot saved.').last()).toBeVisible();
+  await expect(page.getByText('Period saved.').last()).toBeVisible();
 
   cell = page.getByTestId('grid-cell-1-2');
-  await expect(cell).toContainText('CS');
-  await expect(cell).toContainText('BIO');
+  await expect(cell).toContainText('Computer Science');
+  await expect(cell).toContainText('Biology');
   await expect(cell).toContainText('R1');
   await expect(cell).toContainText('R2');
 
   // AC: clear_timetable_slot() removes the whole cell by weekday/period —
   // both parallel members disappear together, in one click.
   await page.getByTestId('clear-slot-1-2').click();
-  await expect(page.getByText('Slot cleared.')).toBeVisible();
+  await expect(page.getByText('Period cleared.')).toBeVisible();
   await expect(page.getByTestId('grid-cell-1-2')).toContainText('Free');
   // The unrelated plain Monday-period-1 slot is untouched by the clear.
-  await expect(page.getByTestId('grid-cell-1-1')).toContainText('MATH');
+  await expect(page.getByTestId('grid-cell-1-1')).toContainText('Maths');
 });
 
 test('AC1: a direct plain write into a cell already committed to a parallel block is rejected with SECTION_CLASH', async () => {
@@ -279,7 +280,7 @@ test('AC3: a student picks one elective per bucket on their profile, and the cho
   const { ownerEmail, password } = await seedTenant();
 
   await page.goto('/login');
-  await page.waitForLoadState('networkidle');
+  await pageReady(page);
   await page.getByLabel('Email').fill(ownerEmail);
   await page.getByLabel('Password').fill(password);
   await page.getByRole('button', { name: 'Sign in' }).click();
@@ -289,21 +290,17 @@ test('AC3: a student picks one elective per bucket on their profile, and the cho
   // seed insert can't carry the tenant claim they check, so the student is
   // admitted and enrolled through the real UI, same as every other e2e
   // spec in this codebase that needs a real enrolment.
-  await page.goto('/students');
-  await page.waitForLoadState('networkidle');
+  await page.goto('/students?admit=1');
+  await pageReady(page);
   await page.getByTestId('student-gender-trigger').click();
   await page.getByRole('option', { name: 'Male', exact: true }).click();
   await page.getByLabel('Name', { exact: true }).fill('Elective Kid');
   await page.getByLabel('Date of birth').fill('2015-01-01');
+  await page.getByTestId('student-section-trigger').click();
+  await page.getByRole('option', { name: 'Class 1 A', exact: true }).click();
   await page.getByRole('button', { name: 'Admit student' }).click();
   await expect(page.getByText('Elective Kid admitted.')).toBeVisible();
   await expect(page).toHaveURL(/\/students\/[0-9a-f-]+$/);
-
-  await page.getByTestId('enrol-section-trigger').click();
-  await page.getByRole('option', { name: 'Class 1 · A' }).click();
-  await page.getByRole('button', { name: 'Enrol into section' }).click();
-  await expect(page.getByText('Enrolled.')).toBeVisible();
-  await page.waitForLoadState('networkidle');
 
   const bucket = page.getByTestId('elective-bucket-1');
   await expect(bucket).toBeVisible();
@@ -315,7 +312,7 @@ test('AC3: a student picks one elective per bucket on their profile, and the cho
   // Reload — the saved choice is read back from the database, not just
   // held in local form state.
   await page.reload();
-  await page.waitForLoadState('networkidle');
+  await pageReady(page);
   await expect(page.getByTestId('elective-bucket-1-trigger')).toContainText('Computer Science (CS)');
 
   // Switching to the other option in the same bucket updates in place —
@@ -325,6 +322,6 @@ test('AC3: a student picks one elective per bucket on their profile, and the cho
   await page.getByTestId('elective-bucket-1').getByRole('button', { name: 'Save' }).click();
   await expect(page.getByText('Elective choice saved.').last()).toBeVisible();
   await page.reload();
-  await page.waitForLoadState('networkidle');
+  await pageReady(page);
   await expect(page.getByTestId('elective-bucket-1-trigger')).toContainText('Biology (BIO)');
 });

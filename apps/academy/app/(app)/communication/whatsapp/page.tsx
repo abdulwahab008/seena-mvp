@@ -1,9 +1,10 @@
 import { Metadata } from 'next';
 import { getWhatsAppComplianceData } from './actions';
+import { showTestTools } from '@/lib/test-tools';
 import { WhatsAppComplianceDesk } from './wa-compliance-desk';
 
 export const metadata: Metadata = {
-  title: 'WhatsApp Compliance & Session Desk | Communication | Seena Academy',
+  title: 'WhatsApp Compliance & Session Desk',
 };
 
 export default async function CommunicationWhatsAppPage() {
@@ -11,7 +12,7 @@ export default async function CommunicationWhatsAppPage() {
 
   return (
     <div className="space-y-6">
-      <WhatsAppComplianceDesk initialData={data} />
+      <WhatsAppComplianceDesk initialData={data} testTools={showTestTools()} />
     </div>
   );
 }

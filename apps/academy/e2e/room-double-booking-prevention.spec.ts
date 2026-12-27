@@ -1,4 +1,5 @@
 import { test, expect, type Page } from '@playwright/test';
+import { pageReady } from './support/ready';
 import { createClient } from '@supabase/supabase-js';
 import { randomUUID } from 'node:crypto';
 
@@ -131,7 +132,7 @@ test('a different subject clashes with an occupied room, but the same subject co
   const { ownerEmail, password, versionId, sectionAId, sectionBId } = await seedTenant();
 
   await page.goto('/login');
-  await page.waitForLoadState('networkidle');
+  await pageReady(page);
   await page.getByLabel('Email').fill(ownerEmail);
   await page.getByLabel('Password').fill(password);
   await page.getByRole('button', { name: 'Sign in' }).click();
@@ -139,22 +140,22 @@ test('a different subject clashes with an occupied room, but the same subject co
 
   // Section A books Islamiyat in the Hall.
   await page.goto(`/academic-setup/timetable?version=${versionId}&section=${sectionAId}`);
-  await page.waitForLoadState('networkidle');
+  await pageReady(page);
 
-  await selectOption(page, 'slot-subject-trigger', 'Islamiyat (ISL)');
+  await selectOption(page, 'slot-subject-trigger', 'Islamiyat');
   await selectOption(page, 'slot-room-trigger', 'The Hall (HALL)');
   await selectOption(page, 'slot-weekday-trigger', 'Monday', true);
   await page.getByTestId('slot-period-input').fill('1');
   await page.getByTestId('save-slot-button').click();
-  await expect(page.getByText('Slot saved.').last()).toBeVisible();
-  await expect(page.getByTestId('grid-cell-1-1')).toContainText('ISL');
+  await expect(page.getByText('Period saved.').last()).toBeVisible();
+  await expect(page.getByTestId('grid-cell-1-1')).toContainText('Islamiyat');
 
   // AC1: section B tries a DIFFERENT subject in the same room at the same
   // time — rejected, naming section A and the clash time.
   await page.goto(`/academic-setup/timetable?version=${versionId}&section=${sectionBId}`);
-  await page.waitForLoadState('networkidle');
+  await pageReady(page);
 
-  await selectOption(page, 'slot-subject-trigger', 'Physics (PHY)');
+  await selectOption(page, 'slot-subject-trigger', 'Physics');
   await selectOption(page, 'slot-room-trigger', 'The Hall (HALL)');
   await selectOption(page, 'slot-weekday-trigger', 'Monday', true);
   await page.getByTestId('slot-period-input').fill('1');
@@ -164,13 +165,13 @@ test('a different subject clashes with an occupied room, but the same subject co
 
   // AC2: the SAME subject for section B is a deliberate combined lecture
   // — it saves, no clash.
-  await selectOption(page, 'slot-subject-trigger', 'Islamiyat (ISL)');
+  await selectOption(page, 'slot-subject-trigger', 'Islamiyat');
   await selectOption(page, 'slot-room-trigger', 'The Hall (HALL)');
   await selectOption(page, 'slot-weekday-trigger', 'Monday', true);
   await page.getByTestId('slot-period-input').fill('1');
   await page.getByTestId('save-slot-button').click();
-  await expect(page.getByText('Slot saved.').last()).toBeVisible();
-  await expect(page.getByTestId('grid-cell-1-1')).toContainText('ISL');
+  await expect(page.getByText('Period saved.').last()).toBeVisible();
+  await expect(page.getByTestId('grid-cell-1-1')).toContainText('Islamiyat');
 
   // AC4: 40 (A) + 40 (B) = 80 against the Hall's own capacity of 50 — a
   // visible warning, not a block. Visible from either section's own view,
@@ -180,6 +181,6 @@ test('a different subject clashes with an occupied room, but the same subject co
   await expect(warning).toContainText('80/50');
 
   await page.goto(`/academic-setup/timetable?version=${versionId}&section=${sectionAId}`);
-  await page.waitForLoadState('networkidle');
+  await pageReady(page);
   await expect(page.getByTestId('room-capacity-warning-1-1')).toContainText('80/50');
 });

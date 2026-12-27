@@ -53,8 +53,8 @@ end $$;
 reset role;
 
 -- a published timetable for that weekday: 8 periods, period 6 is an elective block (CS or Advanced Maths)
-insert into public.timetable_version (tenant_id, campus_id, session_id, shift, name, status, published_at, version_no)
-values (:'tenant_id', :'campus_id', :'session_id', 'MORNING', 'Period test', 'PUBLISHED', now(), 1) returning id as ver \gset
+insert into public.timetable_version (tenant_id, campus_id, session_id, shift, name, status, published_at, version_no, effective_from)
+values (:'tenant_id', :'campus_id', :'session_id', 'MORNING', 'Period test', 'PUBLISHED', now(), 1, :'d'::date - 30) returning id as ver \gset
 insert into public.timetable_parallel_group (tenant_id, campus_id, timetable_version_id, section_id, weekday, period_no, elective_bucket)
 values (:'tenant_id', :'campus_id', :'ver', :'section_id', :'dow', 6, 1) returning id as grp \gset
 insert into public.timetable_slot (tenant_id, campus_id, timetable_version_id, section_id, weekday, period_no, subject_id, staff_id, elective_bucket, parallel_group_id)

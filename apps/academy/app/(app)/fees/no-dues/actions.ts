@@ -13,13 +13,16 @@ import {
   type NoDuesItemInput,
   type RecordDepositInput,
   type StartClearanceInput,
-} from '@/lib/validation';
+} from '@/lib/validation/fees';
+import { unexpected } from '@/lib/observability/unexpected';
 
 type Result = { error: string | null };
 
 const MESSAGES: [string, string][] = [
+  ['REASON_MIN_LENGTH_20', 'Give a reason of at least 20 characters.'],
   ['ENROLMENT_NOT_FOUND', 'No active enrolment found for that GR number.'],
   ['DEPOSIT_ALREADY_HELD', 'This student already has a deposit on hold.'],
+  ['DATE_IN_FUTURE', 'The date received cannot be in the future.'],
   ['NO_DEPOSIT_HELD', 'No deposit is held for this student.'],
   ['NO_DEPOSIT_AVAILABLE', 'There is no deposit available to net against.'],
   ['NOTHING_TO_NET', 'There is nothing left to net.'],
@@ -34,7 +37,7 @@ const MESSAGES: [string, string][] = [
   ['INSTRUMENT_REFERENCE_REQUIRED', 'A cheque or transfer needs its reference number.'],
   ['FORBIDDEN', 'You do not have permission for this step.'],
 ];
-const mapError = (message: string) => MESSAGES.find(([k]) => message.includes(k))?.[1] ?? 'Something went wrong. Please try again.';
+const mapError = (message: string) => MESSAGES.find(([k]) => message.includes(k))?.[1] ?? unexpected(message, 'fees/no-dues');
 const toPaisa = (pkr: number) => Math.round(pkr * 100);
 const first = (z_: { error: z.ZodError | undefined }) => z_.error?.issues[0]?.message ?? 'Invalid input.';
 
@@ -42,7 +45,7 @@ async function enrolmentForGr(grNumber: string): Promise<string | null> {
   const supabase = await supabaseServer();
   const { data } = await supabase.from('student').select('id').eq('gr_number', grNumber).maybeSingle();
   if (!data) return null;
-  const { data: enrol } = await supabase.from('enrolment').select('id').eq('student_id', data.id).eq('status', 'active').maybeSingle();
+  const { data: enrol } = await supabase.from('enrolment').select('id').eq('student_id', data.id).eq('status', 'active').eq('is_current', true).maybeSingle();
   return enrol?.id ?? null;
 }
 
@@ -109,4 +112,9 @@ export async function disburseRefund(input: DisburseDepositInput): Promise<Resul
   const p = disburseDepositSchema.safeParse(input);
   if (!p.success) return { error: first(p) };
   return run((s) => s.rpc('disburse_deposit_refund', { p_enrolment_id: p.data.enrolmentId, p_instrument_type: p.data.instrumentType, p_instrument_ref: p.data.instrumentRef }));
+}
+
+export async function forfeitDeposit(enrolmentId: string, reason: string): Promise<Result> {
+  if (!z.string().uuid().safeParse(enrolmentId).success) return { error: 'Invalid enrolment.' };
+  return run((s) => s.rpc('forfeit_security_deposit', { p_enrolment_id: enrolmentId, p_reason: reason }));
 }

@@ -1,6 +1,8 @@
 import { test, expect } from '@playwright/test';
+import { pageReady } from './support/ready';
 import { createClient } from '@supabase/supabase-js';
 import { randomUUID } from 'node:crypto';
+import { pkNow } from './support/pk-time';
 
 const SUPABASE_URL = process.env.NEXT_PUBLIC_SUPABASE_URL ?? 'http://127.0.0.1:54321';
 const SERVICE_ROLE_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY!;
@@ -13,7 +15,7 @@ const SERVICE_ROLE_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY!;
 // arrears_carry_forward.test.sql's own header) and to the fee generated-
 // result assertion in late-fee-rules.spec.ts.
 function monthOffset(offset: number): string {
-  const now = new Date();
+  const now = pkNow();
   const d = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() + offset, 1));
   return d.toISOString().slice(0, 7);
 }
@@ -134,29 +136,26 @@ test('an unpaid challan carries forward as arrears on the next month, and clears
   const { email, password } = await seedOwnerWithPublishedStructure();
 
   await page.goto('/login');
-  await page.waitForLoadState('networkidle');
+  await pageReady(page);
   await page.getByLabel('Email').fill(email);
   await page.getByLabel('Password').fill(password);
   await page.getByRole('button', { name: 'Sign in' }).click();
   await expect(page).toHaveURL(/\/dashboard$/);
 
-  await page.goto('/students');
-  await page.waitForLoadState('networkidle');
+  await page.goto('/students?admit=1');
+  await pageReady(page);
   await page.getByTestId('student-gender-trigger').click();
   await page.getByRole('option', { name: 'Male', exact: true }).click();
   await page.getByLabel('Name', { exact: true }).fill('Arrears Carry Child');
   await page.getByLabel('Date of birth').fill('2015-04-12');
+  await page.getByTestId('student-section-trigger').click();
+  await page.getByRole('option', { name: 'Class 1 A', exact: true }).click();
   await page.getByRole('button', { name: 'Admit student' }).click();
   await expect(page).toHaveURL(/\/students\/[0-9a-f-]+$/);
   const studentUrl = page.url();
 
-  await page.getByTestId('enrol-section-trigger').click();
-  await page.getByRole('option', { name: 'Class 1 · A' }).click();
-  await page.getByRole('button', { name: 'Enrol into section' }).click();
-  await expect(page.getByText('Enrolled.')).toBeVisible();
-
   await page.goto('/fees/challans');
-  await page.waitForLoadState('networkidle');
+  await pageReady(page);
 
   // Month 1 is left unpaid on purpose.
   await page.getByTestId('challan-period-input').fill(MONTH1);
@@ -176,7 +175,7 @@ test('an unpaid challan carries forward as arrears on the next month, and clears
   // Pay the full arrears-inclusive net payable — it reaches back and
   // settles July too, via the ordinary payment waterfall.
   await page.goto(studentUrl);
-  await page.waitForLoadState('networkidle');
+  await pageReady(page);
   await page.getByTestId('payment-amount-input').fill('16500');
   await page.getByTestId('record-payment-button').click();
   await expect(page.getByText('Payment recorded and allocated.')).toBeVisible();
@@ -184,7 +183,7 @@ test('an unpaid challan carries forward as arrears on the next month, and clears
 
   // Month 3 now shows zero arrears.
   await page.goto('/fees/challans');
-  await page.waitForLoadState('networkidle');
+  await pageReady(page);
   await page.getByTestId('challan-period-input').fill(MONTH3);
   await page.getByTestId('generate-button').click();
   await expect(page.getByText('Challans generated.')).toBeVisible();

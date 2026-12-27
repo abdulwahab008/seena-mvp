@@ -1,22 +1,23 @@
 'use client';
 
 import { useRef, useState, useTransition } from 'react';
-import { useRouter } from 'next/navigation';
-import { useForm } from 'react-hook-form';
+import { useForm, Controller } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { toast } from 'sonner';
-import { leaveApplicationSchema, type LeaveApplicationInput } from '@/lib/validation';
+import { leaveApplicationSchema, type LeaveApplicationInput } from '@/lib/validation/accounts';
+import { toPkDate } from '@/lib/dates';
 import { t, type Lang, type MessageKey } from '@/lib/i18n/messages';
 import { cancelLeave, submitLeave, type LeaveResult } from './actions';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { DatePicker } from '@/components/ui/date-picker';
+import { SelectFinder } from '@/components/ui/select-finder';
 
 const CATEGORIES = ['medical', 'family', 'travel', 'religious', 'other'] as const;
 const selectClass = 'h-10 w-full rounded-md border bg-background px-3 text-sm';
 
 export function LeaveForm({ lang, students }: { lang: Lang; students: { enrolmentId: string; label: string }[] }) {
-  const router = useRouter();
   const fileRef = useRef<HTMLInputElement>(null);
   const [pending, startTransition] = useTransition();
   const [result, setResult] = useState<LeaveResult | null>(null);
@@ -34,14 +35,17 @@ export function LeaveForm({ lang, students }: { lang: Lang; students: { enrolmen
       fd.set('toDate', v.toDate);
       fd.set('category', v.category);
       fd.set('remarks', v.remarks ?? '');
-      for (const f of Array.from(fileRef.current?.files ?? [])) fd.append('files', f);
-      const r = await submitLeave(fd);
+      const files = Array.from(fileRef.current?.files ?? []);
+      // The server never receives a request over its 12 MB body limit, so such uploads must be stopped here or the form just hangs.
+      if (files.reduce((n, f) => n + f.size, 0) > 11.5 * 1024 * 1024) return void toast.error(t(lang, 'leave.errTotalTooLarge'));
+      for (const f of files) fd.append('files', f);
+      const r = await submitLeave(fd).catch(() => null);
+      if (!r) return void toast.error(t(lang, 'leave.errGeneric'));
       setResult(r);
       if (!r.error) {
         toast.success(t(lang, 'leave.submitted'));
         form.reset({ ...v, fromDate: '', toDate: '', remarks: '' });
         if (fileRef.current) fileRef.current.value = '';
-        router.refresh();
       }
     }),
   );
@@ -58,17 +62,18 @@ export function LeaveForm({ lang, students }: { lang: Lang; students: { enrolmen
             </option>
           ))}
         </select>
+        <SelectFinder />
         {errors.enrolmentId && <p className="text-sm text-destructive">{msg(errors.enrolmentId.message)}</p>}
       </div>
       <div className="grid gap-4 sm:grid-cols-2">
         <div className="space-y-2">
           <Label htmlFor="leaveFrom">{t(lang, 'leave.from')}</Label>
-          <Input id="leaveFrom" type="date" {...form.register('fromDate')} />
+          <Controller control={form.control} name="fromDate" render={({ field }) => <DatePicker id="leaveFrom" min={toPkDate(new Date(Date.now() - 7 * 86400000))} value={field.value ?? ''} onChange={field.onChange} onBlur={field.onBlur} />} />
           {errors.fromDate && <p className="text-sm text-destructive">{msg(errors.fromDate.message)}</p>}
         </div>
         <div className="space-y-2">
           <Label htmlFor="leaveTo">{t(lang, 'leave.to')}</Label>
-          <Input id="leaveTo" type="date" {...form.register('toDate')} />
+          <Controller control={form.control} name="toDate" render={({ field }) => <DatePicker id="leaveTo" value={field.value ?? ''} onChange={field.onChange} onBlur={field.onBlur} />} />
           {errors.toDate && (
             <p className="text-sm text-destructive" data-testid="leave-error-to">
               {msg(errors.toDate.message)}
@@ -117,7 +122,6 @@ export function LeaveForm({ lang, students }: { lang: Lang; students: { enrolmen
 }
 
 export function CancelLeaveButton({ lang, leaveId }: { lang: Lang; leaveId: string }) {
-  const router = useRouter();
   const [pending, startTransition] = useTransition();
   return (
     <Button
@@ -127,7 +131,6 @@ export function CancelLeaveButton({ lang, leaveId }: { lang: Lang; leaveId: stri
       onClick={() =>
         startTransition(async () => {
           await cancelLeave(leaveId);
-          router.refresh();
         })
       }
     >

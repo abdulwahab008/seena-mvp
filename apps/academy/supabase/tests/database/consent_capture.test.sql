@@ -296,6 +296,12 @@ select is(
   1,
   'AC1: the attempt is written to audit_log with reason consent_denied'
 );
+-- Audit rows are linked into the chain by a background step (app.seal_audit_chain), not at the
+-- moment they are written, so run that step before looking for the hash. Only the server can
+-- run it, hence the step out of the signed-in role and back (the claims stay as they are).
+reset role;
+select app.seal_audit_chain(:'tenant_id'::uuid);
+set local role authenticated;
 select isnt(
   (select row_hash from public.audit_log
     where table_name = 'marketing_gallery_export_exclusion'

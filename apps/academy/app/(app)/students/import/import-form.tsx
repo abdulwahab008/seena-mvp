@@ -7,8 +7,10 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { MAX_IMPORT_FILE_SIZE } from '@/lib/student-import';
+import { FieldErrorsForm, useFieldErrors } from '@/components/ui/field-errors';
+import { MAX_IMPORT_FILE_SIZE, OPTIONAL_IMPORT_COLUMNS, REQUIRED_IMPORT_COLUMNS } from '@/lib/student-import';
 import { validateStudentImport } from './actions';
+import { SHEET_ACCEPT } from '@/lib/spreadsheet-file';
 
 export type CampusChoice = { id: string; code: string; name: string };
 export type SessionChoice = { id: string; name: string };
@@ -20,15 +22,17 @@ export function ImportForm({ campuses, sessions }: { campuses: CampusChoice[]; s
   const [sessionId, setSessionId] = useState(sessions[0]?.id ?? '');
   const [error, setError] = useState<string | null>(null);
   const fileRef = useRef<HTMLInputElement>(null);
+  // A problem with the file goes under the file field (audit UX-08); the rest stays under the form.
+  const fields = useFieldErrors();
 
   const onSubmit = (formData: FormData) => {
     const file = formData.get('file');
     if (!(file instanceof File) || file.size === 0) {
-      setError('Choose a CSV file to validate.');
+      setError(fields.take({ error: 'Choose an Excel or CSV file to validate.', fieldErrors: { file: 'Choose an Excel or CSV file to validate.' } }));
       return;
     }
     if (file.size > MAX_IMPORT_FILE_SIZE) {
-      setError('Maximum file size 10 MB.');
+      setError(fields.take({ error: 'Maximum file size 10 MB.', fieldErrors: { file: 'Maximum file size 10 MB.' } }));
       return;
     }
     formData.set('campusId', campusId);
@@ -38,18 +42,18 @@ export function ImportForm({ campuses, sessions }: { campuses: CampusChoice[]; s
     startTransition(async () => {
       const result = await validateStudentImport({ error: null, batchId: null }, formData);
       if (result.error) {
-        setError(result.error);
+        setError(fields.take(result));
         return;
       }
-      toast.success('Dry run finished — nothing was imported.');
+      toast.success('File checked. Nothing has been imported yet.');
       if (fileRef.current) fileRef.current.value = '';
+      fields.reset();
       router.push(`/students/import?batch=${result.batchId}`);
-      router.refresh();
     });
   };
 
   return (
-    <form action={onSubmit} className="space-y-4 rounded-lg border p-4" data-testid="import-form">
+    <FieldErrorsForm fields={fields} action={onSubmit} className="space-y-4 rounded-lg border p-4" data-testid="import-form">
       <div className="flex flex-wrap items-end gap-3">
         <div className="space-y-1">
           <Label htmlFor="import-campus">Campus</Label>
@@ -82,18 +86,30 @@ export function ImportForm({ campuses, sessions }: { campuses: CampusChoice[]; s
           </Select>
         </div>
         <div className="space-y-1">
-          <Label htmlFor="import-file">Student file (.csv)</Label>
-          <Input id="import-file" ref={fileRef} name="file" type="file" accept=".csv,text/csv" data-testid="import-file-input" />
+          <Label htmlFor="import-file">Student file (Excel or CSV)</Label>
+          <Input id="import-file" ref={fileRef} name="file" type="file" accept={SHEET_ACCEPT} data-testid="import-file-input" />
         </div>
       </div>
 
       <div className="flex items-center gap-4">
         <Button type="submit" disabled={pending || !campusId || !sessionId} data-testid="import-submit">
-          {pending ? 'Validating…' : 'Validate (dry run)'}
+          {pending ? 'Checking…' : 'Check the file'}
         </Button>
         <a href="/students/import/template" className="text-sm underline" download data-testid="import-template-link">
           Download the template
         </a>
+      </div>
+
+      <div className="space-y-1 text-sm" data-testid="import-columns">
+        <p>
+          <span className="font-medium">Required:</span> <span className="font-mono text-xs">{REQUIRED_IMPORT_COLUMNS.join(', ')}</span>
+        </p>
+        <p className="text-muted-foreground">
+          <span className="font-medium">Optional:</span> <span className="font-mono text-xs">{OPTIONAL_IMPORT_COLUMNS.join(', ')}</span>. A blank
+          section places the student in the least-filled section of the class. The father&apos;s CNIC links siblings for
+          the sibling discount; the phone is used for fee and absence messages.
+          Write dates day first (25/04/2016) or as 2016-04-25.
+        </p>
       </div>
 
       {error && (
@@ -101,6 +117,6 @@ export function ImportForm({ campuses, sessions }: { campuses: CampusChoice[]; s
           {error}
         </p>
       )}
-    </form>
+    </FieldErrorsForm>
   );
 }

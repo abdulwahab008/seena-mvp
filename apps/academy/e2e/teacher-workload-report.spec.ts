@@ -12,7 +12,6 @@ const mondayOfThisWeek = () => {
 const addDays = (iso: string, n: number) => new Date(new Date(iso + 'T00:00:00Z').getTime() + n * 86_400_000).toISOString().slice(0, 10);
 
 test('the workload report shows variance, separates substitution, and exports one row per teacher', async ({ page }) => {
-  test.setTimeout(120000);
   const { db, tenantId, campusId, mkUser } = await seedHrTenant('wl-e2e');
   const principal = await mkUser('principal', 'principal');
   const a = await mkUser('teachera', 'subject_teacher', { staff: {} });
@@ -56,7 +55,7 @@ test('the workload report shows variance, separates substitution, and exports on
   await expect(rowA.getByTestId('substituted')).toHaveText('3');
   await expect(rowA).toContainText('Over-loaded');
 
-  const week = (await page.getByTestId('workload-week').textContent())!.split(' ')[0]!;
+  const week = (await page.getByTestId('workload-week').getAttribute('data-week'))!;
   const xlsx = await page.request.get(`/api/reports/teacher-workload?campus=${campusId}&week=${week}`);
   expect(xlsx.status()).toBe(200);
   expect(xlsx.headers()['content-type']).toContain('spreadsheetml');

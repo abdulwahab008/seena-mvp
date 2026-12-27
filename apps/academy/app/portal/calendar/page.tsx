@@ -1,12 +1,16 @@
 import { supabaseServer } from '@/lib/supabase/server';
+import { formatTimePk, toPkDate, SCHOOL_TIME_ZONE } from '@/lib/dates';
+import { getLang } from '@/lib/i18n/server';
+import { localeFor, t, tCode } from '@/lib/i18n/messages';
+import { portalTitle } from '@/lib/portal/page-title';
 
-export const metadata = {
-  title: 'School Events Calendar | Parent Portal',
-};
+export const generateMetadata = portalTitle('nav.calendar');
 
 export default async function PortalCalendarPage() {
+  const lang = await getLang();
+  const dateLocale = lang === 'ur' ? localeFor(lang) : 'en-GB';
   const supabase = await supabaseServer();
-  const client = supabase as any;
+  const client = supabase;
 
   // Query effective events for active children's campuses (RLS enforced)
   const { data: events } = await client
@@ -15,26 +19,28 @@ export default async function PortalCalendarPage() {
     .eq('is_cancelled', false)
     .order('starts_at', { ascending: true });
 
-  const activeEvents = events || [];
+  const activeEvents = (events ?? []).flatMap((event) =>
+    event.starts_at ? [{ ...event, starts_at: event.starts_at, ends_at: event.ends_at ?? event.starts_at }] : [],
+  );
 
   return (
     <div className="space-y-6">
       <div className="border-b pb-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <h2 className="text-xl font-bold tracking-tight text-foreground">Campus Events & Holidays Calendar</h2>
+          <h2 className="text-xl font-semibold tracking-tight">{t(lang, 'calendar.title')}</h2>
           <p className="text-sm text-muted-foreground">
-            Official holidays, exam schedules, and parent-teacher meetings for your enrolled children.
+            {t(lang, 'calendar.intro')}
           </p>
         </div>
       </div>
 
       {activeEvents.length === 0 ? (
         <div className="p-8 text-center rounded-lg border bg-card text-muted-foreground">
-          <p className="text-sm font-medium">No upcoming events or holidays scheduled at this time.</p>
+          <p className="text-sm font-medium">{t(lang, 'calendar.empty')}</p>
         </div>
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-          {activeEvents.map((ev: any, idx: number) => {
+          {activeEvents.map((ev, idx) => {
             const isHoliday = ev.event_type === 'holiday';
             const isExam = ev.event_type === 'exam';
             const isPtm = ev.event_type === 'ptm';
@@ -43,7 +49,7 @@ export default async function PortalCalendarPage() {
               <div
                 key={`${ev.event_id}-${idx}`}
                 className={`p-5 rounded-lg border bg-card text-card-foreground shadow-sm space-y-2.5 ${
-                  isHoliday ? 'border-red-200 dark:border-red-900/40 bg-red-50/20' : ''
+                  isHoliday ? 'border-destructive/30 bg-destructive-muted/20' : ''
                 }`}
               >
                 <div className="flex items-start justify-between gap-2">
@@ -51,20 +57,20 @@ export default async function PortalCalendarPage() {
                     <span
                       className={`inline-flex items-center px-2 py-0.5 rounded text-[11px] font-semibold uppercase tracking-wider ${
                         isHoliday
-                          ? 'bg-red-100 text-red-800 dark:bg-red-900/30 dark:text-red-300'
+                          ? 'bg-destructive-muted text-destructive'
                           : isExam
-                          ? 'bg-blue-100 text-blue-800 dark:bg-blue-900/30 dark:text-blue-300'
+                          ? 'bg-info-muted text-info'
                           : isPtm
-                          ? 'bg-purple-100 text-purple-800 dark:bg-purple-900/30 dark:text-purple-300'
+                          ? 'bg-primary-muted text-primary'
                           : 'bg-muted text-muted-foreground'
                       }`}
                     >
-                      {ev.event_type}
+                      {tCode(lang, 'calendar.type', ev.event_type)}
                     </span>
                     <h3 className="font-semibold text-base text-foreground flex items-center gap-1.5">
                       {ev.title}
                       {ev.hijri_label && (
-                        <span className="text-xs px-1.5 py-0.5 rounded font-normal bg-amber-100 dark:bg-amber-900/30 text-amber-800 dark:text-amber-300">
+                        <span className="text-xs px-1.5 py-0.5 rounded font-normal bg-warning-muted text-foreground">
                           {ev.hijri_label}
                         </span>
                       )}
@@ -75,17 +81,19 @@ export default async function PortalCalendarPage() {
                 <div className="text-xs text-muted-foreground flex items-center gap-2">
                   <span>📅</span>
                   <span>
-                    {new Date(ev.starts_at).toLocaleDateString([], {
+                    {new Date(ev.starts_at).toLocaleDateString(dateLocale, {
+                      timeZone: SCHOOL_TIME_ZONE,
                       weekday: 'short',
                       month: 'short',
                       day: 'numeric',
                       year: 'numeric',
                     })}
-                    {new Date(ev.ends_at).toDateString() !== new Date(ev.starts_at).toDateString() && (
+                    {toPkDate(new Date(ev.ends_at)) !== toPkDate(new Date(ev.starts_at)) && (
                       <span>
                         {' '}
-                        to{' '}
-                        {new Date(ev.ends_at).toLocaleDateString([], {
+                        {t(lang, 'common.to')}{' '}
+                        {new Date(ev.ends_at).toLocaleDateString(dateLocale, {
+                          timeZone: SCHOOL_TIME_ZONE,
                           weekday: 'short',
                           month: 'short',
                           day: 'numeric',
@@ -95,7 +103,7 @@ export default async function PortalCalendarPage() {
                     )}
                   </span>
                   <span>•</span>
-                  <span>{ev.is_all_day ? 'All Day' : new Date(ev.starts_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</span>
+                  <span>{ev.is_all_day ? t(lang, 'calendar.allDay') : formatTimePk(ev.starts_at)}</span>
                 </div>
 
                 {ev.description && (

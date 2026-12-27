@@ -2,10 +2,11 @@
 
 import { useState, useTransition, useMemo } from 'react';
 import { useForm, Controller } from 'react-hook-form';
+import type { z } from 'zod';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { toast } from 'sonner';
-import { createRoom, batchCreateClassrooms, seedStandardFacilities } from './actions';
-import { createRoomSchema, ROOM_TYPES, type CreateRoomInput } from '@/lib/validation';
+import { createRoom, batchCreateClassrooms, seedStandardFacilities, classroomsForAllSections } from './actions';
+import { createRoomSchema, ROOM_TYPES, type CreateRoomInput } from '@/lib/validation/academic-setup';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -57,7 +58,7 @@ export function CreateRoomForm({
     control,
     reset,
     formState: { errors },
-  } = useForm<CreateRoomInput>({
+  } = useForm<z.input<typeof createRoomSchema>, unknown, CreateRoomInput>({
     resolver: zodResolver(createRoomSchema),
     defaultValues: { roomType: 'CLASSROOM' },
   });
@@ -82,10 +83,15 @@ export function CreateRoomForm({
   });
 
   // --- BATCH CLASSROOM GENERATOR STATE ---
-  // Default to Class 10 or first class if available
-  const defaultClass = classes.find((c) => c.name_en.toLowerCase().includes('10')) || classes[0];
+  const defaultClass = classes[0];
+  const sectionNamesFor = (classId: string) =>
+    sections
+      .filter((s) => s.class_level_id === classId)
+      .map((s) => s.name)
+      .join(', ');
   const [selectedClassId, setSelectedClassId] = useState<string>(defaultClass?.id || '');
-  const [sectionNamesInput, setSectionNamesInput] = useState<string>('Jinnah, Iqbal, Fatima');
+  // Start from the class's own sections, so "Generate" makes one room per section that exists.
+  const [sectionNamesInput, setSectionNamesInput] = useState<string>(() => sectionNamesFor(defaultClass?.id || ''));
   const [batchCapacity, setBatchCapacity] = useState<number>(35);
   const [batchBlock, setBatchBlock] = useState<string>('Senior Wing');
   const [linkHomeroom, setLinkHomeroom] = useState<boolean>(true);
@@ -111,11 +117,11 @@ export function CreateRoomForm({
   const handleBatchGenerate = (e: React.FormEvent) => {
     e.preventDefault();
     if (!selectedClass) {
-      toast.error('Please select a class');
+      toast.error('Choose a class first.');
       return;
     }
     if (parsedSectionNames.length === 0) {
-      toast.error('Please enter at least one section name (e.g. Jinnah, Iqbal, Fatima)');
+      toast.error('Type at least one section name, e.g. Jinnah, Iqbal, Fatima.');
       return;
     }
 
@@ -133,7 +139,9 @@ export function CreateRoomForm({
       if (result.error) {
         toast.error(result.error);
       } else {
-        toast.success(`Successfully generated ${result.count} classrooms for ${selectedClass.name_en}!`);
+        const rooms = result.count === 1 ? 'classroom' : 'classrooms';
+        toast.success(`Added ${result.count} ${rooms} for ${selectedClass.name_en}.`);
+        if (result.unlinked) toast.warning(`${result.unlinked} could not be set as a home room.`);
       }
     });
   };
@@ -144,7 +152,7 @@ export function CreateRoomForm({
       if (result.error) {
         toast.error(result.error);
       } else {
-        toast.success(`Standard facilities generated (${result.count} rooms added).`);
+        toast.success(`${result.count} rooms added.`);
         setMode('single');
       }
     });
@@ -167,17 +175,17 @@ export function CreateRoomForm({
           <div>
             <h2 className="text-sm font-semibold text-foreground">
               {mode === 'batch'
-                ? 'Batch Classroom Generator (Multi-Section)'
+                ? 'A classroom for each section'
                 : mode === 'preset'
-                ? 'Standard Campus Facilities Preset'
-                : 'Register New Room / Venue'}
+                ? 'Ready-made labs and halls'
+                : 'Add a room'}
             </h2>
             <p className="text-xs text-muted-foreground">
               {mode === 'batch'
-                ? 'Generate rooms for Jinnah, Iqbal, Fatima sections in 1 click'
+                ? 'Add one classroom for each section of a class.'
                 : mode === 'preset'
-                ? '1-click standard Physics Lab, Chem Lab, IT Lab, Library & Exam Hall'
-                : 'Add a physical classroom, laboratory, library, or examination hall'}
+                ? 'Add common labs, a library and halls in one click.'
+                : 'Add a classroom, lab, library or hall.'}
             </p>
           </div>
         </div>
@@ -193,7 +201,7 @@ export function CreateRoomForm({
                 : 'text-muted-foreground hover:text-foreground'
             }`}
           >
-            Single Room
+            One room
           </button>
           <button
             type="button"
@@ -205,19 +213,19 @@ export function CreateRoomForm({
             }`}
           >
             <Zap className="h-3 w-3" />
-            Batch Classrooms
+            Many rooms
           </button>
           <button
             type="button"
             onClick={() => setMode('preset')}
             className={`flex items-center gap-1 rounded-md px-3 py-1 font-medium transition-all ${
               mode === 'preset'
-                ? 'bg-emerald-600 text-white shadow-xs font-semibold'
+                ? 'bg-success text-success-foreground shadow-xs font-semibold'
                 : 'text-muted-foreground hover:text-foreground'
             }`}
           >
             <Sparkles className="h-3 w-3" />
-            Standard Labs
+            Labs & halls
           </button>
         </div>
       </div>
@@ -259,7 +267,7 @@ export function CreateRoomForm({
                   <SelectContent>
                     {ROOM_TYPES.map((t) => (
                       <SelectItem key={t} value={t}>
-                        {t.replace(/_/g, ' ')}
+                        {t.charAt(0) + t.slice(1).toLowerCase().replace(/_/g, ' ')}
                       </SelectItem>
                     ))}
                   </SelectContent>
@@ -296,17 +304,43 @@ export function CreateRoomForm({
 
       {/* --- MODE 2: BATCH CLASSROOM GENERATOR (FOR CLASS 10 JINNAH, IQBAL, FATIMA) --- */}
       {mode === 'batch' && (
+        <div className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-md border border-dashed p-3 text-sm">
+          <span className="text-muted-foreground">Every section gets its own classroom, set as its home room.</span>
+          <Button
+            type="button"
+            size="sm"
+            disabled={pending}
+            data-testid="rooms-for-all-sections"
+            onClick={() =>
+              startTransition(async () => {
+                const r = await classroomsForAllSections(campusId);
+                if (r.error) toast.error(r.error);
+                else toast.success(`${r.count} new ${r.count === 1 ? 'classroom' : 'classrooms'} for ${r.classes} classes. Every section has a home room.`);
+              })
+            }
+          >
+            Rooms for all classes
+          </Button>
+        </div>
+      )}
+      {mode === 'batch' && (
         <form onSubmit={handleBatchGenerate} className="space-y-4">
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
             {/* Class Dropdown */}
             <div className="space-y-1.5">
-              <Label className="flex items-center gap-1.5 text-xs font-semibold text-foreground/80">
+              <Label htmlFor="batch-class" className="flex items-center gap-1.5 text-xs font-semibold text-foreground/80">
                 <GraduationCap className="h-3.5 w-3.5 text-primary" />
-                Select Class
+                Class
               </Label>
-              <Select value={selectedClassId} onValueChange={setSelectedClassId}>
-                <SelectTrigger className="h-9">
-                  <SelectValue placeholder="Choose Class..." />
+              <Select
+                value={selectedClassId}
+                onValueChange={(id) => {
+                  setSelectedClassId(id);
+                  setSectionNamesInput(sectionNamesFor(id));
+                }}
+              >
+                <SelectTrigger id="batch-class" className="h-9">
+                  <SelectValue placeholder="Choose class" />
                 </SelectTrigger>
                 <SelectContent>
                   {classes.map((c) => (
@@ -322,7 +356,7 @@ export function CreateRoomForm({
             <div className="space-y-1.5">
               <Label htmlFor="batchCapacity" className="flex items-center gap-1.5 text-xs font-semibold text-foreground/80">
                 <Users className="h-3.5 w-3.5 text-muted-foreground" />
-                Default Capacity per Room
+                Seats in each room
               </Label>
               <Input
                 id="batchCapacity"
@@ -339,7 +373,7 @@ export function CreateRoomForm({
             <div className="space-y-1.5">
               <Label htmlFor="batchBlock" className="flex items-center gap-1.5 text-xs font-semibold text-foreground/80">
                 <MapPin className="h-3.5 w-3.5 text-muted-foreground" />
-                Building Block / Wing
+                Block
               </Label>
               <Input
                 id="batchBlock"
@@ -359,7 +393,7 @@ export function CreateRoomForm({
                   onChange={(e) => setLinkHomeroom(e.target.checked)}
                   className="rounded border-border text-primary focus:ring-primary h-4 w-4"
                 />
-                <span>Auto-link as Section Homeroom</span>
+                <span>Make it the section's home room</span>
               </label>
             </div>
           </div>
@@ -368,12 +402,12 @@ export function CreateRoomForm({
           <div className="space-y-2 rounded-lg border border-border/70 bg-muted/20 p-3">
             <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
               <Label htmlFor="sectionNamesInput" className="text-xs font-semibold text-foreground/90">
-                Section Names to Generate (Comma-separated)
+                Section names (with commas)
               </Label>
 
               {/* Presets */}
               <div className="flex flex-wrap items-center gap-1.5 text-xs">
-                <span className="text-muted-foreground text-[11px]">Quick Presets:</span>
+                <span className="text-muted-foreground text-[11px]">Quick picks:</span>
                 <button
                   type="button"
                   onClick={() => setSectionNamesInput('Jinnah, Iqbal, Fatima')}
@@ -393,7 +427,7 @@ export function CreateRoomForm({
                   onClick={() => setSectionNamesInput('Blue, Green, Red, Yellow')}
                   className="rounded-md bg-background px-2 py-0.5 text-[11px] font-medium border hover:bg-muted"
                 >
-                  House Colors
+                  House colours
                 </button>
               </div>
             </div>
@@ -410,7 +444,7 @@ export function CreateRoomForm({
             {/* Existing sections notice */}
             {classSections.length > 0 && (
               <div className="flex flex-wrap items-center gap-1 pt-1 text-[11px] text-muted-foreground">
-                <span>Existing sections in school:</span>
+                <span>Sections you have:</span>
                 {classSections.map((sec) => (
                   <button
                     key={sec.id}
@@ -433,7 +467,7 @@ export function CreateRoomForm({
           {/* Live Preview of Rooms to be Created */}
           <div className="space-y-1.5">
             <p className="text-xs font-semibold text-muted-foreground">
-              Preview ({parsedSectionNames.length} classrooms will be generated):
+              Preview ({parsedSectionNames.length} {parsedSectionNames.length === 1 ? 'classroom' : 'classrooms'} will be added):
             </p>
             <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
               {parsedSectionNames.map((sec) => {
@@ -449,7 +483,7 @@ export function CreateRoomForm({
                         Code: {code} · {batchCapacity} seats
                       </p>
                     </div>
-                    <CheckCircle2 className="h-4 w-4 text-primary shrink-0 ml-2" />
+                    <CheckCircle2 className="h-4 w-4 text-primary shrink-0 ms-2" />
                   </div>
                 );
               })}
@@ -463,7 +497,7 @@ export function CreateRoomForm({
             </Button>
             <Button type="submit" disabled={pending || parsedSectionNames.length === 0} className="gap-2 px-6">
               <Zap className="h-4 w-4" />
-              {pending ? 'Generating Rooms…' : `Generate ${parsedSectionNames.length} Classrooms`}
+              {pending ? 'Adding…' : `Add ${parsedSectionNames.length} ${parsedSectionNames.length === 1 ? 'classroom' : 'classrooms'}`}
             </Button>
           </div>
         </form>
@@ -473,7 +507,7 @@ export function CreateRoomForm({
       {mode === 'preset' && (
         <div className="space-y-4">
           <p className="text-xs text-muted-foreground">
-            Seed the 7 standard academic laboratories, library, and examination halls for your campus in one shot:
+            This adds these 7 rooms to your branch in one click:
           </p>
 
           <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3 text-xs">
@@ -493,7 +527,7 @@ export function CreateRoomForm({
                     {fac.code} · {fac.capacity} seats · {fac.block}
                   </p>
                 </div>
-                <Sparkles className="h-4 w-4 text-emerald-500 shrink-0 ml-2" />
+                <Sparkles className="h-4 w-4 text-success shrink-0 ms-2" />
               </div>
             ))}
           </div>
@@ -506,10 +540,10 @@ export function CreateRoomForm({
               type="button"
               onClick={handleSeedFacilities}
               disabled={pending}
-              className="gap-2 px-6 bg-emerald-600 hover:bg-emerald-700 text-white"
+              className="gap-2 px-6 bg-success hover:bg-success/90 text-success-foreground"
             >
               <Sparkles className="h-4 w-4" />
-              {pending ? 'Seeding Facilities…' : 'Seed 7 Standard Facilities'}
+              {pending ? 'Adding…' : 'Add these 7 rooms'}
             </Button>
           </div>
         </div>

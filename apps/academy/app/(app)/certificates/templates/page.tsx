@@ -1,5 +1,10 @@
 import { supabaseServer } from '@/lib/supabase/server';
+import { activeCampusFirst } from '@/lib/campus-context';
 import { TemplateDesigner, type CampusOption, type CatalogRow, type TemplateRow } from './template-designer';
+import { frameCampuses, frameRole } from '@/lib/frame';
+import { PageHeader } from '@/components/ui/page-header';
+
+export const metadata = { title: 'Certificate layouts' };
 
 // Same authoring roles as cert_template_write_admin and every RPC in
 // 20260731860000_certificate_template_designer.sql; the database is what
@@ -8,10 +13,7 @@ const AUTHOR_ROLES = ['super_admin', 'owner', 'principal'];
 
 export default async function CertificateTemplatesPage() {
   const supabase = await supabaseServer();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-  const { data: appUser } = await supabase.from('app_user').select('app_role').eq('user_id', user!.id).single();
+  const { data: appUser } = await frameRole();
   const role = appUser?.app_role ?? 'none';
   const canAuthor = AUTHOR_ROLES.includes(role);
   // Only an Owner or Super Admin may author the tenant-wide default that
@@ -35,7 +37,7 @@ export default async function CertificateTemplatesPage() {
         .from('certificate_type_field_catalog')
         .select('certificate_type, field_path, required, label_en')
         .order('field_path'),
-      supabase.from('campus').select('id, code, name').eq('status', 'active').order('code'),
+      frameCampuses(),
     ]);
     templates = (templateRows ?? []) as unknown as TemplateRow[];
     catalog = (catalogRows ?? []) as CatalogRow[];
@@ -44,23 +46,17 @@ export default async function CertificateTemplatesPage() {
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-semibold">Certificate templates</h1>
-        <p className="text-sm text-muted-foreground">
-          FR-T01 — the exact wording, layout and letterhead of each certificate type, per board, campus and language. A
-          template is activated only once every merge field it uses is one this system can actually resolve.
-        </p>
-      </div>
+      <PageHeader title="Certificate layouts" description="Set the wording and look of each certificate. You can activate a layout only when all its fields are valid." />
       {canAuthor ? (
         <TemplateDesigner
           templates={templates}
           catalog={catalog}
-          campuses={campuses}
+          campuses={await activeCampusFirst(campuses)}
           canAuthorTenantDefault={canAuthorTenantDefault}
         />
       ) : (
         <p className="text-sm text-muted-foreground" data-testid="cert-template-forbidden">
-          Only an Owner, Super Admin or Principal can design certificate templates.
+          Only an Owner, Super Admin or Principal can design certificate layouts.
         </p>
       )}
     </div>

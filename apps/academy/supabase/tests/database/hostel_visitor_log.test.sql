@@ -1,6 +1,6 @@
 -- pgTAP tests for FR-Q04: hostel visitor entry and exit log.
 begin;
-select plan(28);
+select plan(29);
 
 select public.provision_tenant('test-visit-co', 'Visit Co', 'owner@visit.test');
 select id as tenant_id from public.tenant where slug = 'test-visit-co' \gset
@@ -34,6 +34,9 @@ select public.create_section(:'campus_id'::uuid, :'session_id'::uuid, :'class1_i
 select public.create_hostel_block(:'campus_id'::uuid, 'IQ', 'Iqbal Block', 'male', 2, 4, 10, 'quad', :'warden_staff'::uuid);
 select public.create_student(:'campus_id'::uuid, 'Boarder One', '2012-01-01'::date, 'male') as s1 \gset
 select public.enrol_student(:'section_id'::uuid, :'s1'::uuid);
+select public.allocate_bed(:'s1'::uuid, (select id from public.hostel_bed where bed_code = 'IQ-101-B1' and tenant_id = :'tenant_id'), app.fn_karachi_today() - 30);
+select public.create_student(:'campus_id'::uuid, 'Day Scholar', '2012-01-01'::date, 'male') as s_day \gset
+select public.enrol_student(:'section_id'::uuid, :'s_day'::uuid);
 reset role;
 insert into public.guardian (tenant_id, name_en, cnic, auth_user_id) values (:'tenant_id', 'Father One', '35202-1234567-1', :'parent_uid');
 insert into public.student_guardian (tenant_id, student_id, guardian_id, relationship, is_primary, receives_billing)
@@ -51,6 +54,7 @@ select public.log_hostel_visit(:'s1'::uuid, 'Family Friend', '35202-7654321-9', 
 select is(:'v_unverified'::jsonb ->> 'verified', 'false', 'AC2: any other CNIC is flagged unverified');
 select is((select relationship from public.hostel_visitor_log where id = (:'v_unverified'::jsonb ->> 'id')::uuid), 'family friend', 'with the relationship the gate typed');
 select throws_ok(format($$ select public.log_hostel_visit(%L, 'Bad Cnic', '12345') $$, :'s1'), 'CNIC_INVALID', 'a malformed CNIC is refused');
+select throws_ok(format($$ select public.log_hostel_visit(%L, 'Uncle', '35202-1234567-1') $$, :'s_day'), 'NOT_A_BOARDER', 'a visitor can only be logged for a student living in the hostel');
 
 -- AC1: six entered today, four have left, two remain, newest first.
 select public.log_hostel_visit(:'s1'::uuid, 'Visitor ' || i, '35202-000000' || i || '-' || i) from generate_series(1, 4) i;

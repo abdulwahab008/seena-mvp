@@ -16,30 +16,35 @@ import { hashIp, padToMinimum, renderVerifyPage, type VerifyResult } from '@/lib
  */
 
 const MIN_RESPONSE_MS = 120;
-const NOT_FOUND: VerifyResult = { http_status: 404, state: 'not_found', headline: 'No certificate found for this code' };
+const UNAVAILABLE: VerifyResult = {
+  http_status: 503,
+  state: 'unavailable',
+  headline: 'Verification is temporarily unavailable. Please try again in a minute.',
+};
 
 export async function GET(request: NextRequest, { params }: { params: Promise<{ token: string }> }) {
   const startedAt = Date.now();
   const { token } = await params;
   const ip = parseForwardedIp(request.headers.get('x-forwarded-for')) ?? parseForwardedIp(request.headers.get('x-real-ip'));
 
-  let result: VerifyResult = NOT_FOUND;
+  let result: VerifyResult = UNAVAILABLE;
   try {
     const { data, error } = await supabaseServiceRole().rpc('verify_certificate', {
-      p_token: decodeURIComponent(token).slice(0, 80),
+      p_token: token.slice(0, 80),
       p_ip_hash: hashIp(ip) ?? undefined,
       p_user_agent: request.headers.get('user-agent') ?? undefined,
     });
     if (!error && data) result = data as unknown as VerifyResult;
   } catch {
-    // A failure must look like a miss, never like a hint that something is different about this code.
-    result = NOT_FOUND;
+    // Give every code the same neutral response during an outage. The RPC also
+    // records an attempt, so retrying blindly could count the same scan twice.
+    result = UNAVAILABLE;
   }
 
   await padToMinimum(startedAt, MIN_RESPONSE_MS);
 
   const headers: Record<string, string> = { 'cache-control': 'no-store', 'x-robots-tag': 'noindex' };
-  if (result.http_status === 429) headers['retry-after'] = '60';
+  if (result.http_status === 429 || result.http_status === 503) headers['retry-after'] = '60';
 
   if (request.headers.get('accept')?.includes('application/json')) {
     return NextResponse.json({ state: result.state, message: result.headline }, { status: result.http_status, headers });

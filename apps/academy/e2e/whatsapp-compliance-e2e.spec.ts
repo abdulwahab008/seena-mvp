@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { pageReady } from './support/ready';
 import { createClient } from '@supabase/supabase-js';
 import { seedFreshOwner } from './fixtures/fresh-owner';
 
@@ -28,7 +29,7 @@ test.describe('FR-M05: WhatsApp Session Window Enforcement & Meta Compliance', (
     if (seedTemplateError) throw seedTemplateError;
 
     await page.goto('/login');
-    await page.waitForLoadState('networkidle');
+    await pageReady(page);
     await page.getByLabel('Email').fill(owner.email);
     await page.getByLabel('Password').fill(owner.password);
     await page.getByRole('button', { name: 'Sign in' }).click();
@@ -36,7 +37,7 @@ test.describe('FR-M05: WhatsApp Session Window Enforcement & Meta Compliance', (
 
     // 2. Navigate to WhatsApp Compliance Desk
     await page.goto('/communication/whatsapp');
-    await page.waitForLoadState('networkidle');
+    await pageReady(page);
 
     // 3. Verify Page Header and Badges
     await expect(page.locator('h1')).toContainText('WhatsApp Compliance Desk');

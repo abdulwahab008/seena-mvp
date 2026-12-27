@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { pageReady } from './support/ready';
 import { createClient } from '@supabase/supabase-js';
 import { randomUUID } from 'node:crypto';
 
@@ -50,7 +51,7 @@ test('a protected URL opened while signed out returns the user to it after signi
   // Straight to a deep page, no session — as if from a bookmark or a new tab.
   await page.goto('/students');
   await expect(page).toHaveURL('/login?redirectTo=%2Fstudents');
-  await page.waitForLoadState('networkidle');
+  await pageReady(page);
 
   await page.getByLabel('Email').fill(email);
   await page.getByLabel('Password').fill(PASSWORD);
@@ -65,7 +66,7 @@ test('an off-site redirectTo is refused and falls back to the dashboard', async 
   const { email } = await seedOwner();
 
   await page.goto('/login?redirectTo=https%3A%2F%2Fevil.example%2Fphish');
-  await page.waitForLoadState('networkidle');
+  await pageReady(page);
   await page.getByLabel('Email').fill(email);
   await page.getByLabel('Password').fill(PASSWORD);
   await page.getByRole('button', { name: 'Sign in' }).click();
@@ -74,11 +75,32 @@ test('an off-site redirectTo is refused and falls back to the dashboard', async 
   expect(page.url()).not.toContain('evil.example');
 });
 
+test('a form submitted after the session expired sends the user to sign in instead of crashing', async ({ page, context }) => {
+  const { email } = await seedOwner();
+
+  await page.goto('/login?redirectTo=%2Ffees%2Fheads');
+  await pageReady(page);
+  await page.getByLabel('Email').fill(email);
+  await page.getByLabel('Password').fill(PASSWORD);
+  await page.getByRole('button', { name: 'Sign in' }).click();
+  await expect(page).toHaveURL(/\/fees\/heads$/);
+  await pageReady(page);
+
+  await page.locator('#code').fill('EXPIRED');
+  await page.locator('#nameEn').fill('Expired session fee');
+  await page.locator('#nameUr').fill('فیس');
+  await context.clearCookies();
+  await page.getByRole('button', { name: 'Add fee type' }).click();
+
+  await expect(page).toHaveURL('/login?redirectTo=%2Ffees%2Fheads');
+  await expect(page.getByText('Application error')).toHaveCount(0);
+});
+
 test('after sign-out the app is unreachable, including via the back button', async ({ page }) => {
   const { email } = await seedOwner();
 
   await page.goto('/login');
-  await page.waitForLoadState('networkidle');
+  await pageReady(page);
   await page.getByLabel('Email').fill(email);
   await page.getByLabel('Password').fill(PASSWORD);
   await page.getByRole('button', { name: 'Sign in' }).click();
@@ -109,7 +131,7 @@ test('protected responses are marked no-store so nothing is cached for replay', 
   const { email } = await seedOwner();
 
   await page.goto('/login');
-  await page.waitForLoadState('networkidle');
+  await pageReady(page);
   await page.getByLabel('Email').fill(email);
   await page.getByLabel('Password').fill(PASSWORD);
   await page.getByRole('button', { name: 'Sign in' }).click();
@@ -128,7 +150,7 @@ test('protected responses are marked no-store so nothing is cached for replay', 
 test('surfaces that must stay public are still reachable with no session', async ({ request }) => {
   // Each of these is public for a specific reason (see middleware.ts) and a
   // default-deny gate must not have swept them up.
-  for (const path of ['/login', '/sign-up', '/forgot-password', '/reset-password', '/admin/provision']) {
+  for (const path of ['/login', '/register-school', '/forgot-password', '/reset-password']) {
     const response = await request.get(path);
     expect(response.status(), `${path} should be publicly reachable`).toBe(200);
   }

@@ -1,13 +1,18 @@
 import { supabaseServer } from '@/lib/supabase/server';
+import { activeCampusFirst } from '@/lib/campus-context';
 import { isTenantWideRole } from '@/lib/campus-scope';
 import { CollectionReportView } from './collection-report-view';
+import { frameCampuses, frameRole } from '@/lib/frame';
+import { PageHeader } from '@/components/ui/page-header';
+
+export const metadata = { title: 'Daily collection report' };
 
 export default async function CollectionReportsPage() {
   const supabase = await supabaseServer();
   const {
     data: { user },
   } = await supabase.auth.getUser();
-  const { data: appUser } = await supabase.from('app_user').select('app_role').eq('user_id', user!.id).single();
+  const { data: appUser } = await frameRole();
   const role = appUser?.app_role;
   const canView = role === 'super_admin' || role === 'owner' || role === 'accountant' || role === 'principal';
   const canFinalise = role === 'super_admin' || role === 'owner' || role === 'accountant';
@@ -19,7 +24,7 @@ export default async function CollectionReportsPage() {
   // instead of the raw campus table.
   const campuses =
     role && isTenantWideRole(role)
-      ? ((await supabase.from('campus').select('id, code, name').eq('status', 'active').order('code')).data ?? [])
+      ? ((await frameCampuses()).data ?? [])
       : await (async () => {
           const { data: scoped } = await supabase.from('user_campus').select('campus_id').eq('user_id', user!.id).eq('is_active', true);
           const ids = (scoped ?? []).map((r) => r.campus_id);
@@ -30,15 +35,9 @@ export default async function CollectionReportsPage() {
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-semibold">Daily collection report</h1>
-        <p className="text-sm text-muted-foreground">
-          FR-K29 — ties exactly to the ledger by value_date. A reversal always lands in the day it was posted, never rewriting an
-          earlier, already-reported day.
-        </p>
-      </div>
+      <PageHeader title="Daily collection report" description="Ties exactly to the ledger by value_date. A reversal always lands in the day it was posted, never rewriting an earlier, already-reported day." />
       {canView && campuses.length > 0 ? (
-        <CollectionReportView campuses={campuses} canFinalise={canFinalise} />
+        <CollectionReportView campuses={await activeCampusFirst(campuses)} canFinalise={canFinalise} />
       ) : (
         <p className="text-sm text-muted-foreground">
           {campuses.length > 0

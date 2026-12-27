@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { pageReady } from './support/ready';
 import { createClient } from '@supabase/supabase-js';
 import { randomUUID } from 'node:crypto';
 
@@ -77,7 +78,7 @@ async function signIn(
   lands: 'staff' | 'portal' = 'staff',
 ) {
   await page.goto('/login');
-  await page.waitForLoadState('networkidle');
+  await pageReady(page);
   await page.getByLabel('Email').fill(email);
   await page.getByLabel('Password').fill(PASSWORD);
   await page.getByRole('button', { name: 'Sign in' }).click();
@@ -88,20 +89,18 @@ async function signIn(
 // a JWT, the same gotcha every spec in this suite works around by never
 // inserting enrolment rows directly.
 async function admitAndEnrol(page: import('@playwright/test').Page, name: string) {
-  await page.goto('/students');
-  await page.waitForLoadState('networkidle');
+  await page.goto('/students?admit=1');
+  await pageReady(page);
   await page.getByTestId('student-gender-trigger').click();
   await page.getByRole('option', { name: 'Male', exact: true }).click();
   await page.getByLabel('Name', { exact: true }).fill(name);
   await page.getByLabel('Date of birth').fill('2015-04-12');
+  await page.getByTestId('student-section-trigger').click();
+  await page.getByRole('option', { name: 'Class 1 A', exact: true }).click();
   await page.getByRole('button', { name: 'Admit student' }).click();
   await expect(page.getByText(`${name} admitted.`)).toBeVisible();
   await expect(page).toHaveURL(/\/students\/[0-9a-f-]+$/);
   const studentId = page.url().split('/students/')[1];
-  await page.getByTestId('enrol-section-trigger').click();
-  await page.getByRole('option', { name: 'Class 1 · A' }).click();
-  await page.getByRole('button', { name: 'Enrol into section' }).click();
-  await expect(page.getByText('Enrolled.')).toBeVisible();
   return studentId;
 }
 
@@ -149,7 +148,7 @@ test('consent is captured on paper, contradicted by a second guardian, enforced 
   if (el) throw el;
 
   await page.goto('/consent');
-  await page.waitForLoadState('networkidle');
+  await pageReady(page);
   await expect(page.getByTestId('consent-no-conflicts')).toBeVisible();
 
   // ── AC5: the paper admission form, keyed in with its scan ──────────────
@@ -187,7 +186,7 @@ test('consent is captured on paper, contradicted by a second guardian, enforced 
   await expect(page.getByTestId('consent-flag-conflict-student_photo_marketing')).toBeVisible();
 
   await page.reload();
-  await page.waitForLoadState('networkidle');
+  await pageReady(page);
   await expect(page.getByTestId('consent-conflict-Consent Alpha')).toContainText('resolves to DENIED');
 
   // ── AC1: the gallery excludes the denied student, and says so ─────────
@@ -217,7 +216,7 @@ test('consent is captured on paper, contradicted by a second guardian, enforced 
   if (eVersion) throw eVersion;
 
   await page.reload();
-  await page.waitForLoadState('networkidle');
+  await pageReady(page);
   await expect(page.getByTestId('consent-reconsent-Consent Beta')).toContainText('still valid');
   await selectOption(page, 'consent-student-trigger', 'consent-student-option-Consent Beta');
   await expect(page.getByTestId('consent-effective-student_photo_marketing')).toHaveText('Yes');
@@ -233,7 +232,7 @@ test('consent is captured on paper, contradicted by a second guardian, enforced 
   await page.context().clearCookies();
   await signIn(page, parentEmail, 'portal');
   await page.goto('/portal/consent');
-  await page.waitForLoadState('networkidle');
+  await pageReady(page);
   await expect(page.getByTestId('portal-consent-status-student_photo_marketing')).toContainText('granted');
   await page.getByTestId('portal-consent-withdraw-student_photo_marketing').click();
   await expect(page.getByText('Your choice has been recorded.')).toBeVisible();
@@ -242,7 +241,7 @@ test('consent is captured on paper, contradicted by a second guardian, enforced 
   await page.context().clearCookies();
   await signIn(page, ownerEmail);
   await page.goto('/consent');
-  await page.waitForLoadState('networkidle');
+  await pageReady(page);
   await page.getByTestId('gallery-build-button').click();
   await expect(page.getByTestId('gallery-result')).toHaveText(
     '0 included · 2 excluded (consent denied) · 0 excluded (no consent on file) · 0 excluded (no photograph)',

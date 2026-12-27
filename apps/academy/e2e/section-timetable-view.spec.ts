@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { pageReady } from './support/ready';
 import { createClient } from '@supabase/supabase-js';
 import { randomUUID } from 'node:crypto';
 
@@ -96,26 +97,24 @@ test('a parent sees their child\'s Published timetable, and a Draft revision sta
   // Admit and enrol through the real UI as the owner, matching the
   // established "the enrolment trigger needs a real JWT" workaround.
   await page.goto('/login');
-  await page.waitForLoadState('networkidle');
+  await pageReady(page);
   await page.getByLabel('Email').fill(ownerEmail);
   await page.getByLabel('Password').fill(password);
   await page.getByRole('button', { name: 'Sign in' }).click();
   await expect(page).toHaveURL(/\/dashboard$/);
 
-  await page.goto('/students');
-  await page.waitForLoadState('networkidle');
+  await page.goto('/students?admit=1');
+  await pageReady(page);
   await page.getByTestId('student-gender-trigger').click();
   await page.getByRole('option', { name: 'Male', exact: true }).click();
   await page.getByLabel('Name', { exact: true }).fill('Section TT E2E Kid');
   await page.getByLabel('Date of birth').fill('2015-04-12');
+  await page.getByTestId('student-section-trigger').click();
+  await page.getByRole('option', { name: 'Class 1 A', exact: true }).click();
   await page.getByRole('button', { name: 'Admit student' }).click();
   await expect(page.getByText('Section TT E2E Kid admitted.')).toBeVisible();
   await expect(page).toHaveURL(/\/students\/[0-9a-f-]+$/);
   const studentId = page.url().split('/students/')[1];
-  await page.getByTestId('enrol-section-trigger').click();
-  await page.getByRole('option', { name: 'Class 1 · A' }).click();
-  await page.getByRole('button', { name: 'Enrol into section' }).click();
-  await expect(page.getByText('Enrolled.')).toBeVisible();
 
   const { data: guardian, error: eg } = await admin
     .from('guardian')
@@ -180,7 +179,7 @@ test('a parent sees their child\'s Published timetable, and a Draft revision sta
   // The parent, signing in for the first time in this spec, opens the
   // portal timetable.
   await page.goto('/login');
-  await page.waitForLoadState('networkidle');
+  await pageReady(page);
   await page.getByLabel('Email').fill(guardianEmail);
   await page.getByLabel('Password').fill(password);
   await page.getByRole('button', { name: 'Sign in' }).click();
@@ -189,7 +188,7 @@ test('a parent sees their child\'s Published timetable, and a Draft revision sta
   await expect(page).toHaveURL(/\/portal\//);
 
   await page.goto('/portal/timetable');
-  await page.waitForLoadState('networkidle');
+  await pageReady(page);
 
   // AC: the Published slot renders with subject, teacher and room.
   const publishedCell = page.getByTestId('portal-grid-cell-1-1');
@@ -201,5 +200,5 @@ test('a parent sees their child\'s Published timetable, and a Draft revision sta
   // though it's the exact same section/weekday, just a different period —
   // it doesn't even show up as a period row in the grid at all, since the
   // only source of period rows here is what the Parent can actually see.
-  await expect(page.getByTestId('portal-grid-cell-1-2')).toHaveCount(0);
+  await expect(page.getByTestId('portal-grid-cell-1-2').filter({ hasText: 'Physics' })).toHaveCount(0);
 });

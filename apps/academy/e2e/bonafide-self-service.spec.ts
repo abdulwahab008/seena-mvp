@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { pageReady } from './support/ready';
 import { randomUUID } from 'node:crypto';
 import { seedFeesTenant, SEED_PASSWORD } from './support/fees-seed';
 
@@ -6,7 +7,6 @@ import { seedFeesTenant, SEED_PASSWORD } from './support/fees-seed';
 // a WhatsApp message with a working 7-day link is queued. Also: the 3-a-day limit and the "Other" justification rule.
 
 test('bonafide request, approval, WhatsApp link and the daily limit', async ({ page, browser, baseURL }) => {
-  test.setTimeout(240000);
   const { db, owner$, tenant, campusId, challans } = await seedFeesTenant(2, 'bonafide-e2e');
   const { data: enrolment } = await db.from('enrolment').select('student_id').eq('id', challans[0]!.enrolment_id).single();
 
@@ -34,7 +34,7 @@ test('bonafide request, approval, WhatsApp link and the daily limit', async ({ p
 
   const signIn = async (p: import('@playwright/test').Page, email: string, landing: RegExp) => {
     await p.goto('/login');
-    await p.waitForLoadState('networkidle');
+    await pageReady(p);
     await p.getByLabel('Email').fill(email);
     await p.getByLabel('Password').fill(SEED_PASSWORD);
     await p.getByRole('button', { name: 'Sign in' }).click();
@@ -63,7 +63,7 @@ test('bonafide request, approval, WhatsApp link and the daily limit', async ({ p
   await officerPage.goto('/certificates/requests');
   await expect(officerPage.getByTestId('cert-queue-row')).toHaveCount(1);
   await officerPage.getByTestId('cert-approve').click();
-  await expect(officerPage.getByTestId('cert-queue-empty')).toBeVisible({ timeout: 90000 });
+  await expect(officerPage.getByTestId('cert-queue-empty')).toBeVisible({ timeout: 30_000 });
   await officerCtx.close();
 
   const { data: request } = await db.from('certificate_request').select('status, certificate_issue_id').eq('tenant_id', tenant).single();

@@ -1,20 +1,19 @@
 'use client';
 
 import { useState, useTransition } from 'react';
-import { useRouter } from 'next/navigation';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { toast } from 'sonner';
-import { unsettledDaysSchema, type UnsettledDaysInput } from '@/lib/validation';
+import { unsettledDaysSchema, type UnsettledDaysInput } from '@/lib/validation/fees';
 import { setUnsettledDays, uploadGatewaySettlement } from './actions';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { formatPkr } from '@/lib/format-money';
 
-const pkr = (paisa: number) => `PKR ${(paisa / 100).toLocaleString('en-PK')}`;
+const pkr = (paisa: number) => formatPkr(paisa);
 
 export function SettlementUploadForm() {
-  const router = useRouter();
   const [pending, startTransition] = useTransition();
   const [message, setMessage] = useState<{ error: boolean; text: string } | null>(null);
 
@@ -29,7 +28,6 @@ export function SettlementUploadForm() {
       setMessage({ error: false, text: `${r.rows} rows: ${r.matched} matched, ${r.exceptions} exceptions, commission ${pkr(r.commissionPaisa)} recorded.` });
       toast.success('Settlement imported.');
       form.reset();
-      router.refresh();
     });
   }
 
@@ -48,7 +46,7 @@ export function SettlementUploadForm() {
         <Input id="settlementFile" name="file" type="file" accept=".csv,text/csv" required />
       </div>
       {message && (
-        <p role={message.error ? 'alert' : 'status'} className={`text-sm sm:col-span-2 ${message.error ? 'text-destructive' : 'text-emerald-700'}`} data-testid="settlement-upload-message">
+        <p role={message.error ? 'alert' : 'status'} className={`text-sm sm:col-span-2 ${message.error ? 'text-destructive' : 'text-success'}`} data-testid="settlement-upload-message">
           {message.text}
         </p>
       )}
@@ -62,7 +60,6 @@ export function SettlementUploadForm() {
 }
 
 export function UnsettledDaysForm({ days }: { days: number }) {
-  const router = useRouter();
   const [pending, startTransition] = useTransition();
   const [error, setError] = useState<string | null>(null);
   const form = useForm<UnsettledDaysInput>({ resolver: zodResolver(unsettledDaysSchema), defaultValues: { days } });
@@ -72,7 +69,6 @@ export function UnsettledDaysForm({ days }: { days: number }) {
       setError(r.error);
       if (!r.error) {
         toast.success('Threshold saved.');
-        router.refresh();
       }
     }),
   );

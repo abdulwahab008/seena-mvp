@@ -4,6 +4,10 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { getExamOfficeScope, one } from '@/lib/exams/office-scope';
 import type { SlotWarning } from './actions';
 import { CreateDatesheetForm, ExamSettingsForm, HallForm, PublishPanel, RemoveSlotButton, SlotForm, WarningList } from './datesheet-editor';
+import { AutoSubmit } from '@/components/ui/auto-submit';
+import { PageHeader } from '@/components/ui/page-header';
+
+export const metadata = { title: 'Datesheet' };
 
 /**
  * FR-I03. Build the datesheet of one exam term. Every save runs the clash
@@ -22,13 +26,7 @@ export default async function DatesheetPage({ searchParams }: { searchParams: Pr
   const scope = await getExamOfficeScope(supabase);
 
   const header = (
-    <div>
-      <h1 className="text-2xl font-semibold">Datesheet</h1>
-      <p className="text-sm text-muted-foreground">
-        FR-I03 — schedule each paper of a term. A pupil registered for two papers that overlap blocks the save; hall capacity and the Friday Jummah cut-off are
-        warnings.
-      </p>
-    </div>
+    <PageHeader title="Datesheet" description="Schedule each paper of a term. A pupil registered for two papers that overlap blocks the save; hall capacity and the Friday Jummah cut-off are warnings." />
   );
 
   if (!scope.campus || !scope.session) {
@@ -76,6 +74,14 @@ export default async function DatesheetPage({ searchParams }: { searchParams: Pr
 
   const { data: versions } = datesheet ? await supabase.from('datesheet_version').select('id, version_no, status, note, published_at, slot_count').eq('datesheet_id', datesheet.id).order('version_no', { ascending: false }) : { data: [] };
 
+  const { data: sectionRows } =
+    datesheet?.status === 'published'
+      ? await supabase.from('class_section').select('id, name, class_level:class_level_id(name_en, ordinal)').eq('campus_id', campus.id).eq('session_id', scope.session.id).eq('is_active', true)
+      : { data: [] };
+  const sections = (sectionRows ?? [])
+    .map((s) => ({ id: s.id, label: `${one(s.class_level)?.name_en ?? ''} ${s.name}`.trim(), ordinal: one(s.class_level)?.ordinal ?? 0 }))
+    .sort((a, b) => a.ordinal - b.ordinal || a.label.localeCompare(b.label));
+
   const paperLabel = new Map(papers.map((p) => [p.id, p.label]));
   const hallLabel = new Map((halls ?? []).map((h) => [h.id, `${h.name} (${h.capacity})`]));
   const editable = scope.canWrite && datesheet?.status === 'draft';
@@ -99,6 +105,7 @@ export default async function DatesheetPage({ searchParams }: { searchParams: Pr
           Show
         </button>
         <span className="text-muted-foreground">{campus.name} · {scope.session.name}</span>
+        <AutoSubmit />
       </form>
 
       {!term && <p className="text-sm text-muted-foreground">No exam terms are defined for this session yet.</p>}
@@ -121,6 +128,33 @@ export default async function DatesheetPage({ searchParams }: { searchParams: Pr
             </Badge>
             {datesheet.current_version > 0 && <span className="text-sm text-muted-foreground">version {datesheet.current_version}</span>}
           </div>
+
+          {datesheet.status === 'published' && term && sections.length > 0 && (
+            <Card>
+              <CardHeader>
+                <CardTitle className="text-base">Admit cards</CardTitle>
+              </CardHeader>
+              <CardContent>
+                <form method="get" action="/api/exams/admit-cards" target="_blank" className="flex flex-wrap items-end gap-3 text-sm">
+                  <input type="hidden" name="termId" value={term.id} />
+                  <label className="space-y-1">
+                    <span className="block text-muted-foreground">Class and section</span>
+                    <select name="sectionId" className="h-9 rounded-md border bg-background px-2" data-testid="admit-section">
+                      {sections.map((s) => (
+                        <option key={s.id} value={s.id}>
+                          {s.label}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                  <button type="submit" className="h-9 rounded-md border px-3">
+                    Print admit cards
+                  </button>
+                  <span className="text-muted-foreground">Students with unpaid fees get a slip marked held.</span>
+                </form>
+              </CardContent>
+            </Card>
+          )}
 
           {(clashRows ?? []).length > 0 && (
             <div role="alert" className="rounded-md border border-destructive p-3 text-sm text-destructive" data-testid="clash-banner">

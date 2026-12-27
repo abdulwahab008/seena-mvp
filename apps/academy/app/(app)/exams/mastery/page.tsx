@@ -1,7 +1,14 @@
-import Link from 'next/link';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+import Link from '@/components/app-link';
 import { supabaseServer } from '@/lib/supabase/server';
 import { readMarkEntryOptions } from '@/lib/exams/mark-query';
 import { summaryLine, uncapturedMessage, type MasterySheet } from '@/lib/exams/mastery';
+import { pickActiveCampus } from '@/lib/campus-context';
+import { AutoSubmit } from '@/components/ui/auto-submit';
+import { frameCampuses } from '@/lib/frame';
+import { PageHeader } from '@/components/ui/page-header';
+
+export const metadata = { title: 'Topic mastery' };
 
 /**
  * FR-J07. Which chapters a section, or one student, has not mastered.
@@ -17,13 +24,8 @@ type SearchParams = { section?: string; student?: string };
 export default async function MasteryPage({ searchParams }: { searchParams: Promise<SearchParams> }) {
   const params = await searchParams;
   const supabase = await supabaseServer();
-  const { data: campuses } = await supabase
-    .from('campus')
-    .select('id, name')
-    .eq('status', 'active')
-    .order('code')
-    .limit(1);
-  const campus = campuses?.[0];
+  const { data: campuses } = await frameCampuses();
+  const campus = (await pickActiveCampus(campuses));
   const { data: sessions } = campus
     ? await supabase
         .from('academic_session')
@@ -36,10 +38,7 @@ export default async function MasteryPage({ searchParams }: { searchParams: Prom
   const session = sessions?.[0];
   if (!campus || !session) {
     return (
-      <div className="space-y-6">
-        <h1 className="text-2xl font-semibold">Topic mastery</h1>
-        <p className="text-sm text-muted-foreground">No current academic session found for this campus.</p>
-      </div>
+      <PageHeader title="Topic mastery" description="No current academic session found for this campus." />
     );
   }
 
@@ -79,17 +78,7 @@ export default async function MasteryPage({ searchParams }: { searchParams: Prom
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-semibold">Topic mastery</h1>
-        <p className="text-sm text-muted-foreground">
-          FR-J07 — per-chapter mastery from per-question marks. Chapters below 50% for the section are re-teach
-          candidates. Marks are captured on the{' '}
-          <Link href="/exams/mastery/capture" className="underline">
-            per-question marks
-          </Link>{' '}
-          screen.
-        </p>
-      </div>
+      <PageHeader title="Topic mastery" description={<>Per-chapter mastery from per-question marks. Chapters below 50% for the section are re-teach candidates. Marks are captured on the{' '} <Link href="/exams/mastery/capture" className="underline"> per-question marks </Link>{' '} screen.</>} />
 
       <form method="get" className="flex flex-wrap items-end gap-3 text-sm">
         <label className="space-y-1">
@@ -116,6 +105,7 @@ export default async function MasteryPage({ searchParams }: { searchParams: Prom
         <button type="submit" className="h-9 rounded-md border px-3" data-testid="mastery-show">
           Show
         </button>
+        <AutoSubmit />
       </form>
 
       <section className="space-y-4" data-testid="section-mastery">
@@ -128,38 +118,37 @@ export default async function MasteryPage({ searchParams }: { searchParams: Prom
           [...bySubject.entries()].map(([subject, rows]) => (
             <div key={subject} className="space-y-1">
               <h3 className="text-sm font-medium">{subject}</h3>
-              <table className="w-full text-sm">
-                <thead className="text-left text-muted-foreground">
-                  <tr>
-                    <th className="py-1">Chapter</th>
-                    <th className="py-1">Section mastery</th>
-                    <th className="py-1">Questions</th>
-                    <th className="py-1" />
-                  </tr>
-                </thead>
-                <tbody>
+              <Table compact>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead>Chapter</TableHead>
+                    <TableHead>Section mastery</TableHead>
+                    <TableHead>Questions</TableHead>
+                    <TableHead />
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
                   {rows.map((r) => (
-                    <tr
+                    <TableRow
                       key={r.topic_tag}
-                      className={`border-t ${r.reteach ? 'bg-destructive/5' : ''}`}
+                      className={r.reteach ? 'bg-destructive/5' : undefined}
                       data-testid={`chapter-${subject}-${r.topic_tag}`}
-                      data-reteach={r.reteach ? 'true' : 'false'}
-                    >
-                      <td className="py-1 font-medium">{r.topic_tag}</td>
-                      <td className="py-1">{r.pct === null ? '—' : `${Math.round(Number(r.pct))}%`}</td>
-                      <td className="py-1">{r.question_count}</td>
-                      <td className="py-1 text-xs">
+                      data-reteach={r.reteach ? 'true' : 'false'}>
+                      <TableCell className="font-medium">{r.topic_tag}</TableCell>
+                      <TableCell>{r.pct === null ? '—' : `${Math.round(Number(r.pct))}%`}</TableCell>
+                      <TableCell>{r.question_count}</TableCell>
+                      <TableCell className="text-xs">
                         {r.reteach && <span className="text-destructive" data-testid={`reteach-${r.topic_tag}`}>Re-teach</span>}
                         {r.low_confidence && (
-                          <span className="ml-2 text-muted-foreground" data-testid={`lowconf-${r.topic_tag}`}>
+                          <span className="ms-2 text-muted-foreground" data-testid={`lowconf-${r.topic_tag}`}>
                             low confidence — fewer than 3 questions
                           </span>
                         )}
-                      </td>
-                    </tr>
+                      </TableCell>
+                    </TableRow>
                   ))}
-                </tbody>
-              </table>
+                </TableBody>
+              </Table>
             </div>
           ))
         )}
@@ -178,7 +167,7 @@ export default async function MasteryPage({ searchParams }: { searchParams: Prom
               {sheet.topics.map((t) => (
                 <li key={`${t.subject_name}-${t.topic_tag}`} data-testid={`student-chapter-${t.topic_tag}`}>
                   {t.subject_name} · {t.topic_tag} · {t.pct === null ? '—' : `${Math.round(Number(t.pct))}%`} ({Number(t.obtained)} of {Number(t.max_marks)})
-                  {t.low_confidence && <span className="ml-2 text-xs text-muted-foreground">low confidence</span>}
+                  {t.low_confidence && <span className="ms-2 text-xs text-muted-foreground">low confidence</span>}
                 </li>
               ))}
             </ul>

@@ -1,17 +1,15 @@
 'use client';
 
 import { useState, useTransition } from 'react';
-import { useRouter } from 'next/navigation';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { toast } from 'sonner';
-import { closeShortageSchema, type CloseShortageInput } from '@/lib/validation';
+import { closeShortageSchema, type CloseShortageInput } from '@/lib/validation/attendance';
 import { closeWarning, runEvaluation } from './actions';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 
 export function RunButton() {
-  const router = useRouter();
   const [pending, startTransition] = useTransition();
   const [error, setError] = useState<string | null>(null);
   return (
@@ -27,7 +25,6 @@ export function RunButton() {
             setError(r.error);
             if (!r.error) {
               toast.success(r.summary ?? 'Evaluation complete.');
-              router.refresh();
             }
           })
         }
@@ -40,7 +37,6 @@ export function RunButton() {
 }
 
 export function CloseForm({ warningId }: { warningId: string }) {
-  const router = useRouter();
   const [pending, startTransition] = useTransition();
   const [error, setError] = useState<string | null>(null);
   const form = useForm<CloseShortageInput>({ resolver: zodResolver(closeShortageSchema), defaultValues: { warningId, reason: '' } });
@@ -50,7 +46,6 @@ export function CloseForm({ warningId }: { warningId: string }) {
       setError(r.error);
       if (!r.error) {
         toast.success('Warning closed.');
-        router.refresh();
       }
     }),
   );

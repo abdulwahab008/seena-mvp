@@ -3,7 +3,9 @@ import { supabaseServer, supabaseServiceRole } from '@/lib/supabase/server';
 import { RendererUnavailableError } from '@/lib/pdf/render';
 import { renderHrPdf, MissingGlyphsError } from '@/lib/hr/render';
 import { getOrRenderSealedPdf, type PdfResult } from '@/lib/hr/pdf-store';
-import { buildCertificateDocument, certificateStrings, type StaffCertificatePayload } from '@/lib/staff-certificates/document';
+import { assetDataUri } from '@/lib/report-cards/render';
+import { buildCertificateDocument, certificateStrings, type CertificateMarks, type StaffCertificatePayload } from '@/lib/staff-certificates/document';
+import { failed } from '@/lib/observability/api';
 
 export const maxDuration = 60;
 
@@ -14,6 +16,19 @@ export const maxDuration = 60;
  * name, then stored and sealed; every later request serves the stored bytes. A reprint never touches
  * the numbering counter.
  */
+/** The whole school's current signature and stamp from School branding, read once at first render; the sealed PDF keeps them. */
+async function schoolMarks(admin: ReturnType<typeof supabaseServiceRole>, tenantId: string): Promise<CertificateMarks> {
+  const { data } = await admin
+    .from('branding_asset')
+    .select('asset_type, storage_path')
+    .eq('tenant_id', tenantId)
+    .is('campus_id', null)
+    .eq('is_current', true)
+    .in('asset_type', ['signature', 'stamp']);
+  const path = (t: string) => data?.find((a) => a.asset_type === t)?.storage_path ?? null;
+  return { signatureDataUri: await assetDataUri(admin, 'branding', path('signature')), stampDataUri: await assetDataUri(admin, 'branding', path('stamp')) };
+}
+
 export async function GET(_req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   const supabase = await supabaseServer();
@@ -47,12 +62,15 @@ export async function GET(_req: NextRequest, { params }: { params: Promise<{ id:
         const { data } = await admin.from('staff_certificate').select('storage_path, pdf_sha256').eq('id', c.id).single();
         return { pdfStoragePath: data?.storage_path ?? null, pdfSha256: data?.pdf_sha256 ?? null };
       },
-      render: () => renderHrPdf((font) => buildCertificateDocument(payload, font), certificateStrings(payload), new Date(c.issued_at)),
+      render: async () => {
+        const marks = await schoolMarks(admin, c.tenant_id);
+        return renderHrPdf((font) => buildCertificateDocument(payload, font, marks), certificateStrings(payload), new Date(c.issued_at));
+      },
     });
   } catch (e) {
-    if (e instanceof RendererUnavailableError) return NextResponse.json({ error: 'No PDF renderer is available on this server.' }, { status: 503 });
+    if (e instanceof RendererUnavailableError) return failed('api/staff-certificates/[id]/pdf', e, { error: 'No PDF renderer is available on this server.', reason: e.reason }, 503);
     if (e instanceof MissingGlyphsError) return NextResponse.json({ error: 'The Urdu font is missing characters used in this certificate.', missing: e.missing }, { status: 422 });
-    return NextResponse.json({ error: 'Could not produce the certificate.' }, { status: 500 });
+    return failed('api/staff-certificates/[id]/pdf', e, { error: 'Could not produce the certificate.' }, 500);
   }
 
   if (result.status === 'missing') return NextResponse.json({ error: 'The stored certificate is missing.' }, { status: 404 });

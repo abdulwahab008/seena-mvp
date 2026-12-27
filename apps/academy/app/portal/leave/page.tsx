@@ -4,8 +4,10 @@ import { t, type MessageKey } from '@/lib/i18n/messages';
 import { Badge } from '@/components/ui/badge';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { CancelLeaveButton, LeaveForm } from './leave-form';
+import { portalTitle } from '@/lib/portal/page-title';
+import { LatestOnly } from '@/components/ui/list-controls';
 
-export const metadata = { title: 'Leave | Parent Portal' };
+export const generateMetadata = portalTitle('nav.leave');
 
 const one = <T,>(v: T | T[] | null): T | null => (Array.isArray(v) ? (v[0] ?? null) : v);
 
@@ -16,7 +18,8 @@ export default async function PortalLeavePage() {
   const { data: enrolments } = await supabase
     .from('enrolment')
     .select('id, student:student_id(name_en), class_section:section_id(name, class_level(name_en))')
-    .eq('status', 'active');
+    .eq('status', 'active')
+    .eq('is_current', true);
   const children = (enrolments ?? []).map((e) => {
     const student = one(e.student);
     const section = one(e.class_section);
@@ -55,7 +58,8 @@ export default async function PortalLeavePage() {
                 <Badge variant={a.status === 'approved' ? 'success' : a.status === 'rejected' ? 'destructive' : 'outline'}>{t(lang, `leave.status.${a.status}` as MessageKey)}</Badge>
               </div>
               <p>
-                {a.from_date} → {a.to_date} · {t(lang, `leave.cat.${a.reason_category}` as MessageKey)}
+                {/* The dates read left to right in both languages, so the arrow always points from the first day to the last. */}
+                <span dir="ltr">{a.from_date} → {a.to_date}</span> · {t(lang, `leave.cat.${a.reason_category}` as MessageKey)}
               </p>
               {a.remarks && (
                 <p dir="auto" className="text-muted-foreground">
@@ -66,6 +70,7 @@ export default async function PortalLeavePage() {
               {a.status === 'pending' && <CancelLeaveButton lang={lang} leaveId={a.id} />}
             </div>
           ))}
+          <LatestOnly shown={(applications ?? []).length} limit={30} what="applications" label={t(lang, 'list.latestOnly', { n: '30' })} />
         </CardContent>
       </Card>
     </div>

@@ -2,25 +2,24 @@
 
 import { useState, useTransition } from 'react';
 import { toast } from 'sonner';
-import { generateChallans, buildChallanRenderPayload, type GenerateResult } from './actions';
+import { generateChallans, type GenerateResult } from './actions';
+import { challanPdfHref, MAX_CHALLANS_PER_FILE, type PrintFile } from '@/lib/challan/print-plan';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { formatPkr } from '@/lib/format-money';
+import { todayPk } from '@/lib/dates';
 
-export type ChallanRow = {
-  id: string;
-  challanNo: string;
-  billingPeriod: string;
-  grossPaisa: number;
-  concessionPaisa: number;
-  arrearsPaisa: number;
-  arrearsFrom: { sessionName: string; amountPaisa: number }[];
-  netPaisa: number;
-  status: string;
-};
+export type { ChallanRow } from './challan-list';
 
 export type BatchErrorRow = { id: string; reason: string };
+
+export type ClassChoice = { id: string; name: string; sections: { id: string; name: string }[] };
+
+/** Set when the print link found more challans than one file takes: the files to print instead. */
+export type PrintPlan = { period: string; classLevelId?: string; sectionId?: string; files: PrintFile[] } | null;
+
+const selectClass = 'h-9 rounded-md border border-input bg-background px-2 text-sm';
 
 export type BatchRow = {
   id: string;
@@ -35,44 +34,16 @@ function ResultSummary({ result }: { result: GenerateResult }) {
   return (
     <div data-testid="generate-result" className="space-y-1 rounded-lg border p-3 text-sm">
       <p>
-        {result.dryRun ? 'Dry run' : 'Generated'}: {result.generated} · Skipped: {result.skipped} · Failed: {result.failed}
+        {result.dryRun ? 'Preview only, nothing saved' : 'Generated'}: {result.generated} · Skipped: {result.skipped} · Failed: {result.failed}
       </p>
       {result.dryRun && result.previewByClass && Object.keys(result.previewByClass).length > 0 && (
         <ul className="text-muted-foreground">
           {Object.entries(result.previewByClass).map(([className, netPaisa]) => (
             <li key={className}>
-              {className}: PKR {(netPaisa / 100).toLocaleString()}
+              {className}: {formatPkr(netPaisa)}
             </li>
           ))}
         </ul>
-      )}
-    </div>
-  );
-}
-
-function PayloadPreview({ challanId }: { challanId: string }) {
-  const [pending, startTransition] = useTransition();
-  const [payload, setPayload] = useState<unknown>(null);
-
-  const onPreview = () => {
-    const fd = new FormData();
-    fd.set('challanId', challanId);
-    startTransition(async () => {
-      const result = await buildChallanRenderPayload({ error: null }, fd);
-      if (result.error) toast.error(result.error);
-      else setPayload(result.payload);
-    });
-  };
-
-  return (
-    <div className="mt-2 space-y-1">
-      <Button type="button" size="sm" variant="outline" disabled={pending} onClick={onPreview} data-testid={`preview-payload-${challanId}`}>
-        {pending ? 'Loading…' : 'Preview PDF payload'}
-      </Button>
-      {payload !== null && (
-        <pre data-testid={`payload-json-${challanId}`} className="max-h-64 overflow-auto rounded-md bg-muted p-2 text-xs">
-          {JSON.stringify(payload, null, 2)}
-        </pre>
       )}
     </div>
   );
@@ -83,17 +54,37 @@ export function ChallanGenerator({
   sessionId,
   batch,
   batchErrors,
-  challans,
+  classes = [],
+  printPlan = null,
+  initialClassId,
+  initialSectionId,
 }: {
   campusId: string;
   sessionId: string;
   batch: BatchRow;
   batchErrors: BatchErrorRow[];
-  challans: ChallanRow[];
+  classes?: ClassChoice[];
+  printPlan?: PrintPlan;
+  /** From a link: the class, and optionally the section, the generator starts on. */
+  initialClassId?: string;
+  initialSectionId?: string;
 }) {
   const [pending, startTransition] = useTransition();
-  const [period, setPeriod] = useState('');
+  // Starts on this month (school time): the month being billed nine times out of ten.
+  const [period, setPeriod] = useState(printPlan?.period ?? todayPk().slice(0, 7));
   const [result, setResult] = useState<GenerateResult>({ error: null });
+  // Audit FIN-13: '' means every class / every section of the chosen class.
+  const [classId, setClassId] = useState(printPlan?.classLevelId ?? initialClassId ?? '');
+  const [sectionId, setSectionId] = useState(printPlan?.sectionId ?? initialSectionId ?? '');
+  // The list of files belongs to the month and scope it was worked out for.
+  const printFiles =
+    printPlan && printPlan.period === period && (printPlan.classLevelId ?? '') === classId && (printPlan.sectionId ?? '') === sectionId
+      ? printPlan.files
+      : null;
+  const sections = classes.find((c) => c.id === classId)?.sections ?? [];
+  const scopeLabel = classId
+    ? [classes.find((c) => c.id === classId)?.name, sections.find((s) => s.id === sectionId)?.name].filter(Boolean).join(' · ')
+    : 'every class';
 
   const run = (dryRun: boolean) => {
     if (!period) {
@@ -104,13 +95,15 @@ export function ChallanGenerator({
     fd.set('campusId', campusId);
     fd.set('sessionId', sessionId);
     fd.set('period', period);
+    if (classId) fd.set('classLevelId', classId);
+    if (sectionId) fd.set('sectionId', sectionId);
     if (dryRun) fd.set('dryRun', 'on');
 
     startTransition(async () => {
       const outcome = await generateChallans({ error: null }, fd);
       if (outcome.error) toast.error(outcome.error);
       else {
-        toast.success(dryRun ? 'Dry run complete.' : 'Challans generated.');
+        toast.success(dryRun ? 'Preview ready. Nothing was saved.' : 'Challans generated.');
         setResult(outcome);
       }
     });
@@ -129,15 +122,106 @@ export function ChallanGenerator({
             onChange={(e) => setPeriod(e.target.value)}
           />
         </div>
+        {classes.length > 0 && (
+          <>
+            <div className="space-y-1">
+              <Label htmlFor="challan-class">Class</Label>
+              <select
+                id="challan-class"
+                className={selectClass}
+                data-testid="challan-class-select"
+                value={classId}
+                onChange={(e) => {
+                  setClassId(e.target.value);
+                  setSectionId('');
+                }}
+              >
+                <option value="">Every class</option>
+                {classes.map((c) => (
+                  <option key={c.id} value={c.id}>
+                    {c.name}
+                  </option>
+                ))}
+              </select>
+            </div>
+            {classId && sections.length > 1 && (
+              <div className="space-y-1">
+                <Label htmlFor="challan-section">Section</Label>
+                <select
+                  id="challan-section"
+                  className={selectClass}
+                  data-testid="challan-section-select"
+                  value={sectionId}
+                  onChange={(e) => setSectionId(e.target.value)}
+                >
+                  <option value="">Every section</option>
+                  {sections.map((s) => (
+                    <option key={s.id} value={s.id}>
+                      {s.name}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            )}
+          </>
+        )}
         <Button type="button" variant="outline" disabled={pending} onClick={() => run(true)} data-testid="dry-run-button">
-          {pending ? 'Working…' : 'Dry run'}
+          {pending ? 'Working…' : 'Preview first'}
         </Button>
         <Button type="button" disabled={pending} onClick={() => run(false)} data-testid="generate-button">
           {pending ? 'Working…' : 'Generate challans'}
         </Button>
       </div>
+      {classes.length > 0 && (
+        <p className="text-xs text-muted-foreground" data-testid="challan-scope">
+          Generate and print work on {scopeLabel}.
+        </p>
+      )}
 
       <ResultSummary result={result} />
+
+      {period && (
+        <a
+          href={challanPdfHref(campusId, period, { classLevelId: classId || undefined, sectionId: sectionId || undefined })}
+          className="inline-block text-sm font-medium text-primary underline-offset-4 hover:underline"
+          data-testid="challan-batch-pdf"
+        >
+          Print the challans of {scopeLabel} for {period} (one PDF)
+        </a>
+      )}
+
+      {printFiles && printFiles.length === 0 && (
+        <p className="text-sm text-muted-foreground" data-testid="challan-print-none">
+          No challans for {period} in {scopeLabel}. Generate them first.
+        </p>
+      )}
+
+      {printFiles && printFiles.length > 0 && (
+        <div className="space-y-2 rounded-lg border p-3 text-sm" data-testid="challan-print-files">
+          <p>
+            {period} has more challans than one file takes ({MAX_CHALLANS_PER_FILE}). Print these {printFiles.length} files:
+          </p>
+          <ul className="space-y-1">
+            {printFiles.map((f) => (
+              <li key={`${f.classLevelId ?? 'all'}-${f.sectionId ?? 'all'}`}>
+                {f.tooLarge ? (
+                  <span className="text-destructive">
+                    {f.label}: {f.challans} challans is too many for one file. Print these from each student’s page.
+                  </span>
+                ) : (
+                  <a
+                    href={challanPdfHref(campusId, period, f)}
+                    className="font-medium text-primary underline-offset-4 hover:underline"
+                    data-testid={`challan-print-file-${f.sectionId ?? f.classLevelId ?? 'all'}`}
+                  >
+                    {f.label} ({f.challans} challans, PDF)
+                  </a>
+                )}
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
 
       {batch && (
         <p className="text-sm text-muted-foreground" data-testid="last-batch-summary">
@@ -156,43 +240,6 @@ export function ChallanGenerator({
         </div>
       )}
 
-      <div className="space-y-2">
-        {challans.length === 0 ? (
-          <p className="text-sm text-muted-foreground">No challans generated yet.</p>
-        ) : (
-          challans.map((c) => (
-            <Card key={c.id} data-testid={`challan-row-${c.challanNo}`}>
-              <CardContent className="p-3 text-sm">
-                <div className="flex items-center justify-between">
-                  <span>
-                    {c.challanNo} · {c.billingPeriod}
-                  </span>
-                  <span className="text-muted-foreground" data-testid={`challan-net-${c.challanNo}`}>
-                    Net PKR {(c.netPaisa / 100).toLocaleString()} · {c.status}
-                  </span>
-                </div>
-                {c.arrearsPaisa > 0 && (
-                  <p className="text-xs text-muted-foreground" data-testid={`challan-arrears-${c.challanNo}`}>
-                    Current PKR {((c.grossPaisa - c.concessionPaisa) / 100).toLocaleString()} + Arrears PKR{' '}
-                    {(c.arrearsPaisa / 100).toLocaleString()}
-                    {c.arrearsFrom.length > 0 && (
-                      <span data-testid={`challan-arrears-source-${c.challanNo}`}>
-                        {' '}
-                        (incl.{' '}
-                        {c.arrearsFrom
-                          .map((s) => `PKR ${(s.amountPaisa / 100).toLocaleString()} from ${s.sessionName}`)
-                          .join(', ')}
-                        )
-                      </span>
-                    )}
-                  </p>
-                )}
-                <PayloadPreview challanId={c.id} />
-              </CardContent>
-            </Card>
-          ))
-        )}
-      </div>
     </div>
   );
 }

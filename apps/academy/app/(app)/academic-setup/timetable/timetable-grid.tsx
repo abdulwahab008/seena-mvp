@@ -3,25 +3,26 @@
 import { useEffect, useRef, useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
 import { useForm, Controller } from 'react-hook-form';
+import type { z } from 'zod';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { toast } from 'sonner';
-import { upsertTimetableSlot, clearTimetableSlot, getSlotPrefill, publishTimetable, cloneTimetableVersion, createParallelGroup } from './actions';
-import { upsertTimetableSlotSchema, publishTimetableSchema, type UpsertTimetableSlotInput, type PublishTimetableInput } from '@/lib/validation';
+import { upsertTimetableSlot, clearTimetableSlot, getSlotPrefill, publishTimetable, cloneTimetableVersion, createParallelGroup, moveTimetableLesson, deleteTimetableDraft } from './actions';
+import { Modal } from '@/components/ui/modal';
+import { upsertTimetableSlotSchema, publishTimetableSchema, type UpsertTimetableSlotInput, type PublishTimetableInput } from '@/lib/validation/academic-setup';
 import { TimetableRealtimeRefresher } from './timetable-realtime-refresher';
 import { Button } from '@/components/ui/button';
+import { PrintButton } from '@/components/print-button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { DatePicker } from '@/components/ui/date-picker';
+import { cn } from '@/lib/utils';
+import { todayPk } from '@/lib/dates';
+import { dayName, lessonDays } from '@/lib/school-days';
+import { PersonPicker } from '@/components/ui/person-picker';
 
-const WEEKDAYS = [
-  { value: 1, label: 'Monday' },
-  { value: 2, label: 'Tuesday' },
-  { value: 3, label: 'Wednesday' },
-  { value: 4, label: 'Thursday' },
-  { value: 5, label: 'Friday' },
-  { value: 6, label: 'Saturday' },
-];
+type Weekday = { value: number; label: string };
+
 const NONE = '__none__';
 
 type Version = {
@@ -39,6 +40,10 @@ type Subject = { id: string; code: string; name_en: string };
 type Room = { id: string; code: string; name: string };
 type Staff = { user_id: string; full_name: string };
 export type RoomWarning = { room_id: string; weekday: number; period_no: number; total_students: number; room_capacity: number };
+type SelectedCell = { weekday: number; periodNo: number; subjectId: string; staffId?: string; roomId?: string };
+/** Where each teacher already teaches in this timetable, so the editor can mark them busy. */
+export type BusyTeacher = { staff_id: string; section_id: string; weekday: number; period_no: number; label: string };
+
 export type SlotRow = {
   id: string;
   weekday: number;
@@ -66,9 +71,10 @@ function VersionSectionPicker({
   const router = useRouter();
 
   return (
-    <div className="grid grid-cols-2 gap-3 rounded-lg border p-4 md:grid-cols-4">
-      <div className="space-y-1">
-        <Label htmlFor="version-picker">Version</Label>
+    <div className="flex flex-wrap items-end gap-3">
+      {versions.length > 1 && (
+      <div className="flex flex-col gap-1">
+        <Label htmlFor="version-picker">Timetable</Label>
         <select
           id="version-picker"
           data-testid="version-picker"
@@ -78,17 +84,18 @@ function VersionSectionPicker({
         >
           {versions.map((v) => (
             <option key={v.id} value={v.id}>
-              {v.name} ({v.shift}, {v.status})
+              {v.name} · {v.status === 'DRAFT' ? 'Draft' : v.status === 'PUBLISHED' ? 'Published' : 'Old'}
             </option>
           ))}
         </select>
       </div>
-      <div className="space-y-1">
-        <Label htmlFor="section-picker">Section</Label>
+      )}
+      <div className="flex flex-col gap-1">
+        <Label htmlFor="section-picker">Class</Label>
         <select
           id="section-picker"
           data-testid="section-picker"
-          className="h-9 w-full rounded-md border px-3 text-sm"
+          className="h-9 min-w-48 rounded-md border px-3 text-sm"
           value={selectedSectionId ?? ''}
           onChange={(e) => router.push(`/academic-setup/timetable?version=${selectedVersionId}&section=${e.target.value}`)}
         >
@@ -110,13 +117,21 @@ function WriteSlotForm({
   rooms,
   staff,
   slots,
+  periodNos = [],
+  cell,
+  weekdays,
+  busy,
 }: {
+  busy: BusyTeacher[];
+  weekdays: Weekday[];
   versionId: string;
   sectionId: string;
   subjects: Subject[];
   rooms: Room[];
   staff: Staff[];
   slots: SlotRow[];
+  periodNos?: number[];
+  cell: SelectedCell | null;
 }) {
   const [pending, startTransition] = useTransition();
   const [needsOverride, setNeedsOverride] = useState(false);
@@ -128,14 +143,20 @@ function WriteSlotForm({
     control,
     handleSubmit,
     setValue,
-    getValues,
     watch,
     reset,
     formState: { errors },
-  } = useForm<UpsertTimetableSlotInput>({
+  } = useForm<z.input<typeof upsertTimetableSlotSchema>, unknown, UpsertTimetableSlotInput>({
     resolver: zodResolver(upsertTimetableSlotSchema),
-    defaultValues: { weekday: 1, periodNo: 1, subjectId: '', staffId: undefined, roomId: undefined },
+    defaultValues: { weekday: weekdays[0]?.value ?? 1, periodNo: 1, subjectId: '', staffId: undefined, roomId: undefined },
   });
+
+  const formRef = useRef<HTMLFormElement>(null);
+  useEffect(() => {
+    if (!cell) return;
+    reset({ weekday: cell.weekday, periodNo: cell.periodNo, subjectId: cell.subjectId, staffId: cell.staffId, roomId: cell.roomId });
+    formRef.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+  }, [cell, reset]);
 
   const weekday = watch('weekday');
   const periodNo = watch('periodNo');
@@ -176,6 +197,11 @@ function WriteSlotForm({
   };
 
   const onSubmit = handleSubmit((values) => {
+    // A period the bell timings don't have was saved and showed up as an extra row.
+    if (periodNos.length > 0 && !periodNos.includes(Number(values.periodNo))) {
+      toast.error(`The school day has periods ${periodNos[0]} to ${periodNos[periodNos.length - 1]}. Change School Timings to add more.`);
+      return;
+    }
     const bucket = existingGroup?.elective_bucket ?? Number(electiveBucket);
 
     startTransition(async () => {
@@ -197,18 +223,19 @@ function WriteSlotForm({
       if (values.roomId) fd.set('roomId', values.roomId);
       if (needsOverride && overrideReason.trim()) fd.set('overrideReason', overrideReason.trim());
       if (effectiveIsElective && groupId) {
-        fd.set('electiveBucket', String(bucket));
+        // An alternate pair's block (Islamiyat with Ethics) has no elective group.
+        if (!existingGroup || existingGroup.elective_bucket !== null) fd.set('electiveBucket', String(bucket));
         fd.set('parallelGroupId', groupId);
       }
 
       const result = await upsertTimetableSlot(versionId, sectionId, { error: null }, fd);
       if (result.error === 'TEACH_SCOPE_VIOLATION') {
         setNeedsOverride(true);
-        toast.error("This teacher isn't approved for this subject/grade. Supply a reason to override, or choose another teacher.");
+        toast.error("This teacher is not set to teach this subject in this class. Give a reason, or choose another teacher.");
       } else if (result.error) {
         toast.error(result.error);
       } else {
-        toast.success('Slot saved.');
+        toast.success('Period saved.');
         setNeedsOverride(false);
         setOverrideReason('');
         setIsElective(false);
@@ -219,19 +246,23 @@ function WriteSlotForm({
   });
 
   return (
-    <form onSubmit={onSubmit} className="grid grid-cols-2 gap-3 rounded-lg border p-4 md:grid-cols-5" data-testid="write-slot-form" noValidate>
+    <form ref={formRef} onSubmit={onSubmit} className="grid grid-cols-2 gap-3 rounded-lg border bg-card p-4 md:grid-cols-5" data-testid="write-slot-form" noValidate>
+      <p className="col-span-full text-sm font-medium">
+        {dayName(Number(weekday))}, period {periodNo}
+        <span className="ms-2 font-normal text-muted-foreground">Click any period in the grid above to change it here.</span>
+      </p>
       <div className="space-y-1">
-        <Label htmlFor="slot-weekday">Weekday</Label>
+        <Label htmlFor="slot-weekday">Day</Label>
         <Controller
           control={control}
           name="weekday"
           render={({ field }) => (
             <Select value={String(field.value)} onValueChange={(v) => field.onChange(Number(v))}>
-              <SelectTrigger data-testid="slot-weekday-trigger">
+              <SelectTrigger id="slot-weekday" data-testid="slot-weekday-trigger">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
-                {WEEKDAYS.map((w) => (
+                {weekdays.map((w) => (
                   <SelectItem key={w.value} value={String(w.value)}>
                     {w.label}
                   </SelectItem>
@@ -252,13 +283,13 @@ function WriteSlotForm({
           name="subjectId"
           render={({ field }) => (
             <Select value={field.value || NONE} onValueChange={(v) => onSubjectChange(v === NONE ? '' : v)}>
-              <SelectTrigger data-testid="slot-subject-trigger">
+              <SelectTrigger id="slot-subject" data-testid="slot-subject-trigger">
                 <SelectValue placeholder="Choose subject" />
               </SelectTrigger>
               <SelectContent>
                 {subjects.map((s) => (
                   <SelectItem key={s.id} value={s.id}>
-                    {s.name_en} ({s.code})
+                    {s.name_en}
                   </SelectItem>
                 ))}
               </SelectContent>
@@ -268,35 +299,39 @@ function WriteSlotForm({
         {errors.subjectId && <p className="text-xs text-destructive">{errors.subjectId.message}</p>}
       </div>
       <div className="space-y-1">
-        <Label htmlFor="slot-staff">Teacher (pre-filled, overridable)</Label>
+        <Label htmlFor="slot-staff">Teacher</Label>
         <Controller
           control={control}
           name="staffId"
           render={({ field }) => (
-            <Select
+            <PersonPicker
+              id="slot-staff"
+              data-testid="slot-staff-trigger"
               value={field.value || NONE}
               onValueChange={(v) => {
                 staffTouchedRef.current = true;
+                setNeedsOverride(false);
+                setOverrideReason('');
                 field.onChange(v === NONE ? undefined : v);
               }}
-            >
-              <SelectTrigger data-testid="slot-staff-trigger">
-                <SelectValue placeholder="None" />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value={NONE}>None</SelectItem>
-                {staff.map((s) => (
-                  <SelectItem key={s.user_id} value={s.user_id}>
-                    {s.full_name}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
+              placeholder="None"
+              options={[
+                { value: NONE, label: 'None' },
+                ...staff.map((s) => {
+                  const elsewhere = busy.find((b) => b.staff_id === s.user_id && b.weekday === Number(weekday) && b.period_no === Number(periodNo));
+                  return {
+                    value: s.user_id,
+                    label: s.full_name,
+                    hint: elsewhere ? <span className="text-muted-foreground"> (busy: {elsewhere.label})</span> : undefined,
+                  };
+                }),
+              ]}
+            />
           )}
         />
       </div>
       <div className="space-y-1">
-        <Label htmlFor="slot-room">Room (pre-filled, overridable)</Label>
+        <Label htmlFor="slot-room">Room</Label>
         <Controller
           control={control}
           name="roomId"
@@ -308,7 +343,7 @@ function WriteSlotForm({
                 field.onChange(v === NONE ? undefined : v);
               }}
             >
-              <SelectTrigger data-testid="slot-room-trigger">
+              <SelectTrigger id="slot-room" data-testid="slot-room-trigger">
                 <SelectValue placeholder="None" />
               </SelectTrigger>
               <SelectContent>
@@ -323,7 +358,7 @@ function WriteSlotForm({
           )}
         />
       </div>
-      <div className="col-span-full flex flex-wrap items-end gap-3 rounded-md border p-3">
+      <div className="col-span-full flex flex-wrap items-end gap-3 text-sm text-muted-foreground">
         <div className="flex items-center gap-2">
           <input
             id="slot-is-elective"
@@ -333,17 +368,17 @@ function WriteSlotForm({
             disabled={!!existingGroup}
             onChange={(e) => setIsElective(e.target.checked)}
           />
-          <Label htmlFor="slot-is-elective">Parallel elective block</Label>
+          <Label htmlFor="slot-is-elective" className="font-normal">Students split into groups this period (electives)</Label>
         </div>
         {effectiveIsElective && (
           <div className="space-y-1">
-            <Label htmlFor="slot-elective-bucket">Bucket</Label>
+            <Label htmlFor="slot-elective-bucket">Group number</Label>
             <Input
               id="slot-elective-bucket"
-              type="number"
+              type={existingGroup?.elective_bucket === null ? 'text' : 'number'}
               min={1}
               data-testid="slot-elective-bucket-input"
-              value={existingGroup ? String(existingGroup.elective_bucket) : electiveBucket}
+              value={existingGroup ? String(existingGroup.elective_bucket ?? 'Alternate subjects') : electiveBucket}
               disabled={!!existingGroup}
               onChange={(e) => setElectiveBucket(e.target.value)}
             />
@@ -351,21 +386,21 @@ function WriteSlotForm({
         )}
       </div>
       {needsOverride && (
-        <div className="col-span-full space-y-1 rounded-md border border-amber-400 bg-amber-50 p-3">
-          <Label htmlFor="slot-override-reason" className="text-amber-900">
-            This teacher isn&apos;t approved for this subject/grade. Give a reason to override, or change the teacher above.
+        <div className="col-span-full space-y-1 rounded-md border border-warning bg-warning-muted p-3">
+          <Label htmlFor="slot-override-reason" className="text-foreground">
+            This teacher is not set to teach this subject in this class. Give a reason, or change the teacher above.
           </Label>
           <Input
             id="slot-override-reason"
             data-testid="slot-override-reason-input"
-            placeholder="e.g. temporary cover until replacement joins"
+            placeholder="e.g. covering until a new teacher joins"
             value={overrideReason}
             onChange={(e) => setOverrideReason(e.target.value)}
           />
         </div>
       )}
       <Button type="submit" disabled={pending} data-testid="save-slot-button" className="col-span-full w-fit">
-        {pending ? 'Saving…' : needsOverride ? 'Save with override' : 'Save slot'}
+        {pending ? 'Saving…' : needsOverride ? 'Save anyway' : 'Save'}
       </Button>
     </form>
   );
@@ -374,7 +409,6 @@ function WriteSlotForm({
 function PublishVersionForm({ versionId }: { versionId: string }) {
   const [pending, startTransition] = useTransition();
   const [needsOverride, setNeedsOverride] = useState(false);
-  const [shortfallMessage, setShortfallMessage] = useState('');
   const {
     register,
     control,
@@ -382,7 +416,7 @@ function PublishVersionForm({ versionId }: { versionId: string }) {
     formState: { errors },
   } = useForm<PublishTimetableInput>({
     resolver: zodResolver(publishTimetableSchema),
-    defaultValues: { effectiveFrom: '', overrideReason: '' },
+    defaultValues: { effectiveFrom: todayPk(), overrideReason: '' },
   });
 
   const onSubmit = handleSubmit((values) => {
@@ -394,8 +428,7 @@ function PublishVersionForm({ versionId }: { versionId: string }) {
       const result = await publishTimetable(versionId, { error: null }, fd);
       if (result.error?.startsWith('QUOTA_SHORTFALL')) {
         setNeedsOverride(true);
-        setShortfallMessage(result.error.replace('QUOTA_SHORTFALL: ', ''));
-        toast.error("This timetable doesn't yet deliver every subject's required periods.");
+        toast.error("Some subjects do not have all their periods yet.");
       } else if (result.error) {
         toast.error(result.error);
       } else {
@@ -406,9 +439,13 @@ function PublishVersionForm({ versionId }: { versionId: string }) {
   });
 
   return (
-    <form onSubmit={onSubmit} className="flex flex-wrap items-end gap-3 rounded-lg border border-blue-300 bg-blue-50 p-4" data-testid="publish-version-form">
+    <form onSubmit={onSubmit} className="flex flex-wrap items-end gap-3 rounded-lg border border-info/30 bg-info-muted p-4" data-testid="publish-version-form">
+      <div className="w-full">
+        <p className="font-medium text-info">Ready? Publish this timetable</p>
+        <p className="text-sm text-info">Teachers, students and parents see it from the date you choose. You can still make changes later.</p>
+      </div>
       <div className="space-y-1">
-        <Label htmlFor="publish-effective-from">Effective from</Label>
+        <Label htmlFor="publish-effective-from">Starts from</Label>
         <Controller
           control={control}
           name="effectiveFrom"
@@ -419,7 +456,7 @@ function PublishVersionForm({ versionId }: { versionId: string }) {
               value={field.value}
               onChange={field.onChange}
               onBlur={field.onBlur}
-              placeholder="Effective from"
+              placeholder="Starts from"
               data-testid="publish-effective-from-input"
             />
           )}
@@ -427,23 +464,23 @@ function PublishVersionForm({ versionId }: { versionId: string }) {
         {errors.effectiveFrom && <p className="text-xs text-destructive">{errors.effectiveFrom.message}</p>}
       </div>
       {needsOverride && (
-        <div className="w-full space-y-1 rounded-md border border-amber-400 bg-amber-50 p-3">
-          <p className="text-sm text-amber-900" data-testid="quota-shortfall-message">
-            Short: {shortfallMessage}
+        <div className="w-full space-y-1 rounded-md border border-warning bg-warning-muted p-3">
+          <p className="text-sm text-foreground" data-testid="quota-shortfall-message">
+            Some subjects have fewer periods than planned. They are listed under “Periods still to place” above.
           </p>
-          <Label htmlFor="publish-override-reason" className="text-amber-900">
+          <Label htmlFor="publish-override-reason" className="text-foreground">
             Publish anyway — give a reason (at least 10 characters)
           </Label>
           <Input
             id="publish-override-reason"
             data-testid="publish-override-reason-input"
-            placeholder="e.g. vacancy being filled, opening term one period short"
+            placeholder="e.g. a new teacher joins next week"
             {...register('overrideReason')}
           />
         </div>
       )}
       <Button type="submit" disabled={pending} data-testid="publish-button">
-        {pending ? 'Publishing…' : needsOverride ? 'Publish with override' : 'Publish'}
+        {pending ? 'Publishing…' : needsOverride ? 'Publish anyway' : 'Publish timetable'}
       </Button>
     </form>
   );
@@ -459,13 +496,13 @@ function CloneVersionButton({ versionId, sectionId }: { versionId: string; secti
         toast.error(result.error);
         return;
       }
-      toast.success('Cloned as a new draft.');
+      toast.success('A new draft copy is ready to change.');
       router.push(`/academic-setup/timetable?version=${result.newVersionId}${sectionId ? `&section=${sectionId}` : ''}`);
     });
   };
   return (
     <Button type="button" variant="outline" onClick={onClick} disabled={pending} data-testid="clone-version-button">
-      {pending ? 'Cloning…' : 'Clone as new draft'}
+      {pending ? 'Copying…' : 'Make changes'}
     </Button>
   );
 }
@@ -476,7 +513,7 @@ function ClearSlotButton({ versionId, sectionId, weekday, periodNo }: { versionI
     startTransition(async () => {
       const result = await clearTimetableSlot(versionId, sectionId, weekday, periodNo, { error: null }, new FormData());
       if (result.error) toast.error(result.error);
-      else toast.success('Slot cleared.');
+      else toast.success('Period cleared.');
     });
   };
   return (
@@ -492,7 +529,41 @@ function ClearSlotButton({ versionId, sectionId, weekday, periodNo }: { versionI
   );
 }
 
+function DeleteDraftButton({ versionId, name }: { versionId: string; name: string }) {
+  const router = useRouter();
+  const [open, setOpen] = useState(false);
+  const [pending, startTransition] = useTransition();
+  const remove = () =>
+    startTransition(async () => {
+      const r = await deleteTimetableDraft(versionId);
+      if (r.error) return void toast.error(r.error);
+      setOpen(false);
+      toast.success('Draft deleted.');
+      router.push('/academic-setup/timetable');
+    });
+  return (
+    <>
+      <Button type="button" variant="ghost" size="sm" onClick={() => setOpen(true)} data-testid="delete-draft">
+        Delete draft
+      </Button>
+      {open && (
+        <Modal open onClose={() => setOpen(false)} title={`Delete "${name}"?`} description="Every lesson in this draft is removed. Published timetables are not touched.">
+          <div className="flex justify-end gap-2">
+            <Button variant="ghost" onClick={() => setOpen(false)}>
+              Cancel
+            </Button>
+            <Button variant="destructive" onClick={remove} disabled={pending} data-testid="confirm-delete-draft">
+              Delete draft
+            </Button>
+          </div>
+        </Modal>
+      )}
+    </>
+  );
+}
+
 export function TimetableGrid({
+  toolbar,
   versions,
   selectedVersionId,
   sections,
@@ -503,7 +574,14 @@ export function TimetableGrid({
   slots,
   roomWarnings,
   isDraft,
+  periodTimes = [],
+  dayPeriods,
+  days,
+  busy = [],
 }: {
+  busy?: BusyTeacher[];
+  days: number[];
+  toolbar?: React.ReactNode;
   versions: Version[];
   selectedVersionId: string;
   sections: Section[];
@@ -514,48 +592,100 @@ export function TimetableGrid({
   slots: SlotRow[];
   roomWarnings: RoomWarning[];
   isDraft: boolean;
+  periodTimes?: { periodNo: number; start: string; end: string }[];
+  dayPeriods?: Record<number, { periodNo: number; start: string; end: string }[]>;
 }) {
-  const periods = Array.from(new Set([...Array.from({ length: 8 }, (_, i) => i + 1), ...slots.map((s) => s.period_no)])).sort((a, b) => a - b);
+  const [cell, setCell] = useState<SelectedCell | null>(null);
+  const [moving, setMoving] = useState<{ weekday: number; periodNo: number; name: string } | null>(null);
+  const [movePending, startMove] = useTransition();
+  const moveTo = (weekday: number, periodNo: number) => {
+    const from = moving!;
+    setMoving(null);
+    if (from.weekday === weekday && from.periodNo === periodNo) return;
+    startMove(async () => {
+      const r = await moveTimetableLesson(selectedVersionId, selectedSectionId!, from, { weekday, periodNo });
+      if (r.error) toast.error(r.error);
+      else toast.success(r.swapped ? 'Lessons swapped.' : 'Lesson moved.');
+    });
+  };
+  // Lessons already on a day the school has since dropped stay visible, so they can be moved.
+  const weekdays = lessonDays(days, slots.map((s) => s.weekday)).map((value) => ({ value, label: dayName(value) }));
+  const basePeriods = periodTimes.length > 0 ? periodTimes.map((p) => p.periodNo) : Array.from({ length: 8 }, (_, i) => i + 1);
+  const periods = Array.from(new Set([...basePeriods, ...Object.values(dayPeriods ?? {}).flat().map((p) => p.periodNo), ...slots.map((s) => s.period_no)])).sort((a, b) => a - b);
+  const dayHas = (weekday: number, periodNo: number) => !dayPeriods?.[weekday] || dayPeriods[weekday]!.some((p) => p.periodNo === periodNo);
+  // A day on its own timing (a shorter Friday) shows its own times where they differ from the row's.
+  const ownTime = (weekday: number, periodNo: number) => {
+    const t = dayPeriods?.[weekday]?.find((p) => p.periodNo === periodNo);
+    const row = timeOf(periodNo);
+    return t && (t.start !== row?.start || t.end !== row?.end) ? `${t.start}–${t.end}` : null;
+  };
+  const timeOf = (periodNo: number) => periodTimes.find((p) => p.periodNo === periodNo);
   const slotsAt = (weekday: number, periodNo: number) => slots.filter((s) => s.weekday === weekday && s.period_no === periodNo);
+  const outside = slots.filter((s) => !dayHas(s.weekday, s.period_no));
   const roomWarningFor = (roomId: string | null, weekday: number, periodNo: number) =>
     roomId ? roomWarnings.find((w) => w.room_id === roomId && w.weekday === weekday && w.period_no === periodNo) : undefined;
+  const teacherName = (id: string | null) => (id ? staff.find((t) => t.user_id === id)?.full_name : undefined);
   const selectedVersion = versions.find((v) => v.id === selectedVersionId);
+  const printedClass = sections.find((s) => s.id === selectedSectionId);
+  const pick = (weekday: number, periodNo: number) => {
+    const existing = slots.find((s) => s.weekday === weekday && s.period_no === periodNo && !s.parallel_group_id);
+    setCell({ weekday, periodNo, subjectId: existing?.subject_id ?? '', staffId: existing?.staff_id ?? undefined, roomId: existing?.room_id ?? undefined });
+  };
 
   return (
     <div className="space-y-4">
       <TimetableRealtimeRefresher versionId={selectedVersionId} />
-      <VersionSectionPicker versions={versions} selectedVersionId={selectedVersionId} sections={sections} selectedSectionId={selectedSectionId} />
+      <h2 className="hidden text-lg font-semibold print:block">
+        Timetable: {printedClass?.class_level?.name_en ?? printedClass?.class_level?.code} {printedClass?.name}
+        {isDraft && ' (draft)'}
+      </h2>
+      <div className="flex flex-wrap items-end justify-between gap-3 print:hidden">
+        <VersionSectionPicker versions={versions} selectedVersionId={selectedVersionId} sections={sections} selectedSectionId={selectedSectionId} />
+        {selectedVersion && (
+          <div className="flex items-center gap-3">
+            {slots.length > 0 && <PrintButton />}
+            <p className="text-sm text-muted-foreground" data-testid="version-info">
+              {selectedVersion.status === 'DRAFT'
+                ? 'Draft: only you can see it until you publish'
+                : selectedVersion.status === 'PUBLISHED'
+                  ? `Published, in use from ${selectedVersion.effective_from}${selectedVersion.effective_to ? ` to ${selectedVersion.effective_to}` : ''}`
+                  : `Old timetable, used ${selectedVersion.effective_from} to ${selectedVersion.effective_to ?? 'now'}`}
+              {selectedVersion.status !== 'DRAFT' && selectedVersion.warning_count > 0 && ` · ${selectedVersion.warning_count} warnings`}
+            </p>
+            {selectedVersion.status !== 'DRAFT' && <CloneVersionButton versionId={selectedVersionId} sectionId={selectedSectionId} />}
+            {selectedVersion.status === 'DRAFT' && <DeleteDraftButton versionId={selectedVersionId} name={selectedVersion.name} />}
+          </div>
+        )}
+      </div>
 
-      {selectedVersion && (
-        <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border p-4">
-          <p className="text-sm" data-testid="version-info">
-            Version {selectedVersion.version_no} · {selectedVersion.status}
-            {selectedVersion.effective_from && ` · effective ${selectedVersion.effective_from}${selectedVersion.effective_to ? ` to ${selectedVersion.effective_to}` : ' onward'}`}
-            {selectedVersion.status !== 'DRAFT' && ` · ${selectedVersion.warning_count} warning(s)`}
-          </p>
-          <CloneVersionButton versionId={selectedVersionId} sectionId={selectedSectionId} />
-        </div>
+      {toolbar && <div className="print:hidden">{toolbar}</div>}
+
+      {moving && (
+        <p className="flex flex-wrap items-center gap-2 rounded-md border border-primary/40 bg-primary/5 p-3 text-sm" data-testid="move-banner">
+          Click the period to move {moving.name} ({dayName(moving.weekday)} period {moving.periodNo}) to. Clicking another lesson swaps the two.
+          <Button size="sm" variant="ghost" onClick={() => setMoving(null)}>
+            Cancel
+          </Button>
+        </p>
       )}
-      {isDraft && <PublishVersionForm versionId={selectedVersionId} />}
+
+      {selectedSectionId && outside.length > 0 && (
+        <p className="rounded-md border border-destructive/30 bg-destructive/5 p-3 text-sm text-destructive print:hidden" data-testid="outside-timing">
+          {outside.length === 1 ? '1 lesson is' : `${outside.length} lessons are`} in a period its day no longer has (
+          {outside.map((s) => `${dayName(s.weekday)} ${s.period_no}`).join(', ')}). {isDraft ? 'Move or clear them.' : 'Click “Make changes” to move them.'}
+        </p>
+      )}
 
       {!selectedSectionId ? (
-        <p className="text-sm text-muted-foreground">No sections found for this campus/session.</p>
-      ) : !isDraft ? (
-        <p data-testid="version-immutable-banner" className="rounded-md border border-amber-400 bg-amber-50 p-3 text-sm text-amber-900">
-          This version is no longer a draft — the grid below is read-only.
-        </p>
+        <p className="text-sm text-muted-foreground">No classes found. Add classes and sections first.</p>
       ) : (
-        <WriteSlotForm versionId={selectedVersionId} sectionId={selectedSectionId} subjects={subjects} rooms={rooms} staff={staff} slots={slots} />
-      )}
-
-      {selectedSectionId && (
-        <div className="overflow-x-auto rounded-lg border">
+        <div className="overflow-x-auto rounded-lg border bg-card print:overflow-visible">
           <table className="w-full text-sm">
             <thead>
               <tr className="border-b bg-muted/50">
-                <th className="p-2 text-left font-medium">Period</th>
-                {WEEKDAYS.map((w) => (
-                  <th key={w.value} className="p-2 text-left font-medium">
+                <th scope="col" className="p-2 text-start font-medium">Period</th>
+                {weekdays.map((w) => (
+                  <th scope="col" key={w.value} className="p-2 text-start font-medium">
                     {w.label}
                   </th>
                 ))}
@@ -564,38 +694,88 @@ export function TimetableGrid({
             <tbody>
               {periods.map((periodNo) => (
                 <tr key={periodNo} className="border-b last:border-0">
-                  <td className="p-2 font-medium text-muted-foreground">{periodNo}</td>
-                  {WEEKDAYS.map((w) => {
+                  <td className="p-2 font-medium text-muted-foreground">
+                    {periodNo}
+                    {timeOf(periodNo) && (
+                      <span className="block text-xs font-normal">
+                        {timeOf(periodNo)!.start}–{timeOf(periodNo)!.end}
+                      </span>
+                    )}
+                  </td>
+                  {weekdays.map((w) => {
                     const cellSlots = slotsAt(w.value, periodNo);
+                    const selected = cell?.weekday === w.value && cell.periodNo === periodNo;
+                    // A period this day's timing does not have. A lesson left there stays visible so it can be moved.
+                    if (!dayHas(w.value, periodNo) && cellSlots.length === 0) {
+                      return (
+                        <td
+                          key={w.value}
+                          data-testid={`grid-cell-${w.value}-${periodNo}`}
+                          data-no-period=""
+                          title={`${w.label} has no period ${periodNo}`}
+                          className="bg-muted/40 p-2 text-center text-xs text-muted-foreground"
+                        >
+                          —
+                        </td>
+                      );
+                    }
                     return (
-                      <td key={w.value} data-testid={`grid-cell-${w.value}-${periodNo}`} className="p-2 align-top">
+                      <td
+                        key={w.value}
+                        data-testid={`grid-cell-${w.value}-${periodNo}`}
+                        onClick={isDraft && !movePending ? () => (moving ? moveTo(w.value, periodNo) : pick(w.value, periodNo)) : undefined}
+                        className={cn(
+                          'p-2 align-top',
+                          isDraft && 'cursor-pointer hover:bg-muted/50',
+                          !dayHas(w.value, periodNo) && 'bg-destructive/10',
+                          selected && 'bg-primary/10 ring-2 ring-inset ring-primary',
+                        )}
+                        title={dayHas(w.value, periodNo) ? undefined : `${w.label} has no period ${periodNo}`}
+                      >
+                        {ownTime(w.value, periodNo) && (
+                          <p className="mb-0.5 text-[11px] tabular-nums text-muted-foreground" data-testid={`grid-time-${w.value}-${periodNo}`}>
+                            {ownTime(w.value, periodNo)}
+                          </p>
+                        )}
                         {cellSlots.length > 0 ? (
                           <div className="space-y-1">
                             {cellSlots.map((slot) => {
                               const warning = roomWarningFor(slot.room_id, w.value, periodNo);
                               return (
                                 <div key={slot.id} className="space-y-0.5" data-testid={`grid-slot-${slot.id}`}>
-                                  <p className="font-medium">
-                                    {slot.subject?.code ?? '—'}
-                                    {slot.elective_bucket !== null && (
-                                      <span className="ml-1 text-xs text-blue-600">(bucket {slot.elective_bucket})</span>
-                                    )}
+                                  <p className="font-medium" title={slot.subject?.code}>
+                                    {slot.subject?.name_en ?? '—'}
+                                    {slot.elective_bucket !== null && <span className="ms-1 text-xs text-info">(group {slot.elective_bucket})</span>}
+                                    {slot.elective_bucket === null && slot.parallel_group_id && <span className="ms-1 text-xs text-info">(alternate)</span>}
                                   </p>
-                                  {slot.room && <p className="text-xs text-muted-foreground">{slot.room.code}</p>}
+                                  {teacherName(slot.staff_id) && <p className="text-xs text-muted-foreground">{teacherName(slot.staff_id)}</p>}
+                                  {slot.room && <p className="text-xs text-muted-foreground">Room {slot.room.code}</p>}
                                   {warning && (
-                                    <p className="text-xs font-medium text-amber-700" data-testid={`room-capacity-warning-${w.value}-${periodNo}`}>
-                                      ⚠ over capacity ({warning.total_students}/{warning.room_capacity})
+                                    <p className="text-xs font-medium text-warning" data-testid={`room-capacity-warning-${w.value}-${periodNo}`}>
+                                      ⚠ room too small ({warning.total_students}/{warning.room_capacity})
                                     </p>
                                   )}
                                 </div>
                               );
                             })}
-                            {isDraft && (
-                              <ClearSlotButton versionId={selectedVersionId} sectionId={selectedSectionId} weekday={w.value} periodNo={periodNo} />
+                            {isDraft && !moving && (
+                              <span onClick={(e) => e.stopPropagation()} className="flex gap-2 print:hidden">
+                                <ClearSlotButton versionId={selectedVersionId} sectionId={selectedSectionId} weekday={w.value} periodNo={periodNo} />
+                                {!cellSlots[0]!.parallel_group_id && (
+                                  <button
+                                    type="button"
+                                    onClick={() => setMoving({ weekday: w.value, periodNo, name: cellSlots[0]!.subject?.name_en ?? 'this lesson' })}
+                                    data-testid={`move-slot-${w.value}-${periodNo}`}
+                                    className="text-xs text-muted-foreground underline hover:text-foreground"
+                                  >
+                                    Move
+                                  </button>
+                                )}
+                              </span>
                             )}
                           </div>
                         ) : (
-                          <span className="text-xs text-muted-foreground">Free</span>
+                          <span className="text-xs text-muted-foreground">Free{isDraft && <span className="print:hidden"> · click to add</span>}</span>
                         )}
                       </td>
                     );
@@ -606,6 +786,29 @@ export function TimetableGrid({
           </table>
         </div>
       )}
+
+      <div className="space-y-4 print:hidden">
+      {selectedSectionId && isDraft && (
+        <WriteSlotForm
+          versionId={selectedVersionId}
+          sectionId={selectedSectionId}
+          subjects={subjects}
+          rooms={rooms}
+          staff={staff}
+          slots={slots}
+          periodNos={periodTimes.map((p) => p.periodNo)}
+          cell={cell}
+          weekdays={weekdays}
+          busy={busy.filter((b) => b.section_id !== selectedSectionId)}
+        />
+      )}
+      {isDraft && <PublishVersionForm versionId={selectedVersionId} />}
+      {selectedSectionId && !isDraft && (
+        <p data-testid="version-immutable-banner" className="text-sm text-muted-foreground">
+          A published timetable can&apos;t be edited directly. Click &ldquo;Make changes&rdquo; to get a draft copy.
+        </p>
+      )}
+      </div>
     </div>
   );
 }

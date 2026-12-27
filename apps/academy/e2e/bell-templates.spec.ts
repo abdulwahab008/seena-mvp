@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { pageReady } from './support/ready';
 import { createClient } from '@supabase/supabase-js';
 import { randomUUID } from 'node:crypto';
 
@@ -38,123 +39,169 @@ test('an owner builds a bell template, sees correct period numbering, and overla
   const { email, password } = await seedOwner();
 
   await page.goto('/login');
-  await page.waitForLoadState('networkidle');
+  await pageReady(page);
   await page.getByLabel('Email').fill(email);
   await page.getByLabel('Password').fill(password);
   await page.getByRole('button', { name: 'Sign in' }).click();
   await expect(page).toHaveURL(/\/dashboard$/);
 
   await page.goto('/academic-setup/bell-templates');
-  await page.waitForLoadState('networkidle');
+  await pageReady(page);
 
-  // AC: no default template yet for either shift.
-  await expect(page.getByTestId('no-default-banner')).toContainText('MORNING');
-  await expect(page.getByTestId('no-default-banner')).toContainText('AFTERNOON');
+  // No timing yet: the page offers standard timings, or building your own.
+  await expect(page.getByTestId('standard-timings-card')).toBeVisible();
+  await page.getByText('Or set your own timings').click();
 
   // 4 segments: assembly, a teaching period, a break, another teaching
   // period — the break must NOT consume a period number.
-  await page.getByLabel('Code').fill('REGULAR');
   await page.getByLabel('Name').fill('Regular Morning');
-  await fillSegment(page, 0, 'ASSEMBLY', '07:45', '08:00');
+  await fillSegment(page, 0, 'Assembly', '07:45', '08:00');
   await page.getByTestId('add-segment-button').click();
-  await fillSegment(page, 1, 'TEACHING', '08:00', '08:40');
+  await fillSegment(page, 1, 'Period', '08:00', '08:40');
   await page.getByTestId('add-segment-button').click();
-  await fillSegment(page, 2, 'BREAK', '08:40', '08:50');
+  await fillSegment(page, 2, 'Break', '08:40', '08:50');
   await page.getByTestId('add-segment-button').click();
-  await fillSegment(page, 3, 'TEACHING', '08:50', '09:30');
-  await page.getByRole('checkbox', { name: 'Set as default for this campus + shift' }).check();
+  await fillSegment(page, 3, 'Period', '08:50', '09:30');
+  await page.getByRole('checkbox', { name: 'Use as the main timing for this shift' }).check();
   await page.getByTestId('create-bell-template-button').click();
 
   await expect(page.getByText('Regular Morning created.')).toBeVisible();
-  const row = page.getByTestId('bell-template-row-REGULAR');
+  const row = page.getByTestId('bell-template-row-REGULAR_MORNING');
   await expect(row).toBeVisible();
   // AC: teaching segments are numbered Period 1, Period 2 — not segment 2/4.
-  await expect(row).toContainText('Period 1 — 08:00–08:40');
-  await expect(row).toContainText('Period 2 — 08:50–09:30');
-  await expect(row).toContainText('ASSEMBLY — 07:45–08:00');
-  await expect(row).toContainText('BREAK — 08:40–08:50');
+  const item = (label: string) => row.getByRole('listitem').filter({ hasText: label });
+  await expect(item('Period 1')).toContainText('08:00 – 08:40');
+  await expect(item('Period 2')).toContainText('08:50 – 09:30');
+  await expect(item('Assembly')).toContainText('07:45 – 08:00');
+  await expect(item('Break')).toContainText('08:40 – 08:50');
   await expect(row.getByTestId(/is-default-/)).toBeVisible();
 
-  // AC: nominating a default clears the MORNING gap in the banner but
-  // AFTERNOON still has none.
-  await expect(page.getByTestId('no-default-banner')).not.toContainText('MORNING');
-  await expect(page.getByTestId('no-default-banner')).toContainText('AFTERNOON');
+  // Edit the whole timing: rename it, lengthen Period 2, and add a Period 3.
+  await row.getByRole('button', { name: 'Edit' }).click();
+  await row.getByLabel('Name').fill('Regular Day');
+  await row.getByLabel('Row 4 ends').fill('09:35');
+  await row.getByTestId('add-segment-button').click();
+  await expect(row.getByLabel('Row 5 starts')).toHaveValue('09:35');
+  await row.getByLabel('Row 5 ends').fill('10:15');
+  await row.getByTestId('save-timing-edit').click();
+  await expect(page.getByText('Regular Day saved.')).toBeVisible();
+  await expect(row).toContainText('Regular Day');
+  await expect(item('Period 2')).toContainText('08:50 – 09:35');
+  await expect(item('Period 3')).toContainText('09:35 – 10:15');
 
-  // AC: a duplicate code for the same campus+shift is rejected.
-  await page.getByLabel('Code').fill('REGULAR');
-  await page.getByLabel('Name').fill('Duplicate Attempt');
-  await fillSegment(page, 0, 'TEACHING', '14:00', '14:40');
+  // AC: nominating a default clears the MORNING gap; with no afternoon sections nothing is left to warn about.
+  await expect(page.getByTestId('no-default-banner')).toHaveCount(0);
+
+  // AC: a duplicate name for the same campus+shift is rejected.
+  await page.getByText('Add another timing').click();
+  await page.getByLabel('Name').fill('Regular Morning');
+  await fillSegment(page, 0, 'Period', '14:00', '14:40');
   await page.getByTestId('create-bell-template-button').click();
-  await expect(page.getByText('A template with this code already exists for this campus and shift.')).toBeVisible();
+  await expect(page.getByText('You already have a timing with this name for this shift.')).toBeVisible();
 
   // AC: overlapping segments are rejected and the offending pair is named.
-  await page.getByLabel('Code').fill('OVERLAP');
   await page.getByLabel('Name').fill('Overlap Template');
-  await fillSegment(page, 0, 'TEACHING', '08:00', '08:40');
+  await fillSegment(page, 0, 'Period', '08:00', '08:40');
   await page.getByTestId('add-segment-button').click();
-  await fillSegment(page, 1, 'TEACHING', '09:20', '10:10');
+  await fillSegment(page, 1, 'Period', '09:20', '10:10');
   await page.getByTestId('add-segment-button').click();
-  await fillSegment(page, 2, 'TEACHING', '10:00', '10:40');
+  await fillSegment(page, 2, 'Period', '10:00', '10:40');
   await page.getByTestId('create-bell-template-button').click();
-  await expect(page.getByText('Segments 2 and 3 overlap.')).toBeVisible();
-  await expect(page.getByTestId('bell-template-row-OVERLAP')).not.toBeVisible();
+  await expect(page.getByText('Rows 2 and 3 overlap.')).toBeVisible();
+  await expect(page.getByTestId('bell-template-row-OVERLAP_TEMPLATE')).not.toBeVisible();
 });
 
-test('an owner shortens Friday with a calendar rule, and a duplicate weekday+precedence rule is rejected', async ({ page }) => {
+test('an owner shortens Friday by turning on Friday for a shorter timing, and turns it off again', async ({ page }) => {
   const { email, password } = await seedOwner();
 
   await page.goto('/login');
-  await page.waitForLoadState('networkidle');
+  await pageReady(page);
   await page.getByLabel('Email').fill(email);
   await page.getByLabel('Password').fill(password);
   await page.getByRole('button', { name: 'Sign in' }).click();
   await expect(page).toHaveURL(/\/dashboard$/);
 
   await page.goto('/academic-setup/bell-templates');
-  await page.waitForLoadState('networkidle');
+  await pageReady(page);
 
-  // Default 8-period regular template.
-  await page.getByLabel('Code').fill('REGULAR');
+  // Default regular template.
+  await page.getByText('Or set your own timings').click();
   await page.getByLabel('Name').fill('Regular Morning');
-  await fillSegment(page, 0, 'TEACHING', '08:00', '08:40');
-  await page.getByRole('checkbox', { name: 'Set as default for this campus + shift' }).check();
+  await fillSegment(page, 0, 'Period', '08:00', '08:40');
+  await page.getByRole('checkbox', { name: 'Use as the main timing for this shift' }).check();
   await page.getByTestId('create-bell-template-button').click();
   await expect(page.getByText('Regular Morning created.')).toBeVisible();
 
   // Shortened Friday template.
-  await page.getByLabel('Code').fill('FRIDAY');
+  await page.getByText('Add another timing').click();
   await page.getByLabel('Name').fill('Friday Shortened');
-  await fillSegment(page, 0, 'TEACHING', '08:00', '08:30');
+  await fillSegment(page, 0, 'Period', '08:00', '08:30');
   await page.getByTestId('create-bell-template-button').click();
   await expect(page.getByText('Friday Shortened created.')).toBeVisible();
 
-  await expect(page.getByText('No calendar rules yet')).toBeVisible();
+  // AC: Friday uses the shortened timing, picked on the timing itself.
+  await page.getByTestId('use-on-FRIDAY_SHORTENED-5').click();
+  await expect(page.getByText('Friday Shortened is used on Friday.')).toBeVisible();
+  await expect(page.getByTestId('use-on-FRIDAY_SHORTENED-5')).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.getByTestId('bell-template-row-REGULAR_MORNING')).toContainText('every school day except Friday');
 
-  // AC: nominate Friday to resolve to the shortened template.
-  await page.getByTestId('rule-weekday-trigger').click();
-  await page.getByRole('option', { name: 'Friday', exact: true }).click();
-  await page.getByTestId('rule-template-trigger').click();
-  await page.getByRole('option', { name: 'Friday Shortened (FRIDAY)' }).click();
-  await page.getByLabel('Note (optional)').fill('Jumma break');
-  await page.getByTestId('create-bell-rule-button').click();
-  await expect(page.getByText('Rule created.')).toBeVisible();
+  // Turning it off gives Friday back to the main timing.
+  await page.getByTestId('use-on-FRIDAY_SHORTENED-5').click();
+  await expect(page.getByText('Friday uses the main timing again.')).toBeVisible();
+  await expect(page.getByTestId('bell-template-row-REGULAR_MORNING')).toContainText('Used on every school day');
+});
 
-  const ruleRow = page.locator('[data-testid^="bell-rule-row-"]');
-  await expect(ruleRow).toBeVisible();
-  await expect(ruleRow).toContainText('Friday');
-  await expect(ruleRow).toContainText('Friday Shortened (FRIDAY)');
-  await expect(ruleRow).toContainText('precedence 50');
+test('a new owner sets standard school timings in one click', async ({ page }) => {
+  const { email, password } = await seedOwner();
 
-  // AC: a second rule at the same weekday + precedence is ambiguous and rejected.
-  await page.getByTestId('rule-weekday-trigger').click();
-  await page.getByRole('option', { name: 'Friday', exact: true }).click();
-  await page.getByTestId('rule-template-trigger').click();
-  await page.getByRole('option', { name: 'Regular Morning (REGULAR)' }).click();
-  await page.getByTestId('create-bell-rule-button').click();
-  await expect(page.getByText('A rule already exists for this weekday and precedence.')).toBeVisible();
+  await page.goto('/login');
+  await pageReady(page);
+  await page.getByLabel('Email').fill(email);
+  await page.getByLabel('Password').fill(password);
+  await page.getByRole('button', { name: 'Sign in' }).click();
+  await expect(page).toHaveURL(/\/dashboard$/);
 
-  // Removing the rule reverts to "no calendar rules".
-  await ruleRow.getByRole('button', { name: 'Remove' }).click();
-  await expect(page.getByText('Rule removed.')).toBeVisible();
-  await expect(page.getByText('No calendar rules yet')).toBeVisible();
+  await page.goto('/academic-setup/bell-templates');
+  await pageReady(page);
+  await page.getByRole('radio', { name: '8:00 to 2:00' }).click();
+  await page.getByTestId('use-standard-timings').click();
+
+  const row = page.getByTestId('bell-template-row-REGULAR');
+  await expect(row).toContainText('Main timing');
+  await expect(row.getByRole('listitem').filter({ hasText: 'Period 8' })).toContainText('13:20 – 14:00');
+  await expect(page.getByRole('heading', { name: 'Start with standard timings' })).toHaveCount(0);
+
+  // A second ready-made timing is added from "Add another timing" under its own name.
+  await page.getByTestId('custom-timing').locator('summary').click();
+  await page.getByRole('radio', { name: '7:30 to 1:30' }).click();
+  await page.getByTestId('use-standard-timings').click();
+  await expect(page.getByTestId('bell-template-row-7_30_TO_1_30')).toContainText('12:50 – 13:30');
+});
+
+test.describe('School timings on a phone', () => {
+  test.use({ hasTouch: true, isMobile: true, viewport: { width: 390, height: 844 } });
+
+  test('add and remove a custom row without sideways scrolling', async ({ page }) => {
+    const { email, password } = await seedOwner();
+
+    await page.goto('/login');
+    await pageReady(page);
+    await page.getByLabel('Email').fill(email);
+    await page.getByLabel('Password').fill(password);
+    await page.getByRole('button', { name: 'Sign in' }).click();
+    await expect(page).toHaveURL(/\/dashboard$/);
+
+    await page.goto('/academic-setup/bell-templates');
+    await pageReady(page);
+
+    await page.getByText('Or set your own timings').tap();
+    for (const width of [390, 320]) {
+      await page.setViewportSize({ width, height: 844 });
+      await page.getByTestId('add-segment-button').tap();
+      await expect(page.getByTestId('segment-end-1')).toBeVisible();
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+      await page.getByRole('button', { name: 'Remove row 2' }).tap();
+      await expect(page.getByTestId('segment-end-1')).toHaveCount(0);
+    }
+  });
 });

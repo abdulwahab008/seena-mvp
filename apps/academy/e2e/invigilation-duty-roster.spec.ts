@@ -1,11 +1,11 @@
 import { test, expect } from '@playwright/test';
+import { pageReady } from './support/ready';
 import { seedFeesTenant, SEED_PASSWORD } from './support/fees-seed';
 
 // FR-I10: the exam controller auto-assigns invigilators. Every paper gets its count, nobody invigilates their own
 // subject, an infeasible paper is reported by name, and a teacher sees only their own duties.
 
 test('auto-assign invigilators fairly, report the under-staffed paper, and show a teacher their own duties', async ({ page, browser, baseURL }) => {
-  test.setTimeout(150000);
   const { db, owner$, email, tenant, campusId } = await seedFeesTenant(0, 'invig-e2e');
   const { data: session } = await db.from('academic_session').select('id').eq('tenant_id', tenant).single();
   const { data: level } = await db.from('class_level').select('id').eq('tenant_id', tenant).eq('code', '1').single();
@@ -50,7 +50,7 @@ test('auto-assign invigilators fairly, report the under-staffed paper, and show 
 
   const signIn = async (p: import('@playwright/test').Page, address: string) => {
     await p.goto('/login');
-    await p.waitForLoadState('networkidle');
+    await pageReady(p);
     await p.getByLabel('Email').fill(address);
     await p.getByLabel('Password').fill(SEED_PASSWORD);
     await p.getByRole('button', { name: 'Sign in' }).click();

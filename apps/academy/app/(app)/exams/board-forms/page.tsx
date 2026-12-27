@@ -1,6 +1,14 @@
 import { supabaseServer } from '@/lib/supabase/server';
 import { formatPkr } from '@/lib/challan/html';
 import { BoardFormsBoard } from './board-forms-board';
+import { pickActiveCampus } from '@/lib/campus-context';
+import { frameCampuses } from '@/lib/frame';
+import { Pager } from '@/components/ui/list-controls';
+import { listHref } from '@/lib/list-controls';
+import { readPage } from '@/lib/supabase/read-page';
+import { PageHeader } from '@/components/ui/page-header';
+
+export const metadata = { title: 'Board examination forms' };
 
 /**
  * FR-T12. The board examination form: who is registered for which subjects,
@@ -10,15 +18,11 @@ import { BoardFormsBoard } from './board-forms-board';
  * fee from parents and remits it to the board, so a candidate who has paid
  * nothing is the school's loss; the screen names them before the file is made.
  */
-export default async function BoardFormsPage() {
+export default async function BoardFormsPage({ searchParams }: { searchParams: Promise<{ page?: string }> }) {
+  const sp = await searchParams;
   const supabase = await supabaseServer();
-  const { data: campuses } = await supabase
-    .from('campus')
-    .select('id, name')
-    .eq('status', 'active')
-    .order('code')
-    .limit(1);
-  const campus = campuses?.[0];
+  const { data: campuses } = await frameCampuses();
+  const campus = (await pickActiveCampus(campuses));
   const { data: sessions } = campus
     ? await supabase
         .from('academic_session')
@@ -41,7 +45,7 @@ export default async function BoardFormsPage() {
     );
   }
 
-  const [{ data: schedule }, { data: registrations }] = await Promise.all([
+  const [{ data: schedule }, { rows: registrations, window }] = await Promise.all([
     supabase
       .from('board_fee_schedule')
       .select('id, board_code, session_year, candidate_category, per_candidate_amount, per_paper_amount, effective_from, effective_to')
@@ -49,12 +53,17 @@ export default async function BoardFormsPage() {
       .order('session_year', { ascending: false })
       .order('candidate_category')
       .order('effective_from', { ascending: false }),
-    supabase
-      .from('v_board_exam_reconciliation')
-      .select('registration_id, board_code, session_year, candidate_category, student_name, gr_number, roll_no, computed_paisa, collected_paisa, payment_status')
-      .eq('session_id', session.id)
-      .order('student_name')
-      .limit(500),
+    readPage(
+      (from, to) =>
+        supabase
+          .from('v_board_exam_reconciliation')
+          .select('registration_id, board_code, session_year, candidate_category, student_name, gr_number, roll_no, computed_paisa, collected_paisa, payment_status', { count: 'exact' })
+          .eq('session_id', session.id)
+          .order('student_name')
+          .order('registration_id')
+          .range(from, to),
+      sp.page,
+    ),
   ]);
 
   const rows = (schedule ?? []).map((s) => ({
@@ -64,7 +73,7 @@ export default async function BoardFormsPage() {
     perPaper: formatPkr(Number(s.per_paper_amount)),
     window: `${s.effective_from} → ${s.effective_to ?? 'open'}`,
   }));
-  const regs = (registrations ?? []).map((r) => ({
+  const regs = registrations.map((r) => ({
     id: r.registration_id as string,
     name: r.student_name ?? '',
     gr: r.gr_number ?? '',
@@ -79,19 +88,17 @@ export default async function BoardFormsPage() {
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-semibold">Board examination forms</h1>
-        <p className="text-sm text-muted-foreground">
-          FR-T12 — register candidates with their subject combination, price each on the board&rsquo;s fee schedule in
-          force on their exam session date, compare the total with what parents paid, and export the form. A group
-          missing a mandatory subject blocks the export and names the subject. An improvement candidate is exported
-          with only the subjects being improved, at the per-paper rate.
-        </p>
-      </div>
+      <PageHeader title="Board examination forms" description="Register candidates with their subject combination, price each on the board&rsquo;s fee schedule in force on their exam session date, compare the total with what parents paid, and export the form. A group missing a mandatory subject blocks the export and names the subject. An improvement candidate is exported with only the subjects being improved, at the per-paper rate." />
       <p className="text-sm text-muted-foreground">
         {campus.name} &middot; {session.name}
       </p>
-      <BoardFormsBoard campusId={campus.id} sessionId={session.id} schedule={rows} registrations={regs} />
+      <BoardFormsBoard
+        campusId={campus.id}
+        sessionId={session.id}
+        schedule={rows}
+        registrations={regs}
+        pager={<Pager window={window} what="registrations" hrefFor={(p) => listHref('/exams/board-forms', sp, { page: p > 1 ? String(p) : undefined })} />}
+      />
     </div>
   );
 }

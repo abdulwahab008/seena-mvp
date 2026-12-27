@@ -1,4 +1,5 @@
 import { test, expect, type Locator } from '@playwright/test';
+import { pageReady } from './support/ready';
 import { createClient } from '@supabase/supabase-js';
 import { randomUUID } from 'node:crypto';
 
@@ -39,8 +40,8 @@ async function seedOwnerWithRankedApplicantAndPanel() {
     return user.user.id;
   }
 
-  const panel1UserId = await createPanelist('Panel One');
-  const panel2UserId = await createPanelist('Panel Two');
+  await createPanelist('Panel One');
+  await createPanelist('Panel Two');
 
   // One seat, one candidate — the candidate ranks 1st for 1 seat, so a
   // 'reject' recommendation on their scorecard is a merit override.
@@ -117,21 +118,21 @@ test('an owner scores an interview, a merit-overriding recommendation needs a ju
   const { email, password } = await seedOwnerWithRankedApplicantAndPanel();
 
   await page.goto('/login');
-  await page.waitForLoadState('networkidle');
+  await pageReady(page);
   await page.getByLabel('Email').fill(email);
   await page.getByLabel('Password').fill(password);
   await page.getByRole('button', { name: 'Sign in' }).click();
   await expect(page).toHaveURL(/\/dashboard$/);
 
   await page.goto('/admissions/interviews');
-  await page.waitForLoadState('networkidle');
+  await pageReady(page);
 
   await page.getByTestId('interview-application-trigger').click();
   await page.getByRole('option', { name: /Ranked Candidate/ }).click();
   await page.getByTestId('interview-panel-trigger').click();
   await page.getByRole('option', { name: /Panel One/ }).click();
-  await page.locator('#interviewStartsAt').fill('2026-08-15T09:00');
-  await page.locator('#interviewEndsAt').fill('2026-08-15T09:20');
+  await page.locator('#interviewStartsAt').fill('2099-08-15T09:00');
+  await page.locator('#interviewEndsAt').fill('2099-08-15T09:20');
   await page.getByRole('button', { name: 'Book interview' }).click();
   await expect(page.getByText('Interview booked.')).toBeVisible();
 
@@ -139,8 +140,8 @@ test('an owner scores an interview, a merit-overriding recommendation needs a ju
   await page.getByRole('option', { name: /Ranked Candidate/ }).click();
   await page.getByTestId('interview-panel-trigger').click();
   await page.getByRole('option', { name: /Panel Two/ }).click();
-  await page.locator('#interviewStartsAt').fill('2026-08-15T10:00');
-  await page.locator('#interviewEndsAt').fill('2026-08-15T10:20');
+  await page.locator('#interviewStartsAt').fill('2099-08-15T10:00');
+  await page.locator('#interviewEndsAt').fill('2099-08-15T10:20');
   await page.getByRole('button', { name: 'Book interview' }).click();
   await expect(page.getByText('Interview booked.')).toBeVisible();
 

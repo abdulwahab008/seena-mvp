@@ -5,7 +5,7 @@ import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { toast } from 'sonner';
 import { createCampus } from './actions';
-import { createCampusSchema, type CreateCampusInput } from '@/lib/validation';
+import { createCampusSchema, type CreateCampusInput } from '@/lib/validation/academic-setup';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -28,14 +28,14 @@ export function CreateCampusForm() {
       const result = await createCampus({ error: null }, fd);
       if (result.error) toast.error(result.error);
       else {
-        toast.success(`Campus "${values.name}" created.`);
+        toast.success(`${values.name} added.`);
         reset();
       }
     });
   });
 
   return (
-    <form onSubmit={onSubmit} className="grid grid-cols-[1fr_2fr_2fr_auto] items-end gap-2" noValidate>
+    <form onSubmit={onSubmit} className="grid grid-cols-2 items-end gap-2 sm:grid-cols-[1fr_2fr_2fr_auto]" noValidate>
       <div className="space-y-1">
         <Label htmlFor="code">Code</Label>
         <Input id="code" placeholder="DHA" {...register('code')} />
@@ -51,7 +51,7 @@ export function CreateCampusForm() {
         <Input id="city" placeholder="Lahore" {...register('city')} />
       </div>
       <Button type="submit" disabled={pending}>
-        {pending ? 'Adding…' : 'Add campus'}
+        {pending ? 'Adding…' : 'Add branch'}
       </Button>
     </form>
   );

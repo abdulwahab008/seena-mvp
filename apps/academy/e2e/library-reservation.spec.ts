@@ -5,7 +5,6 @@ import { seedLibraryTenant, signInAs } from './support/library-seed';
 // held for the head of the queue (a walk-in cannot take it).
 
 test('reservations queue first-come-first-served and the returned copy is held for the head of the queue', async ({ page }) => {
-  test.setTimeout(150000);
   const { db, owner$, tenant, campusId, mk } = await seedLibraryTenant('libres-e2e');
   const librarian = await mk('librarian', 'librarian');
 

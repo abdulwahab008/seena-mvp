@@ -2,13 +2,15 @@
 
 import { useTransition } from 'react';
 import { useForm, Controller } from 'react-hook-form';
+import type { z } from 'zod';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { toast } from 'sonner';
 import { createTeachableSubject } from './actions';
-import { createTeachableSubjectSchema, type CreateTeachableSubjectInput } from '@/lib/validation';
+import { createTeachableSubjectSchema, type CreateTeachableSubjectInput } from '@/lib/validation/academic-setup';
 import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { PersonPicker } from '@/components/ui/person-picker';
 
 const NONE = '__none__';
 
@@ -34,7 +36,7 @@ export function CreateTeachableSubjectForm({
     handleSubmit,
     reset,
     formState: { errors },
-  } = useForm<CreateTeachableSubjectInput>({ resolver: zodResolver(createTeachableSubjectSchema) });
+  } = useForm<z.input<typeof createTeachableSubjectSchema>, unknown, CreateTeachableSubjectInput>({ resolver: zodResolver(createTeachableSubjectSchema) });
 
   const onSubmit = handleSubmit((values) => {
     const fd = new FormData();
@@ -62,18 +64,14 @@ export function CreateTeachableSubjectForm({
           control={control}
           name="staffId"
           render={({ field }) => (
-            <Select value={field.value ?? ''} onValueChange={field.onChange}>
-              <SelectTrigger data-testid="grant-staff-trigger">
-                <SelectValue placeholder="Choose teacher" />
-              </SelectTrigger>
-              <SelectContent>
-                {staff.map((s) => (
-                  <SelectItem key={s.user_id} value={s.user_id}>
-                    {s.full_name}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
+            <PersonPicker
+              id="grant-staff"
+              data-testid="grant-staff-trigger"
+              value={field.value ?? ''}
+              onValueChange={field.onChange}
+              placeholder="Choose teacher"
+              options={staff.map((s) => ({ value: s.user_id, label: s.full_name }))}
+            />
           )}
         />
         {errors.staffId && <p className="text-xs text-destructive">{errors.staffId.message}</p>}
@@ -85,7 +83,7 @@ export function CreateTeachableSubjectForm({
           name="subjectId"
           render={({ field }) => (
             <Select value={field.value ?? ''} onValueChange={field.onChange}>
-              <SelectTrigger data-testid="grant-subject-trigger">
+              <SelectTrigger id="grant-subject" data-testid="grant-subject-trigger">
                 <SelectValue placeholder="Choose subject" />
               </SelectTrigger>
               <SelectContent>
@@ -107,7 +105,7 @@ export function CreateTeachableSubjectForm({
           name="classLevelFromId"
           render={({ field }) => (
             <Select value={field.value ?? ''} onValueChange={field.onChange}>
-              <SelectTrigger data-testid="grant-from-trigger">
+              <SelectTrigger id="grant-from" data-testid="grant-from-trigger">
                 <SelectValue placeholder="From" />
               </SelectTrigger>
               <SelectContent>
@@ -129,7 +127,7 @@ export function CreateTeachableSubjectForm({
           name="classLevelToId"
           render={({ field }) => (
             <Select value={field.value ?? ''} onValueChange={field.onChange}>
-              <SelectTrigger data-testid="grant-to-trigger">
+              <SelectTrigger id="grant-to" data-testid="grant-to-trigger">
                 <SelectValue placeholder="To" />
               </SelectTrigger>
               <SelectContent>
@@ -151,7 +149,7 @@ export function CreateTeachableSubjectForm({
           name="streamId"
           render={({ field }) => (
             <Select value={field.value || NONE} onValueChange={(v) => field.onChange(v === NONE ? undefined : v)}>
-              <SelectTrigger data-testid="grant-stream-trigger">
+              <SelectTrigger id="grant-stream" data-testid="grant-stream-trigger">
                 <SelectValue placeholder="Any stream" />
               </SelectTrigger>
               <SelectContent>

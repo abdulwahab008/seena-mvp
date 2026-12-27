@@ -1,14 +1,20 @@
 import { supabaseServer } from '@/lib/supabase/server';
+import { activeCampusFirst } from '@/lib/campus-context';
 import { Badge } from '@/components/ui/badge';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { CensusForm } from './census-form';
+import { frameCampuses } from '@/lib/frame';
+import { LatestOnly } from '@/components/ui/list-controls';
+import { PageHeader } from '@/components/ui/page-header';
+
+export const metadata = { title: 'Census & EMIS returns' };
 
 // FR-T13: the annual census / EMIS return, reconstructed from enrolment dates as of the census
 // date. Counting today's roll instead is what makes a return disagree with what the school reported.
 export default async function CensusPage() {
   const supabase = await supabaseServer();
   const [{ data: campuses }, { data: specs }, { data: runs }] = await Promise.all([
-    supabase.from('campus').select('id, name').eq('status', 'active').order('name'),
+    frameCampuses('name'),
     supabase.from('census_framework_spec').select('framework, display_name, output_format').order('display_name'),
     supabase.from('census_return_run').select('id, campus_id, framework, census_date, status, total_students, unknown_age_count, incomplete, reconciliation_ok, file_path, file_sha256, generated_at').order('generated_at', { ascending: false }).limit(30),
   ]);
@@ -17,19 +23,14 @@ export default async function CensusPage() {
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-semibold">Census & EMIS returns</h1>
-        <p className="text-sm text-muted-foreground">
-          FR-T13 — enrolment counted as it stood on the census date: a student who left afterwards is still counted, one admitted afterwards is not. Class-by-gender and class-by-age tables must add up to the roll or the return is refused.
-        </p>
-      </div>
+      <PageHeader title="Census & EMIS returns" description="Enrolment counted as it stood on the census date: a student who left afterwards is still counted, one admitted afterwards is not. Class-by-gender and class-by-age tables must add up to the roll or the return is refused." />
 
       <Card>
         <CardHeader>
           <CardTitle className="text-base">Generate a return</CardTitle>
         </CardHeader>
         <CardContent>
-          <CensusForm campuses={(campuses ?? []).map((c) => ({ value: c.id, label: c.name }))} frameworks={(specs ?? []).map((s) => ({ value: s.framework, label: `${s.display_name} (${s.output_format.toUpperCase()})` }))} />
+          <CensusForm campuses={(await activeCampusFirst(campuses)).map((c) => ({ value: c.id, label: c.name }))} frameworks={(specs ?? []).map((s) => ({ value: s.framework, label: `${s.display_name} (${s.output_format.toUpperCase()})` }))} />
         </CardContent>
       </Card>
 
@@ -62,6 +63,7 @@ export default async function CensusPage() {
               </p>
             </div>
           ))}
+          <LatestOnly shown={(runs ?? []).length} limit={30} what="returns" />
         </CardContent>
       </Card>
     </div>

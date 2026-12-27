@@ -1,7 +1,13 @@
 'use server';
 
+import type { Database, Json, Tables } from '@/lib/database.types';
+import { supportsOutbox, channelUnavailable } from '@/lib/comm/outbox-channels';
+
 import { revalidatePath } from 'next/cache';
 import { supabaseServer } from '@/lib/supabase/server';
+import { todayPk } from '@/lib/dates';
+import type { PageWindow } from '@/lib/list-controls';
+import { readPage } from '@/lib/supabase/read-page';
 
 export type TriggerEventType =
   | 'attendance_absent'
@@ -10,14 +16,26 @@ export type TriggerEventType =
   | 'admission_status_changed'
   | 'custom';
 
+// Older rules stored JSON as a string. Only objects have named conditions.
+function jsonFields(value: Json): Record<string, Json | undefined> {
+  if (typeof value === 'string') {
+    try {
+      value = JSON.parse(value);
+    } catch {
+      return {};
+    }
+  }
+  return value && typeof value === 'object' && !Array.isArray(value) ? value : {};
+}
+
 export type TriggerRuleRow = {
   id: string;
   tenant_id: string;
   campus_id: string | null;
   name: string;
   description: string | null;
-  event_type: TriggerEventType;
-  condition: Record<string, any>;
+  event_type: Tables<'comm_trigger_rule'>['event_type'];
+  condition: Record<string, Json | undefined>;
   template_version_id: string | null;
   template_id: string | null;
   channel: string;
@@ -36,10 +54,10 @@ export type TriggerFireRow = {
   event_type?: string;
   entity_id: string;
   fire_key: string;
-  status: 'pending' | 'enqueued' | 'skipped' | 'cancelled';
+  status: Tables<'comm_trigger_fire'>['status'];
   enqueued_message_id: string | null;
   skip_reason: string | null;
-  metadata: Record<string, any>;
+  metadata: Record<string, Json | undefined>;
   fired_at: string;
   enqueued_at: string | null;
 };
@@ -54,7 +72,9 @@ export type TriggerRulesStats = {
 
 export type TriggerRulesData = {
   rules: TriggerRuleRow[];
+  /** One page of the trigger log, newest first; `firesWindow` says which. */
   fires: TriggerFireRow[];
+  firesWindow: PageWindow | null;
   stats: TriggerRulesStats;
   tenantId: string | null;
   campusId: string | null;
@@ -62,8 +82,7 @@ export type TriggerRulesData = {
 
 async function resolveTenantAndCampus() {
   const supabase = await supabaseServer();
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  const client = supabase as any;
+  const client = supabase;
 
   const { data: userData } = await client.auth.getUser();
   const userId = userData?.user?.id;
@@ -94,13 +113,15 @@ async function resolveTenantAndCampus() {
   return { client, tenantId, campusId };
 }
 
-export async function getTriggerRulesData(): Promise<TriggerRulesData> {
+/** `page` is the trigger log's `?page=`; the actions below refresh to its first page. */
+export async function getTriggerRulesData(page?: unknown): Promise<TriggerRulesData> {
   const { client, tenantId, campusId } = await resolveTenantAndCampus();
 
   if (!tenantId) {
     return {
       rules: [],
       fires: [],
+      firesWindow: null,
       stats: {
         totalRules: 0,
         enabledRules: 0,
@@ -126,42 +147,48 @@ export async function getTriggerRulesData(): Promise<TriggerRulesData> {
     .eq('tenant_id', tenantId)
     .order('created_at', { ascending: true });
 
-  const rules: TriggerRuleRow[] = (rulesRaw || []).map((r: any) => ({
+  const rules: TriggerRuleRow[] = (rulesRaw || []).map((r) => ({
     ...r,
-    condition: typeof r.condition === 'string' ? JSON.parse(r.condition) : r.condition || {},
+    condition: jsonFields(r.condition),
   }));
 
-  // 2. Fetch trigger fires
-  const { data: firesRaw } = await client
-    .from('comm_trigger_fire')
-    .select(`
-      *,
-      comm_trigger_rule (
-        name,
-        event_type
-      )
-    `)
-    .eq('tenant_id', tenantId)
-    .order('fired_at', { ascending: false })
-    .limit(100);
+  // 2. One page of the trigger fires, and how many there are of each status in all.
+  const fireCount = (status: string) => client.from('comm_trigger_fire').select('id', { count: 'exact', head: true }).eq('tenant_id', tenantId).eq('status', status);
+  const [{ rows: firesRaw, window: firesWindow }, pending, enqueued, cancelled] = await Promise.all([
+    readPage(
+      (from, to) =>
+        client
+          .from('comm_trigger_fire')
+          .select('*, comm_trigger_rule(name, event_type)', { count: 'exact' })
+          .eq('tenant_id', tenantId)
+          .order('fired_at', { ascending: false })
+          .order('id')
+          .range(from, to),
+      page,
+    ),
+    fireCount('pending'),
+    fireCount('enqueued'),
+    fireCount('cancelled'),
+  ]);
 
-  const fires: TriggerFireRow[] = (firesRaw || []).map((f: any) => ({
+  const fires: TriggerFireRow[] = (firesRaw || []).map((f) => ({
     ...f,
     rule_name: f.comm_trigger_rule?.name || 'Trigger Rule',
     event_type: f.comm_trigger_rule?.event_type || 'custom',
-    metadata: typeof f.metadata === 'string' ? JSON.parse(f.metadata) : f.metadata || {},
+    metadata: jsonFields(f.metadata),
   }));
 
   // 3. Compute stats
   const totalRules = rules.length;
   const enabledRules = rules.filter((r) => r.is_enabled).length;
-  const pendingFires = fires.filter((f) => f.status === 'pending').length;
-  const enqueuedFires = fires.filter((f) => f.status === 'enqueued').length;
-  const cancelledFires = fires.filter((f) => f.status === 'cancelled').length;
+  const pendingFires = pending.count ?? 0;
+  const enqueuedFires = enqueued.count ?? 0;
+  const cancelledFires = cancelled.count ?? 0;
 
   return {
     rules,
     fires,
+    firesWindow,
     stats: {
       totalRules,
       enabledRules,
@@ -178,11 +205,12 @@ export async function createTriggerRuleAction(input: {
   name: string;
   description?: string;
   eventType: TriggerEventType;
-  condition?: Record<string, any>;
+  condition?: Record<string, Json>;
   channel?: string;
   isEnabled?: boolean;
 }): Promise<{ ok: boolean; data?: TriggerRulesData; error?: string }> {
   try {
+    if (!supportsOutbox(input.channel || 'sms')) return { ok: false, error: channelUnavailable };
     const { client, tenantId, campusId } = await resolveTenantAndCampus();
     if (!tenantId) {
       return { ok: false, error: 'Tenant context required' };
@@ -210,8 +238,8 @@ export async function createTriggerRuleAction(input: {
     revalidatePath('/communication/triggers');
     const freshData = await getTriggerRulesData();
     return { ok: true, data: freshData };
-  } catch (err: any) {
-    return { ok: false, error: err?.message || 'Failed to create trigger rule' };
+  } catch (err) {
+    return { ok: false, error: (err instanceof Error && err.message) || 'Failed to create trigger rule' };
   }
 }
 
@@ -238,8 +266,8 @@ export async function toggleTriggerRuleAction(
     revalidatePath('/communication/triggers');
     const freshData = await getTriggerRulesData();
     return { ok: true, data: freshData };
-  } catch (err: any) {
-    return { ok: false, error: err?.message || 'Failed to toggle rule' };
+  } catch (err) {
+    return { ok: false, error: (err instanceof Error && err.message) || 'Failed to toggle rule' };
   }
 }
 
@@ -265,21 +293,21 @@ export async function deleteTriggerRuleAction(
     revalidatePath('/communication/triggers');
     const freshData = await getTriggerRulesData();
     return { ok: true, data: freshData };
-  } catch (err: any) {
-    return { ok: false, error: err?.message || 'Failed to delete rule' };
+  } catch (err) {
+    return { ok: false, error: (err instanceof Error && err.message) || 'Failed to delete rule' };
   }
 }
 
 export async function runDateBasedEvaluationAction(
   runDate?: string
-): Promise<{ ok: boolean; data?: TriggerRulesData; results?: any[]; error?: string }> {
+): Promise<{ ok: boolean; data?: TriggerRulesData; results?: Database['public']['Functions']['evaluate_date_based_rules']['Returns']; error?: string }> {
   try {
     const { client, tenantId } = await resolveTenantAndCampus();
     if (!tenantId) {
       return { ok: false, error: 'Tenant context required' };
     }
 
-    const targetDate = runDate || new Date().toISOString().slice(0, 10);
+    const targetDate = runDate || todayPk();
     const { data: results, error } = await client.rpc('evaluate_date_based_rules', {
       p_run_date: targetDate,
       p_tenant_id: tenantId,
@@ -292,8 +320,8 @@ export async function runDateBasedEvaluationAction(
     revalidatePath('/communication/triggers');
     const freshData = await getTriggerRulesData();
     return { ok: true, results: results || [], data: freshData };
-  } catch (err: any) {
-    return { ok: false, error: err?.message || 'Date-based evaluation failed' };
+  } catch (err) {
+    return { ok: false, error: (err instanceof Error && err.message) || 'Date-based evaluation failed' };
   }
 }
 
@@ -321,7 +349,7 @@ export async function processPendingFiresAction(): Promise<{
     revalidatePath('/communication/triggers');
     const freshData = await getTriggerRulesData();
     return { ok: true, processedCount: (processed || []).length, data: freshData };
-  } catch (err: any) {
-    return { ok: false, error: err?.message || 'Process pending fires failed' };
+  } catch (err) {
+    return { ok: false, error: (err instanceof Error && err.message) || 'Process pending fires failed' };
   }
 }

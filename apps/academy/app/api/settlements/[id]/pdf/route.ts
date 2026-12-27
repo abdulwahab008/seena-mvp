@@ -5,6 +5,7 @@ import { renderHrPdf, MissingGlyphsError } from '@/lib/hr/render';
 import { buildStatementDocument, type StatementData } from '@/lib/settlements/statement';
 import { collectHrDocumentStrings } from '@/lib/hr/print';
 import { getOrRenderSealedPdf, type PdfResult } from '@/lib/hr/pdf-store';
+import { failed } from '@/lib/observability/api';
 
 export const maxDuration = 60;
 
@@ -75,9 +76,9 @@ export async function GET(_req: NextRequest, { params }: { params: Promise<{ id:
     },
   });
   } catch (e) {
-    if (e instanceof RendererUnavailableError) return NextResponse.json({ error: 'No PDF renderer is available on this server.' }, { status: 503 });
+    if (e instanceof RendererUnavailableError) return failed('api/settlements/[id]/pdf', e, { error: 'No PDF renderer is available on this server.' }, 503);
     if (e instanceof MissingGlyphsError) return NextResponse.json({ error: 'The Urdu font is missing characters used in this document.', missing: e.missing }, { status: 422 });
-    return NextResponse.json({ error: 'Could not produce the statement.' }, { status: 500 });
+    return failed('api/settlements/[id]/pdf', e, { error: 'Could not produce the statement.' }, 500);
   }
 
   if (result.status === 'missing') return NextResponse.json({ error: 'The stored statement is missing.' }, { status: 404 });

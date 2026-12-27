@@ -3,14 +3,14 @@
 import { revalidatePath } from 'next/cache';
 import { z } from 'zod';
 import { supabaseServer } from '@/lib/supabase/server';
-import { cancelGatePassSchema, issueGatePassSchema } from '@/lib/validation';
+import { cancelGatePassSchema, issueGatePassSchema } from '@/lib/validation/hostel';
 import { karachiLocalToIso } from '@/lib/hostel/gate-pass';
-import { loose, parseValues, rpcError, type ActionResult } from '@/lib/transport/rpc';
+import { parseValues, rpcError, type ActionResult } from '@/lib/transport/rpc';
 
 const MESSAGES = {
-  PASS_ALREADY_OPEN: 'This student already has a pass out (PASS_ALREADY_OPEN).',
+  PASS_ALREADY_OPEN: 'This student already has a pass out.',
   NOT_A_BOARDER: 'This student has no hostel stay on that date.',
-  GUARDIAN_NOT_VERIFIED: 'The collector\'s CNIC matches no guardian of this student. Only a Principal can release a student to them, with a reason (GUARDIAN_NOT_VERIFIED).',
+  GUARDIAN_NOT_VERIFIED: 'The collector\'s CNIC matches no guardian of this student. Only a Principal can release a student to them, with a reason.',
   OVERRIDE_REASON_REQUIRED: 'Type the reason for releasing the student to someone who is not a recorded guardian.',
   CNIC_INVALID: 'CNIC must be 13 digits.',
   SPAN_INVALID: 'The return time must be after the departure.',
@@ -22,8 +22,8 @@ const MESSAGES = {
 
 export async function issuePass(values: Record<string, string>): Promise<ActionResult> {
   const p = parseValues(issueGatePassSchema, values);
-  if (!p.ok) return { error: p.error };
-  const supabase = loose(await supabaseServer());
+  if (!p.ok) return { error: p.error, fieldErrors: p.fieldErrors };
+  const supabase = await supabaseServer();
   const { data: s } = await supabase.from('student').select('id').eq('gr_number', p.data.grNumber).is('deleted_at', null).maybeSingle();
   if (!s) return { error: MESSAGES.STUDENT_NOT_FOUND };
   const { error } = await supabase.rpc('issue_gate_pass', {
@@ -38,7 +38,7 @@ export async function issuePass(values: Record<string, string>): Promise<ActionR
 
 export async function returnPass(passId: string): Promise<ActionResult> {
   if (!z.string().uuid().safeParse(passId).success) return { error: 'Invalid pass.' };
-  const supabase = loose(await supabaseServer());
+  const supabase = await supabaseServer();
   const { error } = await supabase.rpc('close_gate_pass', { p_pass_id: passId });
   if (error) return { error: rpcError(error.message, MESSAGES) };
   revalidatePath('/hostel/gate-passes');
@@ -47,10 +47,11 @@ export async function returnPass(passId: string): Promise<ActionResult> {
 
 export async function cancelPass(values: Record<string, string>): Promise<ActionResult> {
   const p = parseValues(cancelGatePassSchema, values);
-  if (!p.ok) return { error: p.error };
-  const supabase = loose(await supabaseServer());
+  if (!p.ok) return { error: p.error, fieldErrors: p.fieldErrors };
+  const supabase = await supabaseServer();
   const { error } = await supabase.rpc('cancel_gate_pass', { p_pass_id: p.data.passId, p_reason: p.data.reason });
   if (error) return { error: rpcError(error.message, MESSAGES) };
   revalidatePath('/hostel/gate-passes');
+  revalidatePath('/hostel/gate-passes/[passId]', 'page');
   return { error: null, message: 'Pass cancelled.' };
 }

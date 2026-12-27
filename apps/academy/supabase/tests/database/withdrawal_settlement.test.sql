@@ -1,6 +1,6 @@
 -- pgTAP tests for FR-K27: withdrawal refund and pro-rata adjustment.
 begin;
-select plan(24);
+select plan(26);
 
 select public.provision_tenant('test-settle-co', 'Settle Co', 'owner@settleco.test');
 select id as tenant_id from public.tenant where slug = 'test-settle-co' \gset
@@ -32,6 +32,7 @@ select public.add_structure_line(:'structure_id'::uuid, :'class1_id'::uuid, :'tu
 select public.publish_fee_structure(:'structure_id'::uuid);
 select public.create_student(:'campus_id'::uuid, 'Leaver One', '2015-01-01'::date, 'male') as s1 \gset
 select public.enrol_student(:'section_id'::uuid, :'s1'::uuid) as e1 \gset
+reset role; update public.enrolment set joined_on = date_trunc('month', current_date)::date where id = :'e1'; set local role authenticated;
 select public.generate_challans(:'campus_id'::uuid, :'session_id'::uuid, (date_trunc('month', current_date)::date + 14), false);
 select public.generate_challans(:'campus_id'::uuid, :'session_id'::uuid, (date_trunc('month', current_date + interval '1 month')::date + 14), false);
 select public.generate_challans(:'campus_id'::uuid, :'session_id'::uuid, (date_trunc('month', current_date + interval '2 months')::date + 14), false);
@@ -50,6 +51,7 @@ select is(app.fn_head_prorates(:'exam_id'::uuid), false, 'nor an exam fee');
 set local role authenticated;
 select set_config('request.jwt.claims', json_build_object('sub', :'acct_uid', 'tenant_id', :'tenant_id', 'app_role', 'accountant', 'campus_ids', json_build_array(:'campus_id'))::text, true);
 select public.compute_withdrawal_settlement(:'e1'::uuid, :'leaving'::date, 'half_month') as calc \gset
+select throws_ok(format($$ select public.compute_withdrawal_settlement(%L, '2000-01-01', 'half_month') $$, :'e1'), 'LEAVING_BEFORE_JOINING', 'the leaving date can''t be before the student joined');
 select is((:'calc'::jsonb ->> 'credit_adjustment_paisa')::bigint, 1250000::bigint, 'AC1: leaving on the 12th, half-month basis -> half of this month plus the next two = 12,500');
 select is((:'calc'::jsonb ->> 'ledger_balance_paisa')::bigint, 300000::bigint, 'the family owes the 3,000 of exam fees on the ledger');
 select is((:'calc'::jsonb ->> 'net_refund_paisa')::bigint, 950000::bigint, 'AC2: refund payable is 9,500 after netting the dues');
@@ -83,6 +85,7 @@ set local role authenticated;
 select set_config('request.jwt.claims', json_build_object('sub', :'owner_uid', 'tenant_id', :'tenant_id', 'app_role', 'owner', 'campus_ids', json_build_array(:'campus_id'))::text, true);
 select public.create_student(:'campus_id'::uuid, 'Leaver Two', '2015-02-01'::date, 'female') as s2 \gset
 select public.enrol_student(:'section_id'::uuid, :'s2'::uuid) as e2 \gset
+reset role; update public.enrolment set joined_on = date_trunc('month', current_date)::date where id = :'e2'; set local role authenticated;
 select public.generate_challans(:'campus_id'::uuid, :'session_id'::uuid, (date_trunc('month', current_date)::date + 14), false);
 select set_config('request.jwt.claims', json_build_object('sub', :'acct_uid', 'tenant_id', :'tenant_id', 'app_role', 'accountant', 'campus_ids', json_build_array(:'campus_id'))::text, true);
 select public.record_payment(:'e2'::uuid, 500000::bigint, 'cash'::public.fee_payment_mode, 'k27-two', current_date);
@@ -93,6 +96,11 @@ select set_config('request.jwt.claims', json_build_object('sub', :'acct_uid', 't
 select throws_ok(format($$ select public.disburse_fee_settlement(%L, 'cash') $$, :'sid2'), 'SETTLEMENT_NOT_APPROVED', 'AC3: so no disbursement entry can be posted yet');
 select set_config('request.jwt.claims', json_build_object('sub', :'owner_uid', 'tenant_id', :'tenant_id', 'app_role', 'owner', 'campus_ids', json_build_array(:'campus_id'))::text, true);
 select is(public.decide_fee_settlement(:'sid2'::uuid, true), 'approved', 'AC3: the Owner''s approval completes it');
+select public.create_student(:'campus_id'::uuid, 'Leaver Three', '2015-03-01'::date, 'female') as s3 \gset
+select public.enrol_student(:'section_id'::uuid, :'s3'::uuid) as e3 \gset
+reset role; update public.enrolment set joined_on = date_trunc('month', current_date)::date where id = :'e3'; set local role authenticated;
+select public.propose_fee_settlement(:'e3'::uuid, (date_trunc('month', current_date)::date + 5), 'half_month', 'Owner-only school') as sid3 \gset
+select is(public.decide_fee_settlement(:'sid3'::uuid, true), 'approved', 'an owner can approve a settlement they proposed, and that approval is final');
 reset role;
 
 select * from finish();

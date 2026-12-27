@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { pageReady } from './support/ready';
 import { seedFreshOwner } from './fixtures/fresh-owner';
 
 test.describe('FR-M10: Message Cost Ledger and Prepaid Credit Guard', () => {
@@ -8,7 +9,7 @@ test.describe('FR-M10: Message Cost Ledger and Prepaid Credit Guard', () => {
     // 1. Sign in as Owner
     const owner = await seedFreshOwner('comm-wallet-e2e');
     await page.goto('/login');
-    await page.waitForLoadState('networkidle');
+    await pageReady(page);
     await page.getByLabel('Email').fill(owner.email);
     await page.getByLabel('Password').fill(owner.password);
     await page.getByRole('button', { name: 'Sign in' }).click();
@@ -16,7 +17,7 @@ test.describe('FR-M10: Message Cost Ledger and Prepaid Credit Guard', () => {
 
     // 2. Navigate to Credit & Wallet Desk
     await page.goto('/communication/wallet');
-    await page.waitForLoadState('networkidle');
+    await pageReady(page);
 
     // 3. Verify Page Title and Wallet Card
     await expect(page.locator('h1')).toContainText('Message Cost Ledger & Credit Guard');

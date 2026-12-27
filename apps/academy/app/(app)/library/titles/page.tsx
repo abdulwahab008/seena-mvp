@@ -1,8 +1,12 @@
 import { libraryViewer } from '@/lib/library-session';
+import { Foldaway } from '@/components/ui/foldaway';
 import { PageHeader } from '@/components/ui/page-header';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { CoverUpload, TitleForm } from './title-forms';
 import { ReserveSelfButton } from '../reservations/reservation-forms';
+import { AutoSubmit } from '@/components/ui/auto-submit';
+
+export const metadata = { title: 'Library catalogue' };
 
 type SearchParams = { q?: string; edit?: string };
 
@@ -30,7 +34,7 @@ export default async function LibraryTitlesPage({ searchParams }: { searchParams
 
   return (
     <div className="space-y-6">
-      <PageHeader title="Library catalogue" description="FR-O01. Each work is catalogued once against its ISBN; every physical copy shares this record. Locally printed books without an ISBN are fine." />
+      <PageHeader title="Library catalogue" description="Each work is catalogued once against its ISBN; every physical copy shares this record. Locally printed books without an ISBN are fine." />
 
       <form method="get" className="flex flex-wrap items-end gap-3 text-sm">
         <label className="space-y-1">
@@ -40,30 +44,26 @@ export default async function LibraryTitlesPage({ searchParams }: { searchParams
         <button type="submit" className="h-9 rounded-md border px-3">
           Search
         </button>
+        <AutoSubmit />
       </form>
 
       {isStaff && (
-        <Card>
-          <CardHeader>
-            <CardTitle className="text-base">{editing?.row ? 'Edit title' : 'Catalogue a new title'}</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <TitleForm
-              key={editing?.id ?? 'new'}
-              subjects={subjectOptions}
-              titleId={editing?.row ? editing.id : undefined}
-              initial={
-                editing?.row
-                  ? {
-                      title: editing.row.title, titleUr: editing.row.title_ur ?? '', rawIsbn: editing.row.raw_isbn ?? '', author: editing.row.author ?? '',
-                      publisher: editing.row.publisher ?? '', edition: editing.row.edition ?? '', language: editing.row.language as 'en',
-                      dewey: editing.row.dewey ?? '', subjectId: editing.row.subject_id ?? '',
-                    }
-                  : undefined
-              }
-            />
-          </CardContent>
-        </Card>
+        <Foldaway key={editing?.id ?? 'new'} title={editing?.row ? 'Edit title' : 'Catalogue a new title'} startOpen={!!editing?.row || (!q && titles.length === 0)} data-testid="title-add">
+          <TitleForm
+            key={editing?.id ?? 'new'}
+            subjects={subjectOptions}
+            titleId={editing?.row ? editing.id : undefined}
+            initial={
+              editing?.row
+                ? {
+                    title: editing.row.title, titleUr: editing.row.title_ur ?? '', rawIsbn: editing.row.raw_isbn ?? '', author: editing.row.author ?? '',
+                    publisher: editing.row.publisher ?? '', edition: editing.row.edition ?? '', language: editing.row.language as 'en',
+                    dewey: editing.row.dewey ?? '', subjectId: editing.row.subject_id ?? '',
+                  }
+                : undefined
+            }
+          />
+        </Foldaway>
       )}
 
       <Card>

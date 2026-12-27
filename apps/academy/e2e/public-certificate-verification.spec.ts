@@ -4,7 +4,6 @@ import { seedFeesTenant } from './support/fees-seed';
 // FR-T10: scanning the QR on a certificate, with no login. Valid, cancelled, unknown and rate limited.
 
 test('public verification: valid, cancelled, unknown token and the per-address limit', async ({ baseURL }) => {
-  test.setTimeout(180000);
   const { db, owner$, tenant, campusId } = await seedFeesTenant(0, 'verify-e2e');
   const { data: session } = await db.from('academic_session').select('id').eq('tenant_id', tenant).single();
   const { data: level } = await db.from('class_level').select('id').eq('tenant_id', tenant).eq('code', '12').single();
@@ -37,7 +36,10 @@ test('public verification: valid, cancelled, unknown token and the per-address l
 
   // no cookies, no session: a fresh context
   const anon = await playwrightRequest.newContext({ baseURL: baseURL ?? 'http://localhost:3000' });
-  const ip = (n: number) => ({ 'x-forwarded-for': `198.51.100.${n}` });
+  // Give each test school its own synthetic address range. A retry inside the
+  // previous minute must still exercise all 60 allowed requests and five denials.
+  const school = parseInt(tenant.slice(0, 4), 16);
+  const ip = (n: number) => ({ 'x-forwarded-for': '198.' + (18 + (school % 2)) + '.' + ((school >> 1) % 256) + '.' + n });
 
   const valid = await anon.get(`/verify/${token}`, { headers: ip(1) });
   expect(valid.status()).toBe(200);
@@ -79,7 +81,6 @@ test('public verification: valid, cancelled, unknown token and the per-address l
   // 60 a minute per address
   const statuses: number[] = [];
   for (let i = 0; i < 65; i++) statuses.push((await anon.get('/verify/not-a-real-token-at-all', { headers: ip(200) })).status());
-  expect(statuses.filter((s) => s === 429).length).toBeGreaterThanOrEqual(5);
-  expect(statuses.slice(0, 60).every((s) => s === 404)).toBe(true);
+  expect(statuses).toEqual([...Array(60).fill(404), ...Array(5).fill(429)]);
   await anon.dispose();
 });

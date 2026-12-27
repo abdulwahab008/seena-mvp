@@ -10,6 +10,7 @@ import {
   type BoardExportRow,
   type BoardExportRowError,
 } from '@/lib/board-export';
+import { unexpected } from '@/lib/observability/unexpected';
 
 type Board = Database['public']['Enums']['board'];
 
@@ -57,7 +58,7 @@ function rpcMessage(message: string): string {
   if (message.includes('CLASS_LEVEL_NOT_FOUND')) return 'Class level not found.';
   if (message.includes('SESSION_NOT_FOUND')) return 'Academic session not found.';
   if (message.includes('CAMPUS_NOT_FOUND')) return 'Campus not found.';
-  return 'Could not check the registration data.';
+  return unexpected(message, 'certificates/board-export', 'Could not check the registration data.');
 }
 
 export async function checkBoardExport(_prev: ReadinessState, formData: FormData): Promise<ReadinessState> {

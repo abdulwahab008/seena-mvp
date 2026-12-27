@@ -2,14 +2,16 @@
 
 import { revalidatePath } from 'next/cache';
 import { z } from 'zod';
-import { settlementLineSchema } from '@/lib/validation';
+import { settlementLineSchema } from '@/lib/validation/staff';
 import { parseRupeesToPaisa } from '@/lib/settlements/statement';
 import { supabaseServer } from '@/lib/supabase/server';
+import { unexpected } from '@/lib/observability/unexpected';
+import { withFieldErrors } from '@/lib/field-errors';
 
 export type SettlementState = { error: string | null; message?: string | null };
 
 function mapError(message: string): string {
-  if (message.includes('NO_SALARY_ON_FILE')) return 'This person has no salary on a contract, so a settlement cannot be computed.';
+  if (message.includes('NO_SALARY_ON_FILE')) return 'This person has no salary on file. Add a contract with their salary on their staff page, then compute the settlement.';
   if (message.includes('SETTLEMENT_ALREADY_APPROVED')) return 'The statement is already approved. Revise it to make a corrected version.';
   if (message.includes('SETTLEMENT_IMMUTABLE')) return 'An approved statement cannot be changed.';
   if (message.includes('LINE_TYPE_COMPUTED')) return 'Salary, leave encashment and notice recovery are computed; they cannot be typed in.';
@@ -19,7 +21,7 @@ function mapError(message: string): string {
   if (message.includes('SETTLEMENT_NOT_PAYABLE')) return 'Only an approved, current statement can be marked paid.';
   if (message.includes('FORBIDDEN')) return 'You do not have permission to do that.';
   if (message.includes('EXIT_NOT_FOUND') || message.includes('SETTLEMENT_NOT_FOUND') || message.includes('LINE_NOT_FOUND')) return 'Record not found.';
-  return 'Something went wrong. Please try again.';
+  return unexpected(message, 'staff/exits/[exitId]/settlement');
 }
 
 function refresh(exitId: string) {
@@ -47,7 +49,7 @@ export async function addLine(_prev: SettlementState, formData: FormData): Promi
     amount: formData.get('amount'),
     sign: formData.get('sign'),
   });
-  if (!exitId.success || !p.success) return { error: p.success ? 'Invalid exit.' : (p.error.issues[0]?.message ?? 'Invalid input.') };
+  if (!exitId.success || !p.success) return { error: p.success ? 'Invalid exit.' : (p.error.issues[0]?.message ?? 'Invalid input.'), ...(p.success ? {} : withFieldErrors(p.error)) };
   const paisa = parseRupeesToPaisa(p.data.amount);
   if (paisa === null) return { error: 'Enter the amount in rupees, for example 1500 or 1500.50.' };
   const supabase = await supabaseServer();

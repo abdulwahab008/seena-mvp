@@ -1,8 +1,12 @@
 import { supabaseServer } from '@/lib/supabase/server';
+import { todayPk } from '@/lib/dates';
+import { loadAdmissionFeeDefaults } from '@/lib/admissions/admission-fee-defaults';
 import { WalkInForm } from './walk-in-form';
+import { activeCampusFirst } from '@/lib/campus-context';
+import { frameCampuses } from '@/lib/frame';
 
 export const metadata = {
-  title: 'Walk-in Admission Desk — Seena Academy',
+  title: 'Walk-in admission desk',
 };
 
 export default async function WalkInAdmissionPage() {
@@ -13,26 +17,33 @@ export default async function WalkInAdmissionPage() {
     { data: sessions },
     { data: classLevels },
     { data: sections },
-    { data: recentStudents },
+    { data: recentStudents, count: admittedToday },
   ] = await Promise.all([
-    supabase.from('campus').select('id, code, name').eq('status', 'active').order('code'),
-    supabase.from('academic_session').select('id, name').order('starts_on', { ascending: false }),
+    frameCampuses(),
+    supabase.from('academic_session').select('id, name, campus_id').order('is_current', { ascending: false }).order('starts_on', { ascending: false }),
     supabase.from('class_level').select('id, code, name_en').eq('is_active', true).order('ordinal'),
     supabase.from('class_section').select('id, campus_id, session_id, class_level_id, name').eq('is_active', true),
     supabase
       .from('student')
-      .select('id, name_en, gr_number, created_at')
+      // The latest seven, with how many were admitted today in all (the badge used to stop at 10);
+      // the form says it lists the latest only (<LatestOnly>).
+      .select('id, name_en, gr_number, created_at', { count: 'exact' })
       .is('deleted_at', null)
+      .gte('created_at', `${todayPk()}T00:00:00+05:00`)
       .order('created_at', { ascending: false })
-      .limit(10),
+      .limit(7),
   ]);
+  const admissionFeeDefaults = await loadAdmissionFeeDefaults(supabase);
+  const orderedCampuses = await activeCampusFirst(campuses);
 
   return (
     <WalkInForm
-      campuses={campuses ?? []}
+      campuses={orderedCampuses}
       sessions={sessions ?? []}
       classLevels={classLevels ?? []}
       sections={sections ?? []}
+      admissionFeeDefaults={admissionFeeDefaults}
+      admittedToday={admittedToday ?? (recentStudents ?? []).length}
       recentAdmissions={
         (recentStudents ?? []).map((s) => ({
           id: s.id,

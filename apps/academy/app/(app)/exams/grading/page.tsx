@@ -1,7 +1,11 @@
 import { supabaseServer } from '@/lib/supabase/server';
-import { GRADING_SCHEME_ROLES } from '@/lib/validation';
+import { GRADING_SCHEME_ROLES } from '@/lib/validation/exams';
 import { GradingSchemeBoard } from './grading-board';
 import type { GradingSchemeRow } from './grading-board';
+import { frameRole } from '@/lib/frame';
+import { PageHeader } from '@/components/ui/page-header';
+
+export const metadata = { title: 'Grades' };
 
 /**
  * FR-J01. The Exam Controller's grade-scale screen.
@@ -15,12 +19,13 @@ import type { GradingSchemeRow } from './grading-board';
 export default async function GradingSchemesPage() {
   const supabase = await supabaseServer();
 
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-  const { data: appUser } = await supabase.from('app_user').select('app_role').eq('user_id', user!.id).single();
+  const { data: appUser } = await frameRole();
   const role = appUser?.app_role ?? 'none';
   const canEdit = GRADING_SCHEME_ROLES.includes(role as (typeof GRADING_SCHEME_ROLES)[number]);
+
+  // Results look a scale up as of the session's start, so a new scale must reach back that far.
+  const { data: currentSessions } = await supabase.from('academic_session').select('starts_on').eq('is_current', true).order('starts_on').limit(1);
+  const sessionStart = currentSessions?.[0]?.starts_on ?? undefined;
 
   const { data: schemes } = await supabase
     .from('v_grading_scheme')
@@ -46,23 +51,16 @@ export default async function GradingSchemesPage() {
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-semibold">Grading schemes</h1>
-        <p className="text-sm text-muted-foreground">
-          FR-J01 — a grade scale is defined per board and must cover 0.00% to 100.00% with no gap and no overlap. Once a
-          scheme is activated its bands are frozen for everyone: changing one would re-grade every result already
-          computed against it, so a change is a new effective-dated version instead.
-        </p>
-      </div>
+      <PageHeader title="Grades" description="Set which marks get which grade, from 0% to 100% with no gaps. Once active, grades are locked. To change them, start a new version." />
 
       {!canEdit && (
         <p className="text-sm text-muted-foreground" data-testid="grading-forbidden">
-          Only an Exam Controller, Principal, Owner or Super Admin can configure a grade scale. These are the scales
-          your school grades on.
+          Only an Exam Controller, Principal, Owner or Super Admin can set up grades. These are the grades your
+          school uses.
         </p>
       )}
 
-      <GradingSchemeBoard schemes={rows} canEdit={canEdit} />
+      <GradingSchemeBoard schemes={rows} canEdit={canEdit} defaultEffectiveFrom={sessionStart} />
     </div>
   );
 }

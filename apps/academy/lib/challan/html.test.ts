@@ -13,6 +13,7 @@ const payload: ChallanPayload = {
   concession_paisa: 50000,
   arrears_paisa: 0,
   net_paisa: 800000,
+  payment: { status: 'unpaid', due_paisa: 800000, paid_paisa: 0, receipts: [], pending: false },
   copies: ['bank', 'school', 'student'],
 };
 
@@ -41,8 +42,20 @@ describe('buildChallanHtml', () => {
     const noted = buildChallanHtml({ ...payload, note: 'Merit concession withheld: attendance 87.4% below required 90% <b>' });
     expect(noted).toContain('Merit concession withheld: attendance 87.4% below required 90% &lt;b&gt;');
   });
+  it('keeps the invoice separate from the live balance and hides payment instructions after settlement', () => {
+    const partial = buildChallanHtml({ ...payload, payment: { status: 'part_paid', due_paisa: 500000, paid_paisa: 300000, receipts: [], pending: false } });
+    expect(partial).toContain('Original total PKR 8,000.00');
+    expect(partial).toContain('Due now PKR 5,000.00');
+    const paid = buildChallanHtml({ ...payload, barcode_value: '123', payment: { status: 'paid', due_paisa: 0, paid_paisa: 800000, receipts: ['A&B'], pending: false } });
+    expect(paid.match(/PAID · Due now PKR 0.00/g)).toHaveLength(3);
+    expect(paid).toContain('Receipt references · A&amp;B');
+    expect(paid).not.toMatch(/data-barcode|HBL|Payable/);
+    const pending = buildChallanHtml({ ...payload, payment: { ...payload.payment!, pending: true } });
+    expect(pending).toContain('Do not pay again');
+    expect(pending).not.toContain('HBL');
+  });
   it('shows the payable amount and challan number', () => {
-    expect(html).toContain('Payable PKR 8,000.00');
+    expect(html).toContain('Due now PKR 8,000.00');
     expect(html).toContain('Challan 000000000017');
   });
 });

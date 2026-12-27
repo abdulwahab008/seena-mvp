@@ -5,8 +5,8 @@ import { useRouter } from 'next/navigation';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { toast } from 'sonner';
-import { libraryCopySchema, type LibraryCopyInput } from '@/lib/validation';
-import { COPY_IMPORT_HEADER } from '@/lib/library';
+import { libraryCopySchema, type LibraryCopyInput } from '@/lib/validation/library';
+import { COPY_IMPORT_HEADER, nextAccessionNo } from '@/lib/library';
 import { importCopies, registerCopy, setCopyStatus, type ImportReport } from './actions';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -14,13 +14,12 @@ import { Label } from '@/components/ui/label';
 
 type Campus = { id: string; name: string };
 
-export function RegisterCopyForm({ titleId, campuses }: { titleId: string; campuses: Campus[] }) {
-  const router = useRouter();
+export function RegisterCopyForm({ titleId, campuses, lastAccession }: { titleId: string; campuses: Campus[]; lastAccession: string | null }) {
   const [pending, startTransition] = useTransition();
   const [error, setError] = useState<string | null>(null);
   const form = useForm<LibraryCopyInput>({
     resolver: zodResolver(libraryCopySchema),
-    defaultValues: { titleId, campusId: campuses[0]?.id ?? '', accessionNo: '', barcode: '', shelf: '', purchaseCostPkr: '', acquiredOn: '' },
+    defaultValues: { titleId, campusId: campuses[0]?.id ?? '', accessionNo: nextAccessionNo(lastAccession), barcode: '', shelf: '', purchaseCostPkr: '', acquiredOn: '' },
   });
   const onSubmit = form.handleSubmit((v) =>
     startTransition(async () => {
@@ -28,8 +27,7 @@ export function RegisterCopyForm({ titleId, campuses }: { titleId: string; campu
       setError(r.error);
       if (!r.error) {
         toast.success('Copy registered.');
-        form.reset({ ...v, accessionNo: '', barcode: '' });
-        router.refresh();
+        form.reset({ ...v, accessionNo: nextAccessionNo(v.accessionNo), barcode: '' });
       }
     }),
   );
@@ -53,7 +51,7 @@ export function RegisterCopyForm({ titleId, campuses }: { titleId: string; campu
         </select>
       </div>
       {text('accessionNo', 'Accession number')}
-      {text('barcode', 'Barcode')}
+      {text('barcode', 'Barcode (blank to reuse the accession no.)')}
       {text('shelf', 'Shelf')}
       {text('purchaseCostPkr', 'Purchase cost (PKR)')}
       {text('acquiredOn', 'Acquired on', 'date')}
@@ -72,7 +70,6 @@ export function RegisterCopyForm({ titleId, campuses }: { titleId: string; campu
 }
 
 export function ImportCopiesForm({ campuses }: { campuses: Campus[] }) {
-  const router = useRouter();
   const [pending, startTransition] = useTransition();
   const [campusId, setCampusId] = useState(campuses[0]?.id ?? '');
   const [report, setReport] = useState<ImportReport | null>(null);
@@ -92,7 +89,6 @@ export function ImportCopiesForm({ campuses }: { campuses: Campus[] }) {
           setReport(r);
           if (r.ok) {
             toast.success(`${r.imported} copies imported.`);
-            router.refresh();
           }
         });
       }}
@@ -117,7 +113,7 @@ export function ImportCopiesForm({ campuses }: { campuses: Campus[] }) {
         </Button>
       </div>
       {report && !report.ok && (
-        <ul role="alert" className="list-disc pl-5 text-sm text-destructive" data-testid="import-problems">
+        <ul role="alert" className="list-disc ps-5 text-sm text-destructive" data-testid="import-problems">
           <li className="list-none font-medium">Nothing was imported.</li>
           {report.problems.slice(0, 50).map((p) => (
             <li key={p}>{p}</li>

@@ -3,7 +3,9 @@
 import { revalidatePath } from 'next/cache';
 import { z } from 'zod';
 import { supabaseServer } from '@/lib/supabase/server';
-import { resolveBankExceptionSchema, type ResolveBankExceptionInput } from '@/lib/validation';
+import { resolveBankExceptionSchema, type ResolveBankExceptionInput } from '@/lib/validation/fees';
+import { unexpected } from '@/lib/observability/unexpected';
+import { withFieldErrors } from '@/lib/field-errors';
 
 const idSchema = z.string().uuid();
 
@@ -13,7 +15,7 @@ function mapError(message: string): string {
   if (message.includes('CHALLAN_REQUIRED')) return 'Enter the challan number this payment belongs to.';
   if (message.includes('PAYMENT_ALREADY_POSTED')) return 'A payment with this bank reference is already posted.';
   if (message.includes('FORBIDDEN')) return 'You do not have permission for this.';
-  return 'Something went wrong. Please try again.';
+  return unexpected(message, 'fees/bank-statements/[id]');
 }
 
 export async function reconcileImport(importId: string): Promise<{ error: string | null; matched?: number; exceptions?: number }> {
@@ -28,7 +30,7 @@ export async function reconcileImport(importId: string): Promise<{ error: string
 
 export async function resolveException(importId: string, input: ResolveBankExceptionInput): Promise<{ error: string | null }> {
   const parsed = resolveBankExceptionSchema.safeParse(input);
-  if (!parsed.success || !idSchema.safeParse(importId).success) return { error: parsed.success ? 'Invalid import.' : (parsed.error.issues[0]?.message ?? 'Invalid input.') };
+  if (!parsed.success || !idSchema.safeParse(importId).success) return { error: parsed.success ? 'Invalid import.' : (parsed.error.issues[0]?.message ?? 'Invalid input.'), ...(parsed.success ? {} : withFieldErrors(parsed.error)) };
 
   const supabase = await supabaseServer();
   let challanId: string | null = null;

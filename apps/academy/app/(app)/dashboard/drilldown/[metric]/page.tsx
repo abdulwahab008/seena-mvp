@@ -1,10 +1,17 @@
-import Link from 'next/link';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+import Link from '@/components/app-link';
 import { notFound } from 'next/navigation';
 import { supabaseServer } from '@/lib/supabase/server';
 import { Badge } from '@/components/ui/badge';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { EmptyState } from '@/components/ui/empty-state';
 import { ExportDrilldownButton } from '../export-button';
+import { formatDateTimePk } from '@/lib/dates';
+import { DatePicker } from '@/components/ui/date-picker';
+import { AutoSubmit } from '@/components/ui/auto-submit';
+import { formatPkr } from '@/lib/format-money';
+
+export const metadata = { title: 'Dashboard detail' };
 
 // FR-S04: the rows behind a dashboard number. Reads the live drill-down views
 // (security_invoker, so the base tables' RLS bounds what comes back).
@@ -20,7 +27,7 @@ type Bucket = (typeof BUCKETS)[number];
 const BUCKET_LABEL: Record<Bucket, string> = { '0_30': '0–30 days', '31_60': '31–60 days', '60_plus': '60+ days' };
 const LIMIT = 5000;
 
-const pkr = (paisa: number) => `PKR ${(paisa / 100).toLocaleString('en-PK', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+const pkr = (paisa: number) => formatPkr(paisa, { paisa: 'always' });
 const todayIso = () => new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Karachi' });
 
 export default async function DrilldownPage({ params, searchParams }: { params: Promise<{ metric: string }>; searchParams: Promise<{ campus?: string; bucket?: string; day?: string }> }) {
@@ -42,7 +49,7 @@ export default async function DrilldownPage({ params, searchParams }: { params: 
         Back to owner dashboard
       </Link>
       <h1 className="mt-1 text-2xl font-semibold">{def.title}</h1>
-      <p className="text-sm text-muted-foreground">FR-S04 — {def.blurb}</p>
+      <p className="text-sm text-muted-foreground">{def.blurb}</p>
     </div>
   );
 
@@ -50,7 +57,7 @@ export default async function DrilldownPage({ params, searchParams }: { params: 
     return (
       <div className="space-y-6">
         {header}
-        <div role="alert" className="rounded-md border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900" data-testid="drilldown-not-permitted">
+        <div role="alert" className="rounded-md border border-warning/30 bg-warning-muted p-3 text-sm text-foreground" data-testid="drilldown-not-permitted">
           Not permitted: your role can see this figure on the dashboard but not the individual records behind it. Ask the school owner if you need access.
         </div>
       </div>
@@ -102,9 +109,9 @@ export default async function DrilldownPage({ params, searchParams }: { params: 
       {header}
 
       {rec?.exceeds_tolerance && (
-        <div role="alert" className="rounded-md border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900" data-testid="reconciliation-notice">
+        <div role="alert" className="rounded-md border border-warning/30 bg-warning-muted p-3 text-sm text-foreground" data-testid="reconciliation-notice">
           The dashboard figure and these live rows differ by {Number(rec.delta_pct).toFixed(2)}%. Dashboard (aggregate): {slug === 'absentees' ? Number(rec.agg_value) : pkr(Number(rec.agg_value))}; live now:{' '}
-          {slug === 'absentees' ? Number(rec.live_value) : pkr(Number(rec.live_value))}. The aggregate was last refreshed {rec.agg_refreshed_at ? new Date(rec.agg_refreshed_at).toLocaleString('en-PK', { timeZone: 'Asia/Karachi' }) : 'never'} — a back-dated entry since then explains the gap.
+          {slug === 'absentees' ? Number(rec.live_value) : pkr(Number(rec.live_value))}. The aggregate was last refreshed {rec.agg_refreshed_at ? formatDateTimePk(rec.agg_refreshed_at) : 'never'} — a back-dated entry since then explains the gap.
         </div>
       )}
 
@@ -127,11 +134,12 @@ export default async function DrilldownPage({ params, searchParams }: { params: 
               {campusId && <input type="hidden" name="campus" value={campusId} />}
               <label className="flex items-center gap-2">
                 <span className="text-muted-foreground">{slug === 'absentees' ? 'Day' : 'Month containing'}</span>
-                <input type="date" name="day" defaultValue={day} className="h-9 rounded-md border bg-background px-2" />
+                <DatePicker name="day" defaultValue={day} className="w-44" />
               </label>
               <button type="submit" className="h-9 rounded-md border px-3">
                 Show
               </button>
+              <AutoSubmit />
             </form>
           )}
         </div>
@@ -150,28 +158,28 @@ export default async function DrilldownPage({ params, searchParams }: { params: 
             </CardTitle>
           </CardHeader>
           <CardContent className="overflow-x-auto">
-            <table className="w-full min-w-[720px] text-sm" data-testid="drilldown-table">
-              <thead className="text-left text-muted-foreground">
-                <tr>
+            <Table className="min-w-[720px]" data-testid="drilldown-table">
+              <TableHeader>
+                <TableRow>
                   {columns.map((c) => (
-                    <th key={c.key} className="p-2">
+                    <TableHead key={c.key}>
                       {c.label}
-                    </th>
+                    </TableHead>
                   ))}
-                </tr>
-              </thead>
-              <tbody>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
                 {rows.map((r, i) => (
-                  <tr key={i} className="border-t" data-testid="drilldown-row">
+                  <TableRow key={i} data-testid="drilldown-row">
                     {columns.map((c) => (
-                      <td key={c.key} className="p-2">
+                      <TableCell key={c.key}>
                         {c.money ? pkr(Number(r[c.key] ?? 0)) : (r[c.key] ?? '—')}
-                      </td>
+                      </TableCell>
                     ))}
-                  </tr>
+                  </TableRow>
                 ))}
-              </tbody>
-            </table>
+              </TableBody>
+            </Table>
           </CardContent>
         </Card>
       )}

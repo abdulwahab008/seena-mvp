@@ -1,10 +1,14 @@
-import Link from 'next/link';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+import Link from '@/components/app-link';
 import { supabaseServer } from '@/lib/supabase/server';
 import { Badge } from '@/components/ui/badge';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { SpecForm } from '@/components/spec-form';
-import { currentRole, loose, pickCampus, pkr, TRANSPORT_STAFF } from '@/lib/transport/rpc';
+import { currentRole, pickCampus, pkr, TRANSPORT_STAFF } from '@/lib/transport/rpc';
 import { createRoute, saveFareSlab } from './actions';
+import { PageHeader } from '@/components/ui/page-header';
+
+export const metadata = { title: 'Transport routes' };
 
 export const dynamic = 'force-dynamic';
 
@@ -13,7 +17,7 @@ type Slab = { id: string; code: string; name: string; monthly_amount_paisa: numb
 
 export default async function TransportRoutesPage({ searchParams }: { searchParams: Promise<{ campus_id?: string }> }) {
   const sp = await searchParams;
-  const supabase = loose(await supabaseServer());
+  const supabase = await supabaseServer();
   const [campus, role] = await Promise.all([pickCampus(supabase, sp.campus_id), currentRole(supabase)]);
   if (!campus) return <p className="text-sm text-muted-foreground">No campus is assigned to you.</p>;
   const canManage = TRANSPORT_STAFF.includes(role);
@@ -28,12 +32,7 @@ export default async function TransportRoutesPage({ searchParams }: { searchPara
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-semibold">Transport routes</h1>
-        <p className="text-sm text-muted-foreground">
-          FR-P01 — each route is an ordered list of stops with pickup and drop times; the fare comes from the stop&apos;s fare slab, never from a per-student figure.
-        </p>
-      </div>
+      <PageHeader title="Transport routes" description="Each route is an ordered list of stops with pickup and drop times; the fare comes from the stop&apos;s fare slab, never from a per-student figure." />
 
       <Card>
         <CardHeader>
@@ -83,31 +82,34 @@ export default async function TransportRoutesPage({ searchParams }: { searchPara
           <CardTitle className="text-base">Fare slabs</CardTitle>
         </CardHeader>
         <CardContent className="space-y-4 text-sm">
-          <table className="w-full" data-testid="slab-list">
-            <thead>
-              <tr className="text-left text-muted-foreground">
-                <th className="py-1">Slab</th>
-                <th>Monthly fare</th>
-                <th>Effective from</th>
-              </tr>
-            </thead>
-            <tbody>
+          <Table data-testid="slab-list">
+            <TableHeader>
+              <TableRow>
+                <TableHead>Slab</TableHead>
+                <TableHead>Monthly fare</TableHead>
+                <TableHead>Effective from</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
               {((slabs ?? []) as Slab[]).map((s) => (
-                <tr key={s.id} className="border-t" data-testid="slab-row">
-                  <td className="py-1">
+                <TableRow key={s.id} data-testid="slab-row">
+                  <TableCell>
                     {s.code} · {s.name}
-                  </td>
-                  <td>{pkr(s.monthly_amount_paisa)}</td>
-                  <td>{s.effective_from}</td>
-                </tr>
+                  </TableCell>
+                  <TableCell>{pkr(s.monthly_amount_paisa)}</TableCell>
+                  <TableCell>{s.effective_from}</TableCell>
+                </TableRow>
               ))}
-            </tbody>
-          </table>
+            </TableBody>
+          </Table>
           {canManage && (
-            <>
-              <p className="text-muted-foreground">
-                To revise a fare, save the same slab code with the new amount and the date it takes effect. Every student on the slab is re-priced from that month; nothing is edited per student.
-              </p>
+            <section className="space-y-3 border-t pt-4">
+              <div className="space-y-1">
+                <h3 className="font-medium">Add or revise a slab</h3>
+                <p className="text-muted-foreground">
+                  To revise a fare, save the same slab code with the new amount and the date it takes effect. Every student on the slab is re-priced from that month; nothing is edited per student.
+                </p>
+              </div>
               <SpecForm
                 testId="slab-form"
                 submitLabel="Save slab"
@@ -120,7 +122,7 @@ export default async function TransportRoutesPage({ searchParams }: { searchPara
                   { name: 'effectiveFrom', label: 'Effective from', type: 'date', required: true },
                 ]}
               />
-            </>
+            </section>
           )}
         </CardContent>
       </Card>

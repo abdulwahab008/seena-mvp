@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { pageReady } from './support/ready';
 import { createClient } from '@supabase/supabase-js';
 import { randomUUID } from 'node:crypto';
 
@@ -31,18 +32,18 @@ test('an owner seeds default fee heads, adds a custom one, and deactivates it', 
   const { email, password } = await seedOwner();
 
   await page.goto('/login');
-  await page.waitForLoadState('networkidle');
+  await pageReady(page);
   await page.getByLabel('Email').fill(email);
   await page.getByLabel('Password').fill(password);
   await page.getByRole('button', { name: 'Sign in' }).click();
   await expect(page).toHaveURL(/\/dashboard$/);
 
   await page.goto('/fees/heads');
-  await page.waitForLoadState('networkidle');
+  await pageReady(page);
 
   // FR-K01: seeding gives exactly the 8 defaults, security deposit flagged refundable.
-  await page.getByRole('button', { name: 'Seed default fee heads' }).click();
-  await expect(page.getByText('Default fee heads seeded.')).toBeVisible();
+  await page.getByRole('button', { name: 'Add common fee types' }).click();
+  await expect(page.getByText('Common fee types added.')).toBeVisible();
   await expect(page.getByTestId('fee-head-row-TUITION')).toBeVisible();
   await expect(page.getByTestId('fee-head-row-SECURITY_DEPOSIT')).toContainText('refundable');
   await expect(page.getByTestId('fee-head-row-TUITION')).not.toContainText('refundable');
@@ -51,36 +52,46 @@ test('an owner seeds default fee heads, adds a custom one, and deactivates it', 
   await page.getByLabel('Code').fill('LIBRARY');
   await page.getByLabel('Name (English)').fill('Library Fee');
   await page.getByLabel('Name (Urdu)').fill('لائبریری فیس');
-  await page.getByRole('button', { name: 'Add fee head' }).click();
-  await expect(page.getByText('Library Fee created.')).toBeVisible();
+  await page.getByRole('button', { name: 'Add fee type' }).click();
+  await expect(page.getByText('Library Fee added.')).toBeVisible();
   await expect(page.getByTestId('fee-head-row-LIBRARY')).toBeVisible();
 
   // Deactivating never deletes — the row stays, marked inactive.
   const libraryRow = page.getByTestId('fee-head-row-LIBRARY');
-  await libraryRow.getByRole('button', { name: 'Deactivate' }).click();
-  await expect(page.getByText('Fee head deactivated.')).toBeVisible();
-  await expect(libraryRow).toContainText('inactive');
+  await libraryRow.getByRole('button', { name: 'Turn off' }).click();
+  await expect(page.getByText('Fee type turned off.')).toBeVisible();
+  await expect(libraryRow).toContainText('turned off');
   await expect(libraryRow).toContainText('Library Fee');
+
+  // Tuition is cleared first by a part payment, and charged in full when a student leaves mid-month.
+  await page.getByLabel('Payment order for TUITION').fill('1');
+  await page.getByLabel('Payment order for TUITION').blur();
+  await expect(page.getByText('Fee type saved.')).toBeVisible();
+  await page.getByLabel('On leaving for TUITION').selectOption('none');
+  await expect(page.getByText('Fee type saved.')).toHaveCount(1);
+  await page.reload();
+  await expect(page.getByLabel('Payment order for TUITION')).toHaveValue('1');
+  await expect(page.getByLabel('On leaving for TUITION')).toHaveValue('none');
 });
 
 test('a duplicate code differing only in case is rejected', async ({ page }) => {
   const { email, password } = await seedOwner();
 
   await page.goto('/login');
-  await page.waitForLoadState('networkidle');
+  await pageReady(page);
   await page.getByLabel('Email').fill(email);
   await page.getByLabel('Password').fill(password);
   await page.getByRole('button', { name: 'Sign in' }).click();
   await expect(page).toHaveURL(/\/dashboard$/);
 
   await page.goto('/fees/heads');
-  await page.waitForLoadState('networkidle');
-  await page.getByRole('button', { name: 'Seed default fee heads' }).click();
-  await expect(page.getByText('Default fee heads seeded.')).toBeVisible();
+  await pageReady(page);
+  await page.getByRole('button', { name: 'Add common fee types' }).click();
+  await expect(page.getByText('Common fee types added.')).toBeVisible();
 
   await page.getByLabel('Code').fill('tuition');
   await page.getByLabel('Name (English)').fill('Duplicate Tuition');
   await page.getByLabel('Name (Urdu)').fill('نقل');
-  await page.getByRole('button', { name: 'Add fee head' }).click();
+  await page.getByRole('button', { name: 'Add fee type' }).click();
   await expect(page.getByText('A fee head with code "tuition" already exists.')).toBeVisible();
 });

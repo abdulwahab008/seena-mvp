@@ -1,10 +1,10 @@
 import { test, expect } from '@playwright/test';
+import { pageReady } from './support/ready';
 import { seedFeesTenant, SEED_PASSWORD } from './support/fees-seed';
 
 // FR-P05: mark-all-boarded plus exceptions in one batch; an offline submit is queued and sent once on reconnect.
 
 test('a pickup leg is marked offline, queued, and stored exactly once on reconnect', async ({ page, context }) => {
-  test.setTimeout(150000);
   const { db, owner$, email, tenant, campusId } = await seedFeesTenant(3, 'board-e2e');
   const ok = async <T,>(p: PromiseLike<{ data: T; error: { message: string } | null }>) => {
     const r = await p;
@@ -22,7 +22,7 @@ test('a pickup leg is marked offline, queued, and stored exactly once on reconne
   for (const s of students!) await ok(owner$.rpc('allocate_transport', { p_student_id: s.id, p_pickup_stop: stop as string, p_drop_stop: stop as string, p_from: '2026-01-05' }));
 
   await page.goto('/login');
-  await page.waitForLoadState('networkidle');
+  await pageReady(page);
   await page.getByLabel('Email').fill(email);
   await page.getByLabel('Password').fill(SEED_PASSWORD);
   await page.getByRole('button', { name: 'Sign in' }).click();

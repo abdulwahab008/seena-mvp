@@ -6,9 +6,9 @@ import { Modal } from '@/components/ui/modal';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { Badge } from '@/components/ui/badge';
+import { Field, FieldErrorsForm, useFieldErrors } from '@/components/ui/field-errors';
 import { saveSubject, type SubjectInput } from './actions';
-import { BookOpen, Sparkles, Check, FileCheck } from 'lucide-react';
+import { BookOpen, Check, FileCheck } from 'lucide-react';
 
 export type SubjectItem = {
   id: string;
@@ -18,7 +18,19 @@ export type SubjectItem = {
   is_examinable: boolean;
   default_max_marks: number | null;
   is_active: boolean;
+  needs_room_type: RoomNeed | null;
+  double_periods: number;
 };
+
+type RoomNeed = 'SCIENCE_LAB' | 'COMPUTER_LAB' | 'HALL' | 'LIBRARY' | 'PRAYER_AREA' | 'CLASSROOM';
+const ROOM_NEEDS: [RoomNeed | '', string][] = [
+  ['', 'Its own classroom'],
+  ['COMPUTER_LAB', 'Computer lab'],
+  ['SCIENCE_LAB', 'Science lab'],
+  ['HALL', 'Hall'],
+  ['LIBRARY', 'Library'],
+  ['PRAYER_AREA', 'Prayer area'],
+];
 
 export function SubjectModal({
   open,
@@ -33,12 +45,20 @@ export function SubjectModal({
 }) {
   const isEditing = !!subject;
   const [pending, startTransition] = useTransition();
+  // Each problem goes under its own field (audit UX-08); the database's refusals stay in the toast.
+  const fields = useFieldErrors();
+  const fail = (name: string, message: string) => {
+    const rest = fields.take({ error: message, fieldErrors: { [name]: message } });
+    if (rest) toast.error(rest);
+  };
 
   const [code, setCode] = useState('');
   const [nameEn, setNameEn] = useState('');
   const [subjectType, setSubjectType] = useState<'CORE' | 'ELECTIVE' | 'ADDITIONAL' | 'NON_EXAMINABLE'>('CORE');
   const [isExaminable, setIsExaminable] = useState<boolean>(true);
   const [defaultMarks, setDefaultMarks] = useState<number | ''>(100);
+  const [roomNeed, setRoomNeed] = useState<RoomNeed | ''>('');
+  const [doubles, setDoubles] = useState(0);
 
   useEffect(() => {
     if (subject) {
@@ -47,12 +67,16 @@ export function SubjectModal({
       setSubjectType(subject.subject_type);
       setIsExaminable(subject.is_examinable);
       setDefaultMarks(subject.default_max_marks ?? '');
+      setRoomNeed(subject.needs_room_type ?? '');
+      setDoubles(subject.double_periods);
     } else {
       setCode('');
       setNameEn('');
       setSubjectType('CORE');
       setIsExaminable(true);
       setDefaultMarks(100);
+      setRoomNeed('');
+      setDoubles(0);
     }
   }, [subject, open]);
 
@@ -60,11 +84,11 @@ export function SubjectModal({
     e.preventDefault();
 
     if (!code.trim()) {
-      toast.error('Subject code is required (e.g. MTH, PHY, ENG).');
+      fail('code', 'Subject code is required (e.g. MTH, PHY, ENG).');
       return;
     }
     if (!nameEn.trim()) {
-      toast.error('Subject name is required.');
+      fail('name_en', 'Subject name is required.');
       return;
     }
 
@@ -75,13 +99,17 @@ export function SubjectModal({
       subject_type: subjectType,
       is_examinable: isExaminable,
       default_max_marks: isExaminable && defaultMarks !== '' ? Number(defaultMarks) : null,
+      needs_room_type: roomNeed || null,
+      double_periods: doubles,
     };
 
     startTransition(async () => {
       const res = await saveSubject(payload);
       if (res.error) {
-        toast.error(res.error);
+        const rest = fields.take(res);
+        if (rest) toast.error(rest);
       } else {
+        fields.reset();
         toast.success(
           isEditing
             ? `Subject "${nameEn}" updated successfully.`
@@ -101,7 +129,7 @@ export function SubjectModal({
       description="Configure subject code, title, curriculum classification, and examination defaults."
       size="lg"
     >
-      <form onSubmit={handleSubmit} className="space-y-5 pt-2">
+      <FieldErrorsForm fields={fields} onSubmit={handleSubmit} className="space-y-5 pt-2">
         {/* Code & Name Row */}
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
           <div className="space-y-1.5">
@@ -110,6 +138,7 @@ export function SubjectModal({
             </Label>
             <Input
               id="subjectCode"
+              name="code"
               placeholder="e.g. MTH"
               value={code}
               onChange={(e) => setCode(e.target.value.toUpperCase())}
@@ -118,7 +147,7 @@ export function SubjectModal({
               className="font-mono uppercase font-semibold"
               required
             />
-            <p className="text-[11px] text-muted-foreground">Short code (2-6 letters)</p>
+            <p className="text-[11px] text-muted-foreground">Short code: 2 to 10 letters or numbers</p>
           </div>
 
           <div className="sm:col-span-2 space-y-1.5">
@@ -127,6 +156,7 @@ export function SubjectModal({
             </Label>
             <Input
               id="subjectName"
+              name="name_en"
               placeholder="e.g. Mathematics"
               value={nameEn}
               onChange={(e) => setNameEn(e.target.value)}
@@ -160,7 +190,7 @@ export function SubjectModal({
                     setDefaultMarks('');
                   }
                 }}
-                className={`p-3 rounded-lg border text-left transition-all ${
+                className={`p-3 rounded-lg border text-start transition-all ${
                   subjectType === opt.type
                     ? 'border-primary bg-primary/5 ring-1 ring-primary'
                     : 'border-border/60 hover:border-border hover:bg-muted/30'
@@ -176,6 +206,51 @@ export function SubjectModal({
           </div>
         </div>
 
+        <div className="space-y-1.5">
+          <Label htmlFor="roomNeed" className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+            Taught in
+          </Label>
+          <Field>
+            <select
+              id="roomNeed"
+              name="needs_room_type"
+              className="h-9 w-full rounded-md border bg-background px-3 text-sm"
+              value={roomNeed}
+              onChange={(e) => setRoomNeed(e.target.value as RoomNeed | '')}
+              disabled={pending}
+            >
+              {ROOM_NEEDS.map(([v, label]) => (
+                <option key={v} value={v}>
+                  {label}
+                </option>
+              ))}
+            </select>
+          </Field>
+          <p className="text-[11px] text-muted-foreground">The timetable books a free room of this kind for its lessons.</p>
+        </div>
+
+        <div className="space-y-1.5">
+          <Label htmlFor="doublePeriods" className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+            Double periods a week
+          </Label>
+          <Field>
+            <select
+              id="doublePeriods"
+              name="double_periods"
+              className="h-9 w-full rounded-md border bg-background px-3 text-sm"
+              value={doubles}
+              onChange={(e) => setDoubles(Number(e.target.value))}
+              disabled={pending}
+            >
+              <option value={0}>None, single periods only</option>
+              <option value={1}>1 (two periods in a row, once a week)</option>
+              <option value={2}>2</option>
+              <option value={3}>3</option>
+            </select>
+          </Field>
+          <p className="text-[11px] text-muted-foreground">For practicals. Autofill puts these lessons two in a row.</p>
+        </div>
+
         {/* Examination Configuration */}
         <div className="rounded-lg border border-border/60 p-4 bg-muted/20 space-y-4">
           <div className="flex items-center justify-between">
@@ -188,7 +263,7 @@ export function SubjectModal({
                 Include this subject in term examinations, report cards, and grading sheets.
               </p>
             </div>
-            <input
+            <input aria-label="Examinable subject"
               type="checkbox"
               id="isExaminable"
               checked={isExaminable}
@@ -214,13 +289,14 @@ export function SubjectModal({
                 <div className="w-32">
                   <Input
                     id="defaultMarks"
+                    name="default_max_marks"
                     type="number"
                     min={1}
                     max={500}
                     value={defaultMarks}
                     onChange={(e) => setDefaultMarks(e.target.value === '' ? '' : Number(e.target.value))}
                     disabled={pending}
-                    className="text-right font-medium"
+                    className="text-end font-medium"
                     placeholder="100"
                   />
                 </div>
@@ -245,7 +321,7 @@ export function SubjectModal({
             )}
           </Button>
         </div>
-      </form>
+      </FieldErrorsForm>
     </Modal>
   );
 }

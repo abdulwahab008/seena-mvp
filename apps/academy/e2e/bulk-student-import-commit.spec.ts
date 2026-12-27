@@ -1,27 +1,32 @@
 import { test, expect } from '@playwright/test';
+import { pageReady } from './support/ready';
 import { createClient } from '@supabase/supabase-js';
 import { randomUUID } from 'node:crypto';
 
 const SUPABASE_URL = process.env.NEXT_PUBLIC_SUPABASE_URL ?? 'http://127.0.0.1:54321';
 const SERVICE_ROLE_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY!;
 
-const HEADER = 'gr_number,name_en,name_ur,father_name_en,father_name_ur,dob,gender,class,b_form_no,religion,nationality,blood_group';
+const HEADER = 'gr_number,name_en,name_ur,father_name_en,father_name_ur,dob,gender,class,b_form_no,religion,nationality,blood_group,section,father_cnic';
 
 // Three importable rows — one of them carrying the school's own historical
-// GR number 8450 — and one blocked by an unknown class.
+// GR number 8450 and a chosen section, one naming a section the school does
+// not have yet — and one blocked for giving no class.
+// Ayesha and Bilal share a father's CNIC, written two ways.
 const REGISTER_CSV = [
   HEADER,
-  ',Ayesha Khan,,Imran Khan,,2016-04-12,female,1,42101-0000001-1,,PK,',
-  ',Bilal Ahmed,,Imran Khan,,2016-05-12,male,1,42101-0000002-1,,PK,',
-  '8450,Hassan Ali,,Imran Khan,,2016-07-12,male,1,42101-0000003-1,,PK,',
-  ',Sana Malik,,Imran Khan,,2016-06-12,female,Class One,42101-0000004-1,,PK,',
+  ',Ayesha Khan,,Imran Khan,,2016-04-12,female,1,42101-0000001-1,,PK,,,35202-1111111-1',
+  ',Bilal Ahmed,,Imran Khan,,2016-05-12,male,1,42101-0000002-1,,PK,,section c,3520211111111',
+  '8450,Hassan Ali,,Imran Khan,,2016-07-12,male,1,42101-0000003-1,,PK,,B,35202-2222222-2',
+  ',Sana Malik,,Imran Khan,,2016-06-12,female,,42101-0000004-1,,PK,,,',
   '',
 ].join('\n');
 
 const SECOND_CSV = [
   HEADER,
-  ',Zoya Ali,,Imran Khan,,2016-08-12,female,1,42101-0000005-1,,PK,',
-  ',Umar Farooq,,Imran Khan,,2016-09-12,male,1,42101-0000006-1,,PK,',
+  // Hifz is not a class at this school yet: the import makes it.
+  ',Zoya Ali,,Imran Khan,,2016-08-12,female,Hifz,42101-0000005-1,,PK,,,',
+  // No date of birth: a school's old records often have none, and the student still imports.
+  ',Umar Farooq,,Imran Khan,,,male,1,42101-0000006-1,,PK,,,',
   '',
 ].join('\n');
 
@@ -65,6 +70,15 @@ async function seedSchool() {
     capacity: 50,
   });
   if (e4) throw e4;
+  const { error: e5 } = await admin.from('class_section').insert({
+    tenant_id: tenantId as string,
+    campus_id: campus!.id,
+    session_id: session!.id,
+    class_level_id: classOne!.id,
+    name: 'B',
+    capacity: 50,
+  });
+  if (e5) throw e5;
 
   return { admin, tenantId: tenantId as string, campusId: campus!.id, sessionId: session!.id, email, password };
 }
@@ -75,14 +89,14 @@ test('an owner commits a validated register atomically, keeps the school GR numb
   const { admin, tenantId, campusId, sessionId, email, password } = await seedSchool();
 
   await page.goto('/login');
-  await page.waitForLoadState('networkidle');
+  await pageReady(page);
   await page.getByLabel('Email').fill(email);
   await page.getByLabel('Password').fill(password);
   await page.getByRole('button', { name: 'Sign in' }).click();
   await expect(page).toHaveURL(/\/dashboard$/);
 
   await page.goto('/students/import');
-  await page.waitForLoadState('networkidle');
+  await pageReady(page);
 
   await page.getByTestId('import-file-input').setInputFiles({
     name: 'register.csv',
@@ -95,6 +109,7 @@ test('an owner commits a validated register atomically, keeps the school GR numb
   await expect(page.getByTestId('import-report-ready')).toHaveText('3');
   await expect(page.getByTestId('import-report-blocked')).toHaveText('1');
   await expect(page.getByTestId('import-commit-state')).toHaveText('validated');
+  await expect(page.getByTestId('import-new-sections')).toContainText('Class 1 C (1 student)');
 
   const batchId = new URL(page.url()).searchParams.get('batch')!;
 
@@ -122,6 +137,24 @@ test('an owner commits a validated register atomically, keeps the school GR numb
     .eq('tenant_id', tenantId)
     .eq('session_id', sessionId);
   expect(enrolments).toBe(3);
+
+  // The chosen section is kept, and fathers from the file are linked: siblings share one guardian.
+  const { data: hassan } = await admin
+    .from('enrolment')
+    .select('class_section!inner(name), student!inner(gr_number)')
+    .eq('tenant_id', tenantId)
+    .eq('student.gr_number', '8450')
+    .single();
+  expect(hassan!.class_section).toMatchObject({ name: 'B' });
+  const { data: bilal } = await admin.from('enrolment').select('class_section!inner(name, capacity), student!inner(name_en)').eq('tenant_id', tenantId).eq('student.name_en', 'Bilal Ahmed').single();
+  expect(bilal!.class_section).toMatchObject({ name: 'C', capacity: 40 });
+  const { data: fathers } = await admin.from('student_guardian').select('guardian_id, is_primary').eq('tenant_id', tenantId).eq('relationship', 'father');
+  expect(fathers).toHaveLength(3);
+  expect(new Set(fathers!.map((f) => f.guardian_id)).size).toBe(2);
+  expect(fathers!.every((f) => f.is_primary)).toBe(true);
+  const { data: families } = await admin.from('student').select('family_group_id').eq('tenant_id', tenantId).not('family_group_id', 'is', null);
+  expect(families).toHaveLength(3);
+  expect(new Set(families!.map((f) => f.family_group_id)).size).toBe(2);
 
   // AC3: the school's own 8450 goes onto the permanent register as-is, and
   // the campus counter jumps past it so the two allocated numbers land at
@@ -184,6 +217,7 @@ test('an owner commits a validated register atomically, keeps the school GR numb
   });
   await page.getByTestId('import-submit').click();
   await expect(page.getByTestId('import-report-ready')).toHaveText('2');
+  await expect(page.getByTestId('import-new-sections')).toContainText('Hifz A (new class) (1 student)');
 
   await page.getByTestId('import-commit').click();
   await expect(page.getByTestId('import-committed-rows')).toHaveText('2');
@@ -193,6 +227,10 @@ test('an owner commits a validated register atomically, keeps the school GR numb
     .select('id', { count: 'exact', head: true })
     .eq('tenant_id', tenantId);
   expect(afterSecond).toBe(5);
+  const { data: hifz } = await admin.from('class_level').select('id').eq('tenant_id', tenantId).eq('name_en', 'Hifz');
+  expect(hifz).toHaveLength(1);
+  const { data: umar } = await admin.from('student').select('dob').eq('tenant_id', tenantId).eq('name_en', 'Umar Farooq').single();
+  expect(umar!.dob).toBeNull();
 
   await page.getByTestId('import-undo').click();
   await expect(page.getByTestId('import-undone')).toBeVisible();

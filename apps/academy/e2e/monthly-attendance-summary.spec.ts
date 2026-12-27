@@ -1,6 +1,8 @@
 import { test, expect } from '@playwright/test';
+import { pageReady } from './support/ready';
 import { createClient } from '@supabase/supabase-js';
 import { randomUUID } from 'node:crypto';
+import { pkNow } from './support/pk-time';
 
 const SUPABASE_URL = process.env.NEXT_PUBLIC_SUPABASE_URL ?? 'http://127.0.0.1:54321';
 const SERVICE_ROLE_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY!;
@@ -70,26 +72,24 @@ test('an owner recomputes a monthly attendance summary and a class teacher canno
   const { ownerEmail, teacherEmail, password, tenantId, campusId, sessionId, sectionId } = await seedOwnerAndClassTeacherWithSection();
 
   await page.goto('/login');
-  await page.waitForLoadState('networkidle');
+  await pageReady(page);
   await page.getByLabel('Email').fill(ownerEmail);
   await page.getByLabel('Password').fill(password);
   await page.getByRole('button', { name: 'Sign in' }).click();
   await expect(page).toHaveURL(/\/dashboard$/);
 
-  await page.goto('/students');
-  await page.waitForLoadState('networkidle');
+  await page.goto('/students?admit=1');
+  await pageReady(page);
   await page.getByTestId('student-gender-trigger').click();
   await page.getByRole('option', { name: 'Male', exact: true }).click();
   await page.getByLabel('Name', { exact: true }).fill('Summary Kid');
   await page.getByLabel('Date of birth').fill('2015-04-12');
+  await page.getByTestId('student-section-trigger').click();
+  await page.getByRole('option', { name: 'Class 1 A', exact: true }).click();
   await page.getByRole('button', { name: 'Admit student' }).click();
   await expect(page.getByText('Summary Kid admitted.')).toBeVisible();
   await expect(page).toHaveURL(/\/students\/[0-9a-f-]+$/);
   const studentId = page.url().split('/students/')[1];
-  await page.getByTestId('enrol-section-trigger').click();
-  await page.getByRole('option', { name: 'Class 1 · A' }).click();
-  await page.getByRole('button', { name: 'Enrol into section' }).click();
-  await expect(page.getByText('Enrolled.')).toBeVisible();
 
   // A direct seed, not a UI mark — this spec is about the summary
   // computation and its UI, not attendance marking (already covered by
@@ -99,7 +99,7 @@ test('an owner recomputes a monthly attendance summary and a class teacher canno
   const admin = createClient(SUPABASE_URL, SERVICE_ROLE_KEY, { auth: { persistSession: false } });
   const { data: enrolment, error: enrolFetchError } = await admin.from('enrolment').select('id').eq('student_id', studentId!).single();
   if (enrolFetchError || !enrolment) throw enrolFetchError ?? new Error('enrolment not found after UI enrol');
-  const today = new Date().toISOString().slice(0, 10);
+  const today = pkNow().toISOString().slice(0, 10);
   const { error: seedError } = await admin.from('attendance_day').insert({
     tenant_id: tenantId,
     campus_id: campusId,
@@ -112,11 +112,11 @@ test('an owner recomputes a monthly attendance summary and a class teacher canno
   });
   if (seedError) throw seedError;
 
-  const year = new Date().getFullYear();
-  const month = new Date().getMonth() + 1;
+  const year = pkNow().getUTCFullYear();
+  const month = pkNow().getUTCMonth() + 1;
 
   await page.goto('/attendance/monthly-summary');
-  await page.waitForLoadState('networkidle');
+  await pageReady(page);
   await page.getByTestId('summary-section-trigger').click();
   await page.getByRole('option', { name: 'Class 1 · A' }).click();
   await page.getByTestId('summary-year').fill(String(year));
@@ -136,14 +136,14 @@ test('an owner recomputes a monthly attendance summary and a class teacher canno
   const teacherContext = await browser.newContext();
   const teacherPage = await teacherContext.newPage();
   await teacherPage.goto('/login');
-  await teacherPage.waitForLoadState('networkidle');
+  await pageReady(teacherPage);
   await teacherPage.getByLabel('Email').fill(teacherEmail);
   await teacherPage.getByLabel('Password').fill(password);
   await teacherPage.getByRole('button', { name: 'Sign in' }).click();
   await expect(teacherPage).toHaveURL(/\/dashboard$/);
 
   await teacherPage.goto('/attendance/monthly-summary');
-  await teacherPage.waitForLoadState('networkidle');
+  await pageReady(teacherPage);
   await teacherPage.getByTestId('summary-section-trigger').click();
   await teacherPage.getByRole('option', { name: 'Class 1 · A' }).click();
   await teacherPage.getByTestId('summary-year').fill(String(year));

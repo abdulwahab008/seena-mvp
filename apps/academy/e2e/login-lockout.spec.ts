@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { pageReady } from './support/ready';
 import { createClient } from '@supabase/supabase-js';
 import { randomUUID } from 'node:crypto';
 
@@ -31,13 +32,13 @@ test('10 consecutive failed logins lock the account, even against the correct pa
   const { email, password } = await seedOwner();
 
   await page.goto('/login');
-  await page.waitForLoadState('networkidle');
+  await pageReady(page);
   await page.getByLabel('Email').fill(email);
 
   for (let i = 0; i < 10; i++) {
     await page.getByLabel('Password').fill('wrong-password');
     await page.getByRole('button', { name: 'Sign in' }).click();
-    await expect(page.getByText('Incorrect email or password.')).toBeVisible();
+    await expect(page.getByText('That sign-in did not match. Check your email, username or GR number and your password.')).toBeVisible();
   }
 
   // The 11th attempt is rejected before Supabase Auth is even asked — even

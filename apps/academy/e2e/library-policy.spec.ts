@@ -4,7 +4,6 @@ import { seedLibraryTenant, signInAs } from './support/library-seed';
 // FR-O03: the Principal sets role and class-band borrowing policies; a teacher cannot change them.
 
 test('the Principal configures borrowing policies; a teacher cannot', async ({ page, browser, baseURL }) => {
-  test.setTimeout(120000);
   const { mk } = await seedLibraryTenant('libpolicy-e2e');
   const principal = await mk('principal', 'principal');
   const teacher = await mk('teacher', 'subject_teacher');

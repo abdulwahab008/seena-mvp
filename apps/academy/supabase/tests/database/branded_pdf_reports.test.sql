@@ -36,8 +36,9 @@ select set_config('request.jwt.claims', json_build_object('sub', :'owner_uid', '
 select public.set_campus_address(:'campus_a'::uuid, '12 Canal Road, Lahore', 'بارہ کینال روڈ، لاہور');
 select is((select address_ur from public.campus_branding where campus_id = :'campus_a'), 'بارہ کینال روڈ، لاہور', 'the Urdu address is stored as written');
 select set_config('request.jwt.claims', json_build_object('sub', :'prin_uid', 'tenant_id', :'tenant_id', 'app_role', 'principal', 'campus_ids', json_build_array(:'campus_a'))::text, true);
-select throws_ok(format($$ select public.set_campus_address(%L, 'x', null) $$, :'campus_b'), 'CAMPUS_NOT_FOUND', 'a principal cannot edit another campus''s address');
-select lives_ok(format($$ select public.set_campus_address(%L, '12 Canal Road, Lahore', 'بارہ کینال روڈ، لاہور') $$, :'campus_a'), 'a principal can edit their own campus''s address');
+-- 20261204000700: branding, the printed address included, is the owner's.
+select throws_ok(format($$ select public.set_campus_address(%L, 'x', null) $$, :'campus_b'), 'FORBIDDEN', 'a principal cannot edit another campus''s address');
+select throws_ok(format($$ select public.set_campus_address(%L, 'x', null) $$, :'campus_a'), 'FORBIDDEN', 'nor their own campus''s address');
 select set_config('request.jwt.claims', json_build_object('sub', :'teach_uid', 'tenant_id', :'tenant_id', 'app_role', 'subject_teacher', 'campus_ids', json_build_array(:'campus_a'))::text, true);
 select throws_ok(format($$ select public.set_campus_address(%L, 'x', null) $$, :'campus_a'), 'FORBIDDEN', 'a teacher cannot');
 select set_config('request.jwt.claims', json_build_object('sub', :'prin_uid', 'tenant_id', :'tenant_id', 'app_role', 'principal', 'campus_ids', json_build_array(:'campus_a'))::text, true);

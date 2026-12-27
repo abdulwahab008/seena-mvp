@@ -1,9 +1,19 @@
-import Link from 'next/link';
+import Link from '@/components/app-link';
 import { supabaseServer } from '@/lib/supabase/server';
+import { allRowsFor } from '@/lib/supabase/all-rows';
+import { LatestOnly } from '@/components/ui/list-controls';
 import { Badge } from '@/components/ui/badge';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { getExamOfficeScope, one } from '@/lib/exams/office-scope';
 import { BuildSetsForm, CooldownSettingsForm, JobPoller, PatternForm, RequestForm, RetryButton } from './paper-forms';
+import { formatTimePk } from '@/lib/dates';
+import { dispatchSoon } from '@/lib/exams/paper-request';
+import { PageHeader } from '@/components/ui/page-header';
+
+export const metadata = { title: 'Question papers' };
+
+// Requests and page loads write queued papers with an AI model after responding (see dispatchSoon).
+export const maxDuration = 300;
 
 /**
  * FR-I05. Ask Seena Exams for a question paper from a board pattern and a list
@@ -45,20 +55,23 @@ export default async function PapersPage() {
     .select('id, exam_subject_id, status, attempts, max_retries, last_error, chapters, total_marks, set_count, next_attempt_at, created_at, pattern_snapshot')
     .order('created_at', { ascending: false })
     .limit(30);
-  const { data: paperList } = await supabase.from('exam_paper').select('id, job_id, set_code, status, title, total_marks, created_at').order('created_at', { ascending: false }).limit(60);
+  // The papers of the jobs listed, and all of them: the latest 60 papers used to be read, so with
+  // several sets to a job the older jobs on the list showed none.
+  const { data: paperList } = await allRowsFor(
+    (jobs ?? []).map((j) => j.id),
+    (ids, from, to) => supabase.from('exam_paper').select('id, job_id, set_code, status, title, total_marks, created_at').in('job_id', ids).order('created_at', { ascending: false }).order('id').range(from, to),
+  );
   const papersByJob = new Map<string, { id: string; set_code: string; status: string }[]>();
-  for (const p of paperList ?? []) papersByJob.set(p.job_id, [...(papersByJob.get(p.job_id) ?? []), p]);
+  for (const p of paperList) papersByJob.set(p.job_id, [...(papersByJob.get(p.job_id) ?? []), p]);
   const { data: cooldown } = scope.campus ? await supabase.from('exam_settings').select('question_cooldown_terms, cooldown_mode').eq('campus_id', scope.campus.id).maybeSingle() : { data: null };
   const active = (jobs ?? []).some((j) => j.status === 'queued' || j.status === 'running');
+  // A job re-queued after a failed attempt waits out its backoff; the poller's
+  // refreshes are what pick it up again once it is due.
+  if ((jobs ?? []).some((j) => j.status === 'queued')) dispatchSoon();
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-semibold">Question papers</h1>
-        <p className="text-sm text-muted-foreground">
-          FR-I05 — generate a paper from the prescribed textbook and the board pattern. A paper is stored only when its sections, question counts and marks equal the pattern exactly.
-        </p>
-      </div>
+      <PageHeader title="Question papers" description="AI writes a paper on the chapters you list, in the board pattern you choose. Review every question before publishing. A paper is stored only when its sections, question counts and marks equal the pattern exactly." />
       <JobPoller active={active} />
 
       <Card>
@@ -115,7 +128,7 @@ export default async function PapersPage() {
                 </p>
                 {j.status === 'queued' && j.attempts > 0 && (
                   <p className="text-xs text-muted-foreground">
-                    Attempt {j.attempts} of {j.max_retries + 1} did not go through; retrying at {new Date(j.next_attempt_at).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', second: '2-digit' })}.
+                    Attempt {j.attempts} of {j.max_retries + 1} did not go through; retrying at {formatTimePk(j.next_attempt_at, true)}.
                   </p>
                 )}
                 {j.last_error && j.status !== 'completed' && (
@@ -137,6 +150,7 @@ export default async function PapersPage() {
               </div>
             );
           })}
+          <LatestOnly shown={(jobs ?? []).length} limit={30} what="requests" />
         </CardContent>
       </Card>
 

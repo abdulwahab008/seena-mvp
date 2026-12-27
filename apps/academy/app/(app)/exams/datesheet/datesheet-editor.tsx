@@ -2,7 +2,7 @@
 
 import { useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
-import { useForm } from 'react-hook-form';
+import { useForm, Controller } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { toast } from 'sonner';
 import {
@@ -14,11 +14,12 @@ import {
   type DatesheetSlotInput,
   type ExamHallInput,
   type ExamSettingsInput,
-} from '@/lib/validation';
+} from '@/lib/validation/exams';
 import { createDatesheet, deleteSlot, publishDatesheet, reopenDatesheet, saveExamSettings, saveHall, saveSlot, type SlotWarning } from './actions';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { DatePicker } from '@/components/ui/date-picker';
 
 export type PaperOption = { id: string; label: string };
 export type HallOption = { id: string; label: string };
@@ -28,7 +29,7 @@ export function WarningList({ warnings }: { warnings: SlotWarning[] }) {
   return (
     <ul className="space-y-1" data-testid="slot-warnings">
       {warnings.map((w, i) => (
-        <li key={`${w.code}-${i}`} className={w.severity === 'warning' ? 'text-xs text-amber-700 dark:text-amber-400' : 'text-xs text-muted-foreground'} data-warning-code={w.code}>
+        <li key={`${w.code}-${i}`} className={w.severity === 'warning' ? 'text-xs text-warning ' : 'text-xs text-muted-foreground'} data-warning-code={w.code}>
           {w.severity === 'warning' ? 'Warning: ' : 'Note: '}
           {w.message}
         </li>
@@ -150,7 +151,7 @@ export function SlotForm({ datesheetId, papers, halls }: { datesheetId: string; 
       </div>
       <div className="space-y-1">
         <Label htmlFor="slotDate">Date</Label>
-        <Input id="slotDate" type="date" {...form.register('examDate')} />
+        <Controller control={form.control} name="examDate" render={({ field }) => <DatePicker id="slotDate" value={field.value ?? ''} onChange={field.onChange} onBlur={field.onBlur} />} />
       </div>
       <div className="space-y-1">
         <Label htmlFor="slotStart">Start</Label>

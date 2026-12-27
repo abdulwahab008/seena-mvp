@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { pageReady } from './support/ready';
 import { seedSchoolOwner, seedStandardDepartments, seedStaffMember } from './support/school-owner-seed';
 
 test.describe('Teacher Departments End-to-End Flow', () => {
@@ -16,21 +17,28 @@ test.describe('Teacher Departments End-to-End Flow', () => {
       departmentCode: 'SCI',
     });
     await page.goto('/login');
-    await page.waitForLoadState('networkidle');
+    await pageReady(page);
     await page.getByLabel('Email').fill(owner.email);
     await page.getByLabel('Password').fill(owner.password);
     await page.getByRole('button', { name: 'Sign in' }).click();
     await page.waitForURL('**/dashboard', { timeout: 15000 });
 
-    // 2. Navigate to Academic Departments
+    // 2. Navigate to Departments
     await page.goto('/staff/departments');
-    await page.waitForLoadState('networkidle');
-    await expect(page.locator('h1')).toContainText('Academic Departments');
+    await pageReady(page);
+    await expect(page.locator('h1')).toContainText('Departments');
 
     // 3. Verify standard seeded departments are present
     await expect(page.getByTestId('department-card-SCI')).toBeVisible();
     await expect(page.getByTestId('department-card-MATH')).toBeVisible();
     await expect(page.getByTestId('department-card-CS_IT')).toBeVisible();
+
+    // A teacher in Sciences joins Mathematics too, and stays in Sciences.
+    await page.getByTestId('assign-faculty-btn-MATH').first().click();
+    await page.getByTestId('assign-faculty-select').getByText('Prof. Zafar Iqbal').click();
+    await page.getByTestId('confirm-assign-faculty-button').click();
+    await expect(page.getByTestId('department-card-MATH')).toContainText('Prof. Zafar Iqbal');
+    await expect(page.getByTestId('department-card-SCI')).toContainText('Prof. Zafar Iqbal');
 
     // 4. Create a new custom department (Sports & Physical Education)
     const addDeptBtn = page.getByTestId('add-department-button');
@@ -46,22 +54,20 @@ test.describe('Teacher Departments End-to-End Flow', () => {
     await expect(page.getByTestId(`department-card-${uniqueCode}`)).toBeVisible({ timeout: 10000 });
 
     // 5. Navigate to Staff Directory
-    await page.goto('/staff/directory');
-    await page.waitForLoadState('networkidle');
-    await expect(page.locator('h1')).toContainText('Staff Directory');
+    await page.goto('/staff');
+    await pageReady(page);
+    await expect(page.locator('h1')).toContainText('All Staff');
 
     // 6. Search for Prof. Zafar Iqbal
     await page.getByTestId('staff-directory-query').fill('Zafar');
     await page.getByTestId('staff-directory-search-button').click();
-    await page.waitForLoadState('networkidle');
 
     const zafarRow = page.getByTestId('staff-directory-row-Prof. Zafar Iqbal');
     await expect(zafarRow).toBeVisible();
 
-    // 7. Change department via quick inline modal to Mathematics
-    const editDeptBtn = page.getByTestId('edit-dept-btn-SA-MAIN-0002');
-    await expect(editDeptBtn).toBeVisible();
-    await editDeptBtn.click();
+    // 7. Change department from the row's actions menu to Mathematics
+    await zafarRow.getByTestId('staff-actions-Prof. Zafar Iqbal').click();
+    await page.getByRole('menuitem', { name: 'Change department' }).click();
 
     // Select Mathematics department
     const reassignSelect = page.getByTestId('reassign-dept-select');
@@ -79,13 +85,13 @@ test.describe('Teacher Departments End-to-End Flow', () => {
     // 8. Test Department Filter in Staff Directory
     const deptFilter = page.getByTestId('staff-department-filter');
     await expect(deptFilter).toBeVisible();
-    await deptFilter.selectOption({ label: 'MATH — Mathematics' });
+    await deptFilter.selectOption({ label: 'Mathematics' });
 
     // Prof. Zafar Iqbal must be visible under Mathematics
     await expect(page.getByTestId('staff-directory-row-Prof. Zafar Iqbal')).toBeVisible();
 
     // Filter by Sciences — Zafar Iqbal should not be visible
-    await deptFilter.selectOption({ label: 'SCI — Sciences' });
+    await deptFilter.selectOption({ label: 'Sciences' });
     await expect(page.getByTestId('staff-directory-row-Prof. Zafar Iqbal')).not.toBeVisible();
 
     // Reset filter to All Departments
@@ -99,15 +105,15 @@ test.describe('Teacher Departments End-to-End Flow', () => {
     // The standard departments are only backfilled for tenants that existed when the migration ran.
     await seedStandardDepartments(owner);
     await page.goto('/login');
-    await page.waitForLoadState('networkidle');
+    await pageReady(page);
     await page.getByLabel('Email').fill(owner.email);
     await page.getByLabel('Password').fill(owner.password);
     await page.getByRole('button', { name: 'Sign in' }).click();
     await page.waitForURL('**/dashboard', { timeout: 15000 });
 
-    // 2. Navigate to Academic Departments
+    // 2. Navigate to Departments
     await page.goto('/staff/departments');
-    await page.waitForLoadState('networkidle');
+    await pageReady(page);
 
     // 3. Verify minimal layout: NO "Academic Wing" footer and NO "No faculty assigned to this department yet."
     await expect(page.getByText('Academic Wing')).not.toBeVisible();
@@ -142,7 +148,7 @@ test.describe('Teacher Departments End-to-End Flow', () => {
     await assignBtn.click();
 
     // Verify modal description immediately shows the UPDATED name, NOT the previous initial name
-    const modalDesc = page.getByText(`Select an unassigned teacher to assign to ${updatedName}.`);
+    const modalDesc = page.getByText(`Select a teacher to add to ${updatedName}. Teachers can be in more than one department.`);
     await expect(modalDesc).toBeVisible({ timeout: 5000 });
     await expect(page.getByText(initialName)).not.toBeVisible();
 
@@ -153,5 +159,12 @@ test.describe('Teacher Departments End-to-End Flow', () => {
     // Close modal
     await page.getByRole('button', { name: 'Cancel' }).click();
     await expect(select).not.toBeVisible();
+
+    // No code typed: one is made from the name.
+    const n = Math.floor(100 + Math.random() * 900);
+    await page.getByTestId('add-department-button').click();
+    await page.getByTestId('department-name-en-input').fill(`Art ${n}`);
+    await page.getByTestId('save-department-button').click();
+    await expect(page.getByTestId(`department-card-ART_${n}`)).toBeVisible({ timeout: 10000 });
   });
 });

@@ -1,6 +1,8 @@
 import { test, expect } from '@playwright/test';
+import { pageReady } from './support/ready';
 import { createClient } from '@supabase/supabase-js';
 import { randomUUID } from 'node:crypto';
+import { todayPk } from './support/today';
 
 const SUPABASE_URL = process.env.NEXT_PUBLIC_SUPABASE_URL ?? 'http://127.0.0.1:54321';
 const SUPABASE_ANON_KEY = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!;
@@ -19,6 +21,8 @@ async function seedTenant() {
   });
   if (e1) throw e1;
   const { data: campus } = await admin.from('campus').select('id').eq('tenant_id', tenantId as string).single();
+  // The register is refused on a weekly off day, so this school works all seven: the test passes whatever day it runs.
+  await admin.from('campus').update({ working_days: [1, 2, 3, 4, 5, 6, 7] }).eq('id', campus!.id);
   const { data: session } = await admin.from('academic_session').select('id').eq('tenant_id', tenantId as string).single();
   const { data: classLevel } = await admin
     .from('class_level')
@@ -60,7 +64,7 @@ test('an owner runs the unmarked-attendance check and sees fully-marked excluded
   const admin = createClient(SUPABASE_URL, SERVICE_ROLE_KEY, { auth: { persistSession: false } });
 
   await page.goto('/login');
-  await page.waitForLoadState('networkidle');
+  await pageReady(page);
   await page.getByLabel('Email').fill(ownerEmail);
   await page.getByLabel('Password').fill(password);
   await page.getByRole('button', { name: 'Sign in' }).click();
@@ -75,33 +79,30 @@ test('an owner runs the unmarked-attendance check and sees fully-marked excluded
   for (const section of ['A', 'B', 'C'] as const) {
     for (const suffix of ['1', '2'] as const) {
       const name = `${section}${suffix} Kid`;
-      await page.goto('/students');
-      await page.waitForLoadState('networkidle');
+      await page.goto('/students?admit=1');
+      await pageReady(page);
       await page.getByTestId('student-gender-trigger').click();
       await page.getByRole('option', { name: 'Male', exact: true }).click();
       await page.getByLabel('Name', { exact: true }).fill(name);
       await page.getByLabel('Date of birth').fill('2015-04-12');
+      await page.getByTestId('student-section-trigger').click();
+      await page.getByRole('option', { name: `Class 1 ${section}`, exact: true }).click();
       await page.getByRole('button', { name: 'Admit student' }).click();
       await expect(page.getByText(`${name} admitted.`)).toBeVisible();
       await expect(page).toHaveURL(/\/students\/[0-9a-f-]+$/);
       const studentId = page.url().split('/students/')[1];
-
-      await page.getByTestId('enrol-section-trigger').click();
-      await page.getByRole('option', { name: `Class 1 · ${section}` }).click();
-      await page.getByRole('button', { name: 'Enrol into section' }).click();
-      await expect(page.getByText('Enrolled.')).toBeVisible();
 
       const { data: enrolment } = await admin.from('enrolment').select('id').eq('student_id', studentId).single();
       enrolByLabel[name] = enrolment!.id as string;
     }
   }
 
-  const today = new Date().toISOString().slice(0, 10);
+  const today = todayPk();
 
   // Section A: the genuine UI zero-touch path — load, save, everyone
   // defaults to present. This is what "fully marked" looks like for real.
   await page.goto('/attendance/register');
-  await page.waitForLoadState('networkidle');
+  await pageReady(page);
   await page.getByTestId('register-section-trigger').click();
   await page.getByRole('option', { name: 'Class 1 · A' }).click();
   await page.getByTestId('register-date').fill(today);
@@ -127,7 +128,7 @@ test('an owner runs the unmarked-attendance check and sees fully-marked excluded
 
   // AC1/AC4: run the check from the real screen.
   await page.goto('/attendance/unmarked');
-  await page.waitForLoadState('networkidle');
+  await pageReady(page);
   await page.getByTestId('unmarked-date').fill(today);
   await page.getByTestId('unmarked-run').click();
 

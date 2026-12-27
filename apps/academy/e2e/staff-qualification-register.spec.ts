@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { pageReady } from './support/ready';
 import { createClient } from '@supabase/supabase-js';
 import { randomUUID } from 'node:crypto';
 
@@ -40,20 +41,20 @@ test('an owner records two qualifications for a teacher, then verifies one and r
   const { ownerEmail, password } = await seedOwnerAndTeacher();
 
   await page.goto('/login');
-  await page.waitForLoadState('networkidle');
+  await pageReady(page);
   await page.getByLabel('Email').fill(ownerEmail);
   await page.getByLabel('Password').fill(password);
   await page.getByRole('button', { name: 'Sign in' }).click();
   await expect(page).toHaveURL(/\/dashboard$/);
 
   await page.goto('/staff/qualifications');
-  await page.waitForLoadState('networkidle');
+  await pageReady(page);
 
   // AC1: an MSc Chemistry (2014) and a BEd (2016) — both save independently.
   await page.getByTestId('qualification-staff-trigger').click();
   await page.getByRole('option', { name: 'Chemistry Teacher' }).click();
   await page.getByTestId('qualification-level-trigger').click();
-  await page.getByRole('option', { name: 'master', exact: true }).click();
+  await page.getByRole('option', { name: "Master's", exact: true }).click();
   await page.getByTestId('qualification-discipline-input').fill('Chemistry');
   await page.getByTestId('qualification-institution-input').fill('University of the Punjab');
   await page.getByTestId('qualification-year-input').fill('2014');
@@ -63,7 +64,7 @@ test('an owner records two qualifications for a teacher, then verifies one and r
   await page.getByTestId('qualification-staff-trigger').click();
   await page.getByRole('option', { name: 'Chemistry Teacher' }).click();
   await page.getByTestId('qualification-level-trigger').click();
-  await page.getByRole('option', { name: 'bachelor', exact: true }).click();
+  await page.getByRole('option', { name: "Bachelor's", exact: true }).click();
   await page.getByTestId('qualification-discipline-input').fill('Education');
   await page.getByTestId('qualification-institution-input').fill('Allama Iqbal Open University');
   await page.getByTestId('qualification-year-input').fill('2016');
@@ -72,38 +73,38 @@ test('an owner records two qualifications for a teacher, then verifies one and r
 
   const mscRow = page.locator('[data-testid^="qualification-row-"]').filter({ hasText: 'Chemistry' }).filter({ hasText: 'master' });
   const bedRow = page.locator('[data-testid^="qualification-row-"]').filter({ hasText: 'Education' }).filter({ hasText: 'bachelor' });
-  await expect(mscRow).toContainText('pending');
-  await expect(bedRow).toContainText('pending');
+  await expect(mscRow).toContainText('Not checked yet');
+  await expect(bedRow).toContainText('Not checked yet');
 
   // AC2/HR decision: the owner (HR-tier) verifies the MSc and rejects the BEd.
   await mscRow.getByRole('button', { name: 'Verify' }).click();
   await expect(page.getByText('Qualification verified.')).toBeVisible();
-  await expect(mscRow).toContainText('verified');
+  await expect(mscRow).toContainText('Verified');
   // A decided row no longer offers Verify/Reject.
   await expect(mscRow.getByRole('button', { name: 'Verify' })).toHaveCount(0);
 
   await bedRow.getByRole('button', { name: 'Reject' }).click();
   await expect(page.getByText('Qualification rejected.')).toBeVisible();
-  await expect(bedRow).toContainText('rejected');
+  await expect(bedRow).toContainText('Rejected');
 });
 
-test('records a qualification with attached degree document and verifies it from the in-app preview modal', async ({ page }) => {
+test('records a qualification with attached degree document and verifies it after opening the copy', async ({ page }) => {
   const { ownerEmail, password } = await seedOwnerAndTeacher();
 
   await page.goto('/login');
-  await page.waitForLoadState('networkidle');
+  await pageReady(page);
   await page.getByLabel('Email').fill(ownerEmail);
   await page.getByLabel('Password').fill(password);
   await page.getByRole('button', { name: 'Sign in' }).click();
   await expect(page).toHaveURL(/\/dashboard$/);
 
   await page.goto('/staff/qualifications');
-  await page.waitForLoadState('networkidle');
+  await pageReady(page);
 
   await page.getByTestId('qualification-staff-trigger').click();
   await page.getByRole('option', { name: 'Chemistry Teacher' }).click();
   await page.getByTestId('qualification-level-trigger').click();
-  await page.getByRole('option', { name: 'phd', exact: true }).click();
+  await page.getByRole('option', { name: 'PhD', exact: true }).click();
   await page.getByTestId('qualification-discipline-input').fill('Organic Chemistry');
   await page.getByTestId('qualification-institution-input').fill('Quaid-i-Azam University');
   await page.getByTestId('qualification-year-input').fill('2020');
@@ -116,35 +117,21 @@ test('records a qualification with attached degree document and verifies it from
     buffer: Buffer.from('%PDF-1.4 sample degree content'),
   });
 
-  await expect(page.getByText('phd_degree_scan.pdf')).toBeVisible();
-
   await page.getByRole('button', { name: 'Add qualification' }).click();
   await expect(page.getByText('Qualification saved.').last()).toBeVisible();
 
-  const phdRow = page.locator('[data-testid^="qualification-row-"]').filter({ hasText: 'Organic Chemistry' }).filter({ hasText: 'phd' });
-  await expect(phdRow).toContainText('pending');
-  await expect(phdRow.getByRole('button', { name: 'View File' })).toBeVisible();
+  const phdRow = page.locator('[data-testid^="qualification-row-"]').filter({ hasText: 'Organic Chemistry' }).filter({ hasText: 'PhD' });
+  await expect(phdRow).toContainText('Not checked yet');
+  // The copy opens in a new tab from a signed link. Checked on the request: where the browser downloads PDFs, the tab never shows the address.
+  const signedLink = page.context().waitForEvent('request', (r) => r.url().includes('staff-docs'));
+  await phdRow.getByRole('button', { name: 'View copy' }).click();
+  await signedLink;
 
-  // Click View File to open In-App Preview Modal
-  await phdRow.getByRole('button', { name: 'View File' }).click();
-
-  // Modal dialog appears
-  const modal = page.getByRole('dialog');
-  await expect(modal).toBeVisible();
-  await expect(modal.getByText('PHD - Organic Chemistry')).toBeVisible();
-  await expect(modal.getByText('Chemistry Teacher')).toBeVisible();
-
-  // Verify from inside the modal
-  await modal.getByRole('button', { name: 'Verify Qualification' }).click();
+  await phdRow.getByRole('button', { name: 'Verify' }).click();
   await expect(page.getByText('Qualification verified.')).toBeVisible();
-  await expect(modal.getByText('verified')).toBeVisible();
-
-  // Close modal
-  await modal.getByRole('button', { name: 'Close' }).click();
-  await expect(modal).toHaveCount(0);
 
   // Table row reflects verification
-  await expect(phdRow).toContainText('verified');
+  await expect(phdRow).toContainText('Verified');
   await expect(phdRow.getByRole('button', { name: 'Verify' })).toHaveCount(0);
 });
 

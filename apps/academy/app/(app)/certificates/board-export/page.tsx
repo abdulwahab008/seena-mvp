@@ -1,5 +1,10 @@
 import { supabaseServer } from '@/lib/supabase/server';
+import { activeCampusFirst, withCampusLabel } from '@/lib/campus-context';
 import { BoardExportView, type PastRun } from './board-export-view';
+import { frameCampuses, frameRole } from '@/lib/frame';
+import { PageHeader } from '@/components/ui/page-header';
+
+export const metadata = { title: 'Board registration export' };
 
 /**
  * FR-T11. Registration is the Exam Controller's job, and a Principal or
@@ -15,10 +20,7 @@ const EXPORT_ROLES = ['super_admin', 'owner', 'principal', 'exam_controller'];
 // takes a registration file in this format.
 export default async function BoardExportPage() {
   const supabase = await supabaseServer();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-  const { data: appUser } = await supabase.from('app_user').select('app_role').eq('user_id', user!.id).single();
+  const { data: appUser } = await frameRole();
   const role = appUser?.app_role ?? 'none';
 
   if (!EXPORT_ROLES.includes(role)) {
@@ -34,10 +36,11 @@ export default async function BoardExportPage() {
 
   const [{ data: campusRows }, { data: sessionRows }, { data: classRows }, { data: profileRows }, { data: runRows }] =
     await Promise.all([
-      supabase.from('campus').select('id, code, name').eq('status', 'active').order('code'),
-      supabase.from('academic_session').select('id, name').order('starts_on', { ascending: false }),
+      frameCampuses(),
+      supabase.from('academic_session').select('id, name, campus:campus_id(name)').order('starts_on', { ascending: false }),
       supabase.from('class_level').select('id, code, name_en').eq('is_active', true).order('ordinal'),
       supabase.from('board_profile').select('board_code').eq('export_kind', 'registration'),
+      // The latest 20 runs; the view says so under them (<LatestOnly>).
       supabase
         .from('board_export_run')
         .select('id, board_code, class_level_id, status, row_count, checksum, file_path, generated_at, requested_at')
@@ -69,18 +72,11 @@ export default async function BoardExportPage() {
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-semibold">Board registration export</h1>
-        <p className="text-sm text-muted-foreground">
-          FR-T11 — the registration file your board demands, in its exact column order, checked candidate by candidate
-          before it is produced. A board bounces the whole file for one bad row, so nothing is generated while anything is
-          blocking. Check the data early and often; the deadline does not move.
-        </p>
-      </div>
+      <PageHeader title="Board registration export" description="The registration file your board demands, in its exact column order, checked candidate by candidate before it is produced. A board bounces the whole file for one bad row, so nothing is generated while anything is blocking. Check the data early and often; the deadline does not move." />
 
       <BoardExportView
-        campuses={campusRows ?? []}
-        sessions={sessionRows ?? []}
+        campuses={await activeCampusFirst(campusRows)}
+        sessions={(sessionRows ?? []).map(withCampusLabel)}
         classLevels={classRows ?? []}
         boards={[...new Set((profileRows ?? []).map((p) => p.board_code as string))].sort()}
         runs={runs}

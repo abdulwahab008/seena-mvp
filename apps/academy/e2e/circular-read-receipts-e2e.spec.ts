@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { pageReady } from './support/ready';
 import { seedSchoolOwner } from './support/school-owner-seed';
 
 test.describe('FR-M13: Circular Read Receipts', () => {
@@ -8,7 +9,7 @@ test.describe('FR-M13: Circular Read Receipts', () => {
     // 1. Sign in as Owner / Principal
     const owner = await seedSchoolOwner('circular-receipts');
     await page.goto('/login');
-    await page.waitForLoadState('networkidle');
+    await pageReady(page);
     await page.getByLabel('Email').fill(owner.email);
     await page.getByLabel('Password').fill(owner.password);
     await page.getByRole('button', { name: 'Sign in' }).click();
@@ -16,7 +17,7 @@ test.describe('FR-M13: Circular Read Receipts', () => {
 
     // 2. Navigate to Circular Publishing Desk
     await page.goto('/communication/circulars');
-    await page.waitForLoadState('networkidle');
+    await pageReady(page);
 
     // 3. Compose a new published circular to track read receipts
     const composeBtn = page.locator('#compose-circular-btn');

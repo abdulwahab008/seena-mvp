@@ -4,7 +4,7 @@
 -- ═══════════════════════════════════════════════════════════════════════
 
 begin;
-select plan(23);
+select plan(28);
 
 -- ─── 1. Setup Fixtures ─────────────────────────────────────────────────
 select public.provision_tenant('test-remarks-acad', 'Remarks Academy', 'owner@remarks.test');
@@ -16,13 +16,17 @@ insert into auth.users (id, email)
 values
   ('11111111-1111-1111-1111-111111111111', 'teacher@remarks.test'),
   ('22222222-2222-2222-2222-222222222222', 'principal@remarks.test'),
-  ('33333333-3333-3333-3333-333333333333', 'guardian@remarks.test');
+  ('33333333-3333-3333-3333-333333333333', 'guardian@remarks.test'),
+  ('44444444-4444-4444-4444-444444444444', 'owner-setup@remarks.test'),
+  ('55555555-5555-5555-5555-555555555555', 'other-teacher@remarks.test');
 
 -- Create staff roles in app_user and user_campus
 insert into public.app_user (user_id, tenant_id, app_role, full_name)
 values
   ('11111111-1111-1111-1111-111111111111', :'tenant_id'::uuid, 'class_teacher', 'Teacher One'),
-  ('22222222-2222-2222-2222-222222222222', :'tenant_id'::uuid, 'principal', 'Principal One');
+  ('22222222-2222-2222-2222-222222222222', :'tenant_id'::uuid, 'principal', 'Principal One'),
+  ('44444444-4444-4444-4444-444444444444', :'tenant_id'::uuid, 'owner', 'Owner'),
+  ('55555555-5555-5555-5555-555555555555', :'tenant_id'::uuid, 'class_teacher', 'Teacher Two');
 
 insert into public.user_campus (user_id, tenant_id, campus_id)
 values
@@ -38,6 +42,18 @@ values ('bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb', :'tenant_id'::uuid, '33333333-33
 
 insert into public.student_guardian (tenant_id, student_id, guardian_id, relationship, is_primary, receives_billing, receives_academic)
 values (:'tenant_id'::uuid, 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', 'bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb', 'father', true, true, true);
+
+-- Teacher One is the class teacher of the student's section; Teacher Two teaches no one.
+select id as session_id from public.academic_session where tenant_id = :'tenant_id' limit 1 \gset
+select id as class_level_id from public.class_level where tenant_id = :'tenant_id' order by code limit 1 \gset
+set local role authenticated;
+select set_config('request.jwt.claims', json_build_object('sub', '44444444-4444-4444-4444-444444444444', 'tenant_id', :'tenant_id', 'app_role', 'owner', 'campus_ids', json_build_array(:'campus_id'))::text, true);
+select public.create_section(:'campus_id'::uuid, :'session_id'::uuid, :'class_level_id'::uuid, 'R', 40) as section_id \gset
+reset role;
+insert into public.enrolment (tenant_id, campus_id, session_id, student_id, class_level_id, section_id, roll_no)
+values (:'tenant_id', :'campus_id', :'session_id', 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', :'class_level_id', :'section_id', 1);
+insert into public.section_class_teacher (tenant_id, campus_id, session_id, section_id, staff_id, effective_from)
+values (:'tenant_id', :'campus_id', :'session_id', :'section_id', '11111111-1111-1111-1111-111111111111', current_date - 30);
 
 -- Initialize campus portal policy: require_remark_approval = true
 insert into public.campus_portal_policy (campus_id, tenant_id, require_remark_approval)
@@ -320,6 +336,43 @@ select throws_matching(
   format('delete from public.student_remark_version where id = %L', :'urdu_version_id'),
   'Cannot delete an approved or rejected remark version',
   'FR-N08 Notes: Immutability trigger prevents deleting approved remark version'
+);
+
+-- ─── 7. Who may write, approve and change the setting ──────────────────
+set local role authenticated;
+select set_config('request.jwt.claims', json_build_object('tenant_id', :'tenant_id', 'app_role', 'class_teacher', 'campus_ids', json_build_array(:'campus_id'), 'sub', '55555555-5555-5555-5555-555555555555')::text, true);
+select throws_matching(
+  $$ select public.submit_student_remark('aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa'::uuid, 'Not my student.', 'en') $$,
+  'FORBIDDEN',
+  'A teacher who does not teach the student cannot write a remark about them'
+);
+
+select set_config('request.jwt.claims', json_build_object('tenant_id', :'tenant_id', 'app_role', 'parent', 'sub', '33333333-3333-3333-3333-333333333333')::text, true);
+select throws_matching(
+  $$ select public.submit_student_remark('aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa'::uuid, 'Written by a parent.', 'en') $$,
+  'FORBIDDEN',
+  'A parent cannot write a remark'
+);
+
+select set_config('request.jwt.claims', json_build_object('tenant_id', :'tenant_id', 'app_role', 'class_teacher', 'campus_ids', json_build_array(:'campus_id'), 'sub', '11111111-1111-1111-1111-111111111111')::text, true);
+select public.submit_student_remark('aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa'::uuid, 'Waiting for the principal.', 'en');
+select v.id as pending_id from public.student_remark_version v where v.body = 'Waiting for the principal.' \gset
+select throws_matching(
+  format('select public.moderate_student_remark(%L::uuid, %L)', :'pending_id', 'approved'),
+  'FORBIDDEN',
+  'A teacher cannot approve a remark, not even their own'
+);
+select throws_matching(
+  format('insert into public.student_remark_version (tenant_id, remark_id, version_number, body, status, created_by) select tenant_id, remark_id, 99, %L, %L, created_by from public.student_remark_version where id = %L', 'Sneaked in', 'approved', :'pending_id'),
+  'row-level security',
+  'A teacher cannot write a remark version directly and skip approval'
+);
+update public.campus_portal_policy set require_remark_approval = false where campus_id = :'campus_id';
+reset role;
+select is(
+  (select require_remark_approval from public.campus_portal_policy where campus_id = :'campus_id'),
+  true,
+  'A teacher cannot switch principal approval off'
 );
 
 select finish();

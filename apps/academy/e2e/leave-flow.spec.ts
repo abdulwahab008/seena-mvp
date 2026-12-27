@@ -1,6 +1,8 @@
 import { test, expect } from '@playwright/test';
+import { pageReady } from './support/ready';
 import { createClient } from '@supabase/supabase-js';
 import { randomUUID } from 'node:crypto';
+import { pkNow } from './support/pk-time';
 
 const SUPABASE_URL = process.env.NEXT_PUBLIC_SUPABASE_URL ?? 'http://127.0.0.1:54321';
 const SERVICE_ROLE_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY!;
@@ -19,7 +21,7 @@ const SERVICE_ROLE_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY!;
 // nothing about the calendar can change what the 0.5-day half-day hold or
 // the approval is expected to do.
 function nextMonday(): string {
-  const now = new Date();
+  const now = pkNow();
   const d = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate()));
   d.setUTCDate(d.getUTCDate() + ((8 - d.getUTCDay()) % 7 || 7));
   return d.toISOString().slice(0, 10);
@@ -112,14 +114,14 @@ test('a teacher applies for half-day leave and the owner approves it', async ({ 
 
   // Teacher signs in, sees her balance, and applies for a half day.
   await page.goto('/login');
-  await page.waitForLoadState('networkidle');
+  await pageReady(page);
   await page.getByLabel('Email').fill(teacherEmail);
   await page.getByLabel('Password').fill(password);
   await page.getByRole('button', { name: 'Sign in' }).click();
   await expect(page).toHaveURL(/\/dashboard$/);
 
   await page.goto('/leave');
-  await page.waitForLoadState('networkidle');
+  await pageReady(page);
   await expect(page.getByTestId('leave-balance-CASUAL')).toContainText('10.00d left');
 
   await page.getByTestId('leave-type-trigger').click();
@@ -144,14 +146,14 @@ test('a teacher applies for half-day leave and the owner approves it', async ({ 
   const ownerContext = await browser.newContext();
   const ownerPage = await ownerContext.newPage();
   await ownerPage.goto('/login');
-  await ownerPage.waitForLoadState('networkidle');
+  await pageReady(ownerPage);
   await ownerPage.getByLabel('Email').fill(ownerEmail);
   await ownerPage.getByLabel('Password').fill(password);
   await ownerPage.getByRole('button', { name: 'Sign in' }).click();
   await expect(ownerPage).toHaveURL(/\/dashboard$/);
 
   await ownerPage.goto('/leave');
-  await ownerPage.waitForLoadState('networkidle');
+  await pageReady(ownerPage);
   const queueRow = ownerPage.getByTestId(`approval-row-${teacherName}-${LEAVE_DATE}`);
   await expect(queueRow).toBeVisible();
   await expect(queueRow).toContainText('Casual Leave');
@@ -162,7 +164,7 @@ test('a teacher applies for half-day leave and the owner approves it', async ({ 
 
   // Back on the teacher's side: reload to pick up the owner's decision.
   await page.reload();
-  await page.waitForLoadState('networkidle');
+  await pageReady(page);
   await expect(page.getByTestId(`leave-app-status-CASUAL-${LEAVE_DATE}`)).toHaveText('approved');
   // hold_release + consumption net to the same balance as the original
   // hold — approval must not double-deduct or silently refund the days.

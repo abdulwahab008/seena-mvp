@@ -6,6 +6,7 @@ import { setFeature, setPlan, type FlagActionState } from './actions';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
+import { Checkbox } from '@/components/ui/checkbox';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 
@@ -85,57 +86,50 @@ export function FeatureFlagsView({
         </Card>
       ) : null}
 
-      <div className="space-y-3">
-        {rows.map((row) => (
-          <Card key={row.code} data-testid={`flag-${row.code}`}>
-            <CardContent className="flex flex-wrap items-center justify-between gap-4 p-5">
-              <div className="min-w-0 space-y-1">
-                <div className="flex items-center gap-2">
-                  <p className="font-medium">{row.label}</p>
-                  {row.isBeta ? <Badge variant="outline">Beta</Badge> : null}
-                  <Badge
-                    variant={row.enabled ? 'success' : 'outline'}
-                    data-testid={`flag-state-${row.code}`}
-                  >
-                    {row.enabled ? 'On' : 'Off'}
-                  </Badge>
-                  {row.override !== null ? (
-                    <Badge variant="warning" data-testid={`flag-override-${row.code}`}>
-                      Overridden
-                    </Badge>
-                  ) : null}
-                </div>
-                <p className="text-sm text-muted-foreground">{row.description}</p>
-              </div>
-
-              {canEdit ? (
-                <div className="flex gap-2">
-                  <Button
-                    variant={row.enabled ? 'outline' : 'default'}
-                    size="sm"
-                    disabled={pending}
-                    onClick={() => onToggle(row, String(!row.enabled))}
-                    data-testid={`flag-toggle-${row.code}`}
-                  >
-                    Turn {row.enabled ? 'off' : 'on'}
-                  </Button>
-                  {row.override !== null ? (
-                    <Button
-                      variant="outline"
-                      size="sm"
+      <Card>
+        <CardContent className="p-0">
+          {canEdit ? (
+            <p className="border-b px-5 py-3 text-sm text-muted-foreground">Tick the modules this school is shown. Unticking one hides it and closes its pages; nothing is deleted.</p>
+          ) : null}
+          <ul className="divide-y">
+            {rows.map((row) => (
+              <li key={row.code} className="flex items-start gap-4 px-5 py-3" data-testid={`flag-${row.code}`}>
+                {canEdit ? (
+                  <div className="pt-0.5">
+                    <Checkbox
+                      checked={row.enabled}
                       disabled={pending}
-                      onClick={() => onToggle(row, '')}
-                      data-testid={`flag-clear-${row.code}`}
-                    >
-                      Use plan default
-                    </Button>
-                  ) : null}
+                      onCheckedChange={(on) => onToggle(row, String(on))}
+                      aria-label={row.label}
+                      data-testid={`flag-toggle-${row.code}`}
+                    />
+                  </div>
+                ) : null}
+                <div className="min-w-0 flex-1 space-y-0.5">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <p className="text-sm font-medium">{row.label}</p>
+                    {row.isBeta ? <Badge variant="outline">Beta</Badge> : null}
+                    <Badge variant={row.enabled ? 'success' : 'outline'} data-testid={`flag-state-${row.code}`}>
+                      {row.enabled ? 'On' : 'Off'}
+                    </Badge>
+                    {row.override !== null ? (
+                      <Badge variant="warning" data-testid={`flag-override-${row.code}`}>
+                        Overridden
+                      </Badge>
+                    ) : null}
+                  </div>
+                  <p className="text-sm text-muted-foreground">{row.description}</p>
                 </div>
-              ) : null}
-            </CardContent>
-          </Card>
-        ))}
-      </div>
+                {canEdit && row.override !== null ? (
+                  <Button variant="outline" size="sm" disabled={pending} onClick={() => onToggle(row, '')} data-testid={`flag-clear-${row.code}`}>
+                    Use plan default
+                  </Button>
+                ) : null}
+              </li>
+            ))}
+          </ul>
+        </CardContent>
+      </Card>
     </div>
   );
 }

@@ -1,6 +1,6 @@
 -- pgTAP tests for FR-B13: book conflict-free interview slots.
 begin;
-select plan(15);
+select plan(16);
 
 select public.provision_tenant('test-interview-co', 'Interview Co', 'owner@interviewco.test');
 select id as tenant_id from public.tenant where slug = 'test-interview-co' \gset
@@ -91,6 +91,13 @@ select is(
   (public.fn_build_interview_notification_payload(:'interview4_id'::uuid))->>'channel',
   'whatsapp',
   'AC: candidate three opted into WhatsApp — the payload channel is whatsapp, taking precedence over SMS'
+);
+
+select public.book_interview(:'app3_id'::uuid, :'principal_user_id'::uuid, now() + interval '2 days', now() + interval '2 days 20 minutes');
+select throws_ok(
+  format('select public.book_interview(%L, %L, %L, %L)', :'app3_id', :'principal_user_id', now() + interval '3 days', now() + interval '3 days 20 minutes'),
+  'INTERVIEW_ALREADY_BOOKED',
+  'the same panel member can''t hold two upcoming interviews with one applicant'
 );
 
 -- ── AC4: a panel member on approved leave triggers a soft block that

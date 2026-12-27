@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { pageReady } from './support/ready';
 import { createClient } from '@supabase/supabase-js';
 import { randomUUID } from 'node:crypto';
 
@@ -87,7 +88,7 @@ test('an owner manages teachable-subject approvals and overrides a scope violati
   const { ownerEmail, password, versionId, section11Id, teacherName } = await seedTenant();
 
   await page.goto('/login');
-  await page.waitForLoadState('networkidle');
+  await pageReady(page);
   await page.getByLabel('Email').fill(ownerEmail);
   await page.getByLabel('Password').fill(password);
   await page.getByRole('button', { name: 'Sign in' }).click();
@@ -95,28 +96,28 @@ test('an owner manages teachable-subject approvals and overrides a scope violati
 
   // AC-adjacent: the approvals list shows the seeded grade-9-only grant.
   await page.goto('/academic-setup/teachable-subjects');
-  await page.waitForLoadState('networkidle');
+  await pageReady(page);
   await expect(page.getByText(`${teacherName} — Physics (PHY)`)).toBeVisible();
   await expect(page.getByText('Class 9 to Class 9')).toBeVisible();
 
   // AC #1/#2: assigning this teacher to grade 11 (out of their approved
   // range) is rejected, then succeeds once a reason is supplied.
   await page.goto(`/academic-setup/timetable?version=${versionId}&section=${section11Id}`);
-  await page.waitForLoadState('networkidle');
+  await pageReady(page);
 
   await page.getByTestId('slot-subject-trigger').click();
-  await page.getByRole('option', { name: 'Physics (PHY)' }).click();
+  await page.getByRole('option', { name: 'Physics' }).click();
   await page.getByTestId('slot-staff-trigger').click();
   await page.getByRole('option', { name: teacherName }).click();
   await page.getByTestId('slot-period-input').fill('1');
   await page.getByTestId('save-slot-button').click();
 
-  await expect(page.getByText(/Supply a reason to override/)).toBeVisible();
+  await expect(page.getByText(/Give a reason, or choose another teacher/)).toBeVisible();
   await expect(page.getByTestId('slot-override-reason-input')).toBeVisible();
   await expect(page.getByTestId('grid-cell-1-1')).toContainText('Free');
 
   await page.getByTestId('slot-override-reason-input').fill('temporary cover until replacement joins');
-  await page.getByRole('button', { name: 'Save with override' }).click();
-  await expect(page.getByText('Slot saved.')).toBeVisible();
-  await expect(page.getByTestId('grid-cell-1-1')).toContainText('PHY');
+  await page.getByRole('button', { name: 'Save anyway' }).click();
+  await expect(page.getByText('Period saved.')).toBeVisible();
+  await expect(page.getByTestId('grid-cell-1-1')).toContainText('Physics');
 });

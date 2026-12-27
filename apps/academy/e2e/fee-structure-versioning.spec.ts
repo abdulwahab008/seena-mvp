@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { pageReady } from './support/ready';
 import { createClient } from '@supabase/supabase-js';
 import { randomUUID } from 'node:crypto';
 
@@ -56,34 +57,33 @@ test('an owner revises a published fee structure into a new version without touc
   const { email, password } = await seedOwnerWithFeeHeadsClass1Only();
 
   await page.goto('/login');
-  await page.waitForLoadState('networkidle');
+  await pageReady(page);
   await page.getByLabel('Email').fill(email);
   await page.getByLabel('Password').fill(password);
   await page.getByRole('button', { name: 'Sign in' }).click();
   await expect(page).toHaveURL(/\/dashboard$/);
 
   await page.goto('/fees/structure');
-  await page.waitForLoadState('networkidle');
-  await page.getByRole('button', { name: 'Create draft structure' }).click();
-  await expect(page.getByText('Draft structure created.')).toBeVisible();
+  await pageReady(page);
+  await page.getByRole('button', { name: 'Start setting fees' }).click();
+  await expect(page.getByText('Draft fees created.')).toBeVisible();
 
   await page.getByTestId('structure-line-class-trigger').click();
   await page.getByRole('option', { name: 'Class 1', exact: true }).click();
   await page.getByTestId('structure-line-head-trigger').click();
   await page.getByRole('option', { name: /Tuition Fee/ }).click();
   await page.getByLabel('Amount (PKR)').fill('5000');
-  await page.getByText('Jan', { exact: true }).click();
-  await page.getByRole('button', { name: 'Add line' }).click();
-  await expect(page.getByText('Line added.')).toBeVisible();
+  await page.getByRole('button', { name: 'Add fee' }).click();
+  await expect(page.getByText('Fee added.')).toBeVisible();
 
   await page.getByTestId('publish-structure-button').click();
-  await expect(page.getByText('Structure published.')).toBeVisible();
+  await expect(page.getByText('Fees published.')).toBeVisible();
   await expect(page.getByTestId('structure-status')).toHaveText('published');
 
   // Revise: create version 2, effective a year out, and raise the TUITION
   // line from PKR 5,000 to PKR 5,500 — a 10% increase, well under any
   // (unset) cap, so no regulator reference is needed.
-  await page.getByLabel('Revise, effective from').fill('2027-01-01');
+  await page.getByLabel('New fees start on').fill('2027-01-01');
   await page.getByTestId('create-next-version-button').click();
   await expect(page.getByText('New version created.')).toBeVisible();
   await expect(page.getByTestId('structure-status')).toHaveText('draft');
@@ -91,15 +91,15 @@ test('an owner revises a published fee structure into a new version without touc
   await page.getByRole('button', { name: 'Edit' }).click();
   await page.locator('input[type="number"]').last().fill('5500');
   await page.getByRole('button', { name: 'Save' }).click();
-  await expect(page.getByText('Amount updated.')).toBeVisible();
-  await expect(page.getByText('PKR 5,500')).toBeVisible();
+  await expect(page.getByText('Fee updated.')).toBeVisible();
+  await expect(page.getByTestId('structure-line-row-Class 1-Tuition Fee-all')).toContainText('PKR 5,500');
 
   await page.getByTestId('publish-structure-button').click();
-  await expect(page.getByText('Structure published.')).toBeVisible();
+  await expect(page.getByText('Fees published.')).toBeVisible();
   await expect(page.getByTestId('structure-status')).toHaveText('published');
   await expect(page.getByText('Version 2')).toBeVisible();
 
   // Version 1 is preserved, untouched, in the history list.
   await expect(page.getByTestId('structure-history-1')).toContainText('superseded');
-  await expect(page.getByTestId('structure-history-1')).toContainText('effective');
+  await expect(page.getByTestId('structure-history-1')).toContainText('· from');
 });

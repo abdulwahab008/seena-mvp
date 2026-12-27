@@ -1,6 +1,8 @@
 import { test, expect } from '@playwright/test';
+import { pageReady } from './support/ready';
 import { createClient } from '@supabase/supabase-js';
 import { randomUUID } from 'node:crypto';
+import { pkNow } from './support/pk-time';
 
 const SUPABASE_URL = process.env.NEXT_PUBLIC_SUPABASE_URL ?? 'http://127.0.0.1:54321';
 const SERVICE_ROLE_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY!;
@@ -21,7 +23,7 @@ const SERVICE_ROLE_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY!;
 // times, so a different overlap answer) and of Sunday, which is not a
 // school day at all.
 function mondayOfCurrentWeek(): string {
-  const now = new Date();
+  const now = pkNow();
   const d = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate()));
   d.setUTCDate(d.getUTCDate() - ((d.getUTCDay() + 6) % 7));
   return d.toISOString().slice(0, 10);
@@ -106,6 +108,17 @@ async function seedTenant() {
     .select('id')
     .single();
   if (e10 || !absentStaff) throw e10 ?? new Error('staff creation failed');
+  // The busy teacher is marked absent from the substitutions screen at the end.
+  const { error: e10b } = await admin.from('staff').insert({
+    tenant_id: tenantId as string,
+    campus_id: campus!.id,
+    user_id: busyUser.user.id,
+    employee_code: 'T-0002',
+    cnic: '42101-1234005-1',
+    gender: 'male',
+    full_name: busyName,
+  });
+  if (e10b) throw e10b;
 
   const { data: leaveType, error: e11 } = await admin
     .from('leave_type')
@@ -152,7 +165,8 @@ async function seedTenant() {
 
   const { data: version, error: e18 } = await admin
     .from('timetable_version')
-    .insert({ tenant_id: tenantId as string, campus_id: campus!.id, session_id: session!.id, shift: 'MORNING', name: 'Draft v1', version_no: 1 })
+    // Published and in force on the substitution's date: cover is only for a timetable in use.
+    .insert({ tenant_id: tenantId as string, campus_id: campus!.id, session_id: session!.id, shift: 'MORNING', name: 'Live', version_no: 1, status: 'PUBLISHED', effective_from: '2020-01-01' })
     .select('id')
     .single();
   if (e18 || !version) throw e18 ?? new Error('timetable version creation failed');
@@ -222,24 +236,25 @@ async function seedTenant() {
     leaveAppId: leaveApp.id as string,
     absentSlotSectionId: sectionA.id as string,
     absentUserId: absentUser.user.id,
+    freeUserId: freeUser.user.id,
   };
 }
 
 test('an owner covers an absent teacher\'s period, then a cancelled leave flags it for review', async ({ page, browser }) => {
-  const { ownerEmail, absentEmail, password, absentName, busyName, freeName, leaveAppId, absentSlotSectionId, absentUserId } = await seedTenant();
+  const { ownerEmail, absentEmail, password, absentName, busyName, freeName, leaveAppId, absentSlotSectionId, absentUserId, freeUserId } = await seedTenant();
 
   await page.goto('/login');
-  await page.waitForLoadState('networkidle');
+  await pageReady(page);
   await page.getByLabel('Email').fill(ownerEmail);
   await page.getByLabel('Password').fill(password);
   await page.getByRole('button', { name: 'Sign in' }).click();
   await expect(page).toHaveURL(/\/dashboard$/);
 
   await page.goto('/academic-setup/substitutions');
-  await page.waitForLoadState('networkidle');
+  await pageReady(page);
 
+  // The day's absences load as soon as the date is chosen.
   await page.getByTestId('sub-date-input').fill(SUB_DATE);
-  await page.getByTestId('sub-load-button').click();
 
   // AC1: the absent teacher shows up as needing coverage today.
   const absentButton = page.getByTestId(`absent-teacher-${absentName.replace(/\s+/g, '-')}`);
@@ -254,14 +269,12 @@ test('an owner covers an absent teacher\'s period, then a cancelled leave flags 
   await page.getByTestId('sub-fill-1').click();
 
   // AC #2: the busy teacher (their own period 1, same clock time, a
-  // different section) is ranked but visibly marked busy; the free
-  // teacher carries no such badge.
+  // different section) can't take the cover, so only a count of them is shown.
   const busyCandidate = page.getByTestId(`sub-candidate-${busyName.replace(/\s+/g, '-')}`);
   const freeCandidate = page.getByTestId(`sub-candidate-${freeName.replace(/\s+/g, '-')}`);
-  await expect(busyCandidate).toBeVisible();
-  await expect(busyCandidate).toContainText('busy');
   await expect(freeCandidate).toBeVisible();
-  await expect(freeCandidate).not.toContainText('busy');
+  await expect(busyCandidate).toHaveCount(0);
+  await expect(page.getByTestId('sub-busy-hidden')).toContainText('1 teacher with a class');
 
   // AC1: filled in 2 taps — the period tap above, and this candidate tap.
   await freeCandidate.click();
@@ -281,34 +294,79 @@ test('an owner covers an absent teacher\'s period, then a cancelled leave flags 
     .single();
   expect(masterSlot?.staff_id).toBe(absentUserId);
 
-  // AC #4: the absent teacher, in a separate browser context, cancels
-  // their own already-approved leave for this date.
+  // The substitute is told in the app.
+  const { data: told } = await admin.from('user_notification').select('title').eq('user_id', freeUserId).eq('kind', 'cover');
+  expect(told?.[0]?.title).toMatch(/^You are covering .+ period 1 on /);
+
+  // The cover shows in the history, and counts towards the teacher's share.
+  const history = page.getByTestId('cover-history');
+  await history.getByTestId('history-from').fill(SUB_DATE);
+  await expect(history.getByTestId('history-table')).toContainText(freeName);
+  await expect(history.getByTestId('cover-ranking')).toContainText(`${freeName} · 1`);
+  const csv = page.waitForEvent('download');
+  await history.getByTestId('history-csv').click();
+  expect((await csv).suggestedFilename()).toMatch(/^covers-.+\.csv$/);
+
+  // AC #4: the approved leave for this date is cancelled. The leave has
+  // already started (its date is the Monday of this week), so since audit
+  // HR-04 the teacher can no longer cancel it themself: they are told to
+  // ask HR, and the owner cancels it from the staff leave roster.
   const teacherContext = await browser.newContext();
   const teacherPage = await teacherContext.newPage();
   await teacherPage.goto('/login');
-  await teacherPage.waitForLoadState('networkidle');
+  await pageReady(teacherPage);
   await teacherPage.getByLabel('Email').fill(absentEmail);
   await teacherPage.getByLabel('Password').fill(password);
   await teacherPage.getByRole('button', { name: 'Sign in' }).click();
   await expect(teacherPage).toHaveURL(/\/dashboard$/);
 
   await teacherPage.goto('/leave');
-  await teacherPage.waitForLoadState('networkidle');
+  await pageReady(teacherPage);
   await expect(teacherPage.getByTestId(`leave-app-status-CASUAL-${SUB_DATE}`)).toHaveText('approved');
-  await teacherPage.getByTestId(`leave-cancel-${leaveAppId}`).click();
-  await expect(teacherPage.getByText('Application cancelled.')).toBeVisible();
+  await expect(teacherPage.getByTestId(`leave-started-${leaveAppId}`)).toBeVisible();
+  await expect(teacherPage.getByTestId(`leave-cancel-${leaveAppId}`)).toHaveCount(0);
+
+  await page.goto('/leave');
+  await pageReady(page);
+  await page.getByRole('button', { name: 'Staff Leave Roster' }).click();
+  await page.getByTestId(`roster-cancel-${leaveAppId}`).click();
+  await page.getByTestId('confirm-action').click();
+  await expect(page.getByText('Application cancelled successfully.')).toBeVisible();
+
+  await teacherPage.reload();
+  await pageReady(teacherPage);
   await expect(teacherPage.getByTestId(`leave-app-status-CASUAL-${SUB_DATE}`)).toHaveText('cancelled');
 
   // AC4: the substitution built against that date is never deleted — it
   // surfaces on the review worklist instead.
-  await page.reload();
-  await page.waitForLoadState('networkidle');
+  await page.goto('/academic-setup/substitutions');
+  await pageReady(page);
   await expect(page.getByTestId('sub-review-worklist')).toBeVisible();
   await expect(page.getByTestId('sub-review-worklist')).toContainText(absentName);
   await expect(page.getByTestId('sub-review-worklist')).toContainText(freeName);
 
   await page.getByTestId('sub-date-input').fill(SUB_DATE);
-  await page.getByTestId('sub-load-button').click();
   await absentButton.click();
   await expect(page.getByTestId('sub-status-1')).toContainText('needs review');
+
+  // The cover can be kept from the review list.
+  await page.getByTestId('sub-review-worklist').getByRole('button', { name: 'Keep' }).click();
+  await expect(page.getByText('Cover kept.')).toBeVisible();
+  await expect(page.getByTestId('sub-review-worklist')).toHaveCount(0);
+
+  // And removed from the period, which is uncovered again.
+  await page.getByTestId('sub-remove-1').click();
+  await expect(page.getByText('Cover removed.')).toBeVisible();
+  await expect(page.getByTestId('sub-status-1')).toHaveText('Uncovered');
+
+  // Cover all periods gives it to the free teacher in one click.
+  await page.getByTestId('sub-cover-all').click();
+  await expect(page.getByText('Covered 1 period.')).toBeVisible();
+  await expect(page.getByTestId('sub-status-1')).toContainText(`Covered by ${freeName}`);
+
+  // A teacher nobody marked away yet is marked absent here and their periods open at once.
+  await page.getByTestId('sub-mark-absent-select').selectOption({ label: busyName });
+  await page.getByTestId('sub-mark-absent').click();
+  await expect(page.getByText(`${busyName} marked absent.`)).toBeVisible();
+  await expect(page.getByRole('heading', { name: `${busyName}'s periods` })).toBeVisible();
 });

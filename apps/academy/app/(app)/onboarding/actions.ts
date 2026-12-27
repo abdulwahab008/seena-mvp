@@ -2,7 +2,9 @@
 
 import { revalidatePath } from 'next/cache';
 import { supabaseServer } from '@/lib/supabase/server';
-import type { OnboardingStepKey } from './step-meta';
+import type { Database } from '@/lib/database.types';
+
+type OnboardingStepKey = Database['public']['Enums']['onboarding_step_key'];
 
 export type ActionState = { error: string | null };
 

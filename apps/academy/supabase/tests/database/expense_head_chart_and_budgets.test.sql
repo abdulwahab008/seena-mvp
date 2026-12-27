@@ -2,7 +2,7 @@
 -- Run with: npx supabase test db
 
 begin;
-select plan(18);
+select plan(19);
 
 -- ─── Setup ────────────────────────────────────────────────────────────────────
 
@@ -139,6 +139,11 @@ select is(
   500000::bigint,
   'Budget upserted with normalised month'
 );
+
+select set_config('request.jwt.claims', json_build_object('tenant_id', :'tenant_id', 'app_role', 'owner', 'campus_ids', json_build_array(), 'sub', :'admin_uid')::text, true);
+select lives_ok(format($$ select public.set_expense_budget((select id from public.expense_head where code = 'ADMIN_SALARIES'), %L, (select id from public.academic_session limit 1), '2026-09-01', 100000) $$, (select id from public.campus limit 1)),
+  'an owner sets a budget for any campus of the school, with no campus list in the token');
+select set_config('request.jwt.claims', json_build_object('tenant_id', :'tenant_id', 'app_role', 'owner', 'campus_ids', json_build_array(:'campus_id'), 'sub', :'admin_uid')::text, true);
 
 -- ─── Test 8: v_expense_budget_vs_actual view exists ─────────────────────
 

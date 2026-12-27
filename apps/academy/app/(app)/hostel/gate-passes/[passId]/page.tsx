@@ -1,4 +1,5 @@
-import Link from 'next/link';
+import { humanize } from '@/lib/utils';
+import Link from '@/components/app-link';
 import { headers } from 'next/headers';
 import { notFound } from 'next/navigation';
 import { supabaseServer } from '@/lib/supabase/server';
@@ -6,8 +7,10 @@ import { Badge } from '@/components/ui/badge';
 import { PrintButton } from '@/components/print-button';
 import { gatePassUrl, qrSvg } from '@/lib/hostel/gate-pass';
 import { SpecForm } from '@/components/spec-form';
-import { currentRole, loose } from '@/lib/transport/rpc';
+import { currentRole} from '@/lib/transport/rpc';
 import { cancelPass } from '../actions';
+
+export const metadata = { title: 'Gate pass' };
 
 export const dynamic = 'force-dynamic';
 
@@ -17,7 +20,7 @@ const fmt = (iso: string | null) => (iso ? new Date(iso).toLocaleString('en-GB',
 // GR number, serial and a QR code that resolves back to this page.
 export default async function GatePassPage({ params }: { params: Promise<{ passId: string }> }) {
   const { passId } = await params;
-  const supabase = loose(await supabaseServer());
+  const supabase = await supabaseServer();
   const role = await currentRole(supabase);
   const { data: pass } = await supabase
     .from('hostel_gate_pass')
@@ -47,14 +50,14 @@ export default async function GatePassPage({ params }: { params: Promise<{ passI
         <PrintButton label="Print pass" />
       </div>
       <div className="space-y-4 rounded-lg border p-5">
-        <div className="flex items-start justify-between gap-4">
+        <div className="flex flex-col-reverse items-start justify-between gap-4 sm:flex-row">
           <div className="space-y-1">
             <p className="text-xs uppercase tracking-wide text-muted-foreground">Hostel gate pass</p>
-            <p className="text-2xl font-semibold" data-testid="pass-serial">
+            <p className="text-xl font-semibold sm:text-2xl" data-testid="pass-serial">
               {pass.serial}
             </p>
             <Badge variant={pass.status === 'overdue' ? 'destructive' : pass.status === 'returned' ? 'success' : 'primary'} data-testid="pass-status">
-              {pass.status}
+              {humanize(pass.status)}
             </Badge>
           </div>
           <div

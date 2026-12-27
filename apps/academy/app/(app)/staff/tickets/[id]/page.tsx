@@ -1,10 +1,15 @@
 import { notFound } from 'next/navigation';
-import Link from 'next/link';
+import Link from '@/components/app-link';
 import { supabaseServer } from '@/lib/supabase/server';
+import { one } from '@/lib/hr/current-role';
+import { AssignControl } from '../ticket-desk';
 import { Badge } from '@/components/ui/badge';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { StaffTicketResponseClient } from './staff-ticket-response-client';
 import { ArrowLeft, Clock, AlertCircle, User, Lock } from 'lucide-react';
+import { formatDateTimePk } from '@/lib/dates';
+
+export const metadata = { title: 'Ticket' };
 
 export default async function StaffTicketDetailPage({
   params,
@@ -29,6 +34,7 @@ export default async function StaffTicketDetailPage({
       breached_at,
       resolved_at,
       first_staff_reply_at,
+      assigned_to,
       student:student_id(name_en, gr_number)
     `)
     .eq('id', id)
@@ -52,6 +58,8 @@ export default async function StaffTicketDetailPage({
     .order('created_at', { ascending: true });
 
   const isBreached = !!ticket.breached_at && ticket.status !== 'resolved';
+  const { data: staff } = await supabase.from('app_user').select('user_id, full_name, app_role').eq('status', 'active').not('app_role', 'in', '(parent,student)').order('full_name');
+  const student = one(ticket.student);
 
   return (
     <div className="space-y-6 p-6 max-w-4xl mx-auto">
@@ -61,7 +69,7 @@ export default async function StaffTicketDetailPage({
           className="inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground"
         >
           <ArrowLeft className="h-4 w-4" />
-          Back to Ticket Desk
+          All complaints
         </Link>
       </div>
 
@@ -90,23 +98,24 @@ export default async function StaffTicketDetailPage({
               {isBreached && (
                 <Badge variant="destructive" className="gap-1">
                   <AlertCircle className="h-3.5 w-3.5" />
-                  SLA Breached
+                  Overdue
                 </Badge>
               )}
             </div>
 
-            <div className="text-xs text-muted-foreground flex items-center gap-1 font-mono">
+            <div className="text-xs text-muted-foreground flex items-center gap-1">
               <Clock className="h-3.5 w-3.5" />
-              SLA Target: {new Date(ticket.sla_due_at).toLocaleString()}
+              First reply due {formatDateTimePk(ticket.sla_due_at)}
             </div>
           </div>
 
           <CardTitle className="text-xl">{ticket.subject}</CardTitle>
-          {ticket.student && (
+          {student && (
             <CardDescription>
-              Regarding Student: {(ticket.student as any).name_en} ({(ticket.student as any).gr_number})
+              About {student.name_en} ({student.gr_number})
             </CardDescription>
           )}
+          <AssignControl ticketId={ticket.id} assignedTo={ticket.assigned_to} staff={(staff ?? []).map((s) => ({ id: s.user_id, name: s.full_name }))} />
         </CardHeader>
 
         <CardContent className="space-y-6">
@@ -119,7 +128,7 @@ export default async function StaffTicketDetailPage({
                   key={m.id}
                   className={`rounded-lg border p-4 space-y-2 shadow-xs ${
                     m.is_internal
-                      ? 'border-amber-300 bg-amber-50/40'
+                      ? 'border-warning/30 bg-warning-muted/40'
                       : 'bg-card'
                   }`}
                 >
@@ -127,17 +136,17 @@ export default async function StaffTicketDetailPage({
                     <span className="flex items-center gap-1.5 font-medium text-foreground">
                       {m.is_internal ? (
                         <>
-                          <Lock className="h-3.5 w-3.5 text-amber-600" />
-                          <span className="text-amber-800 font-semibold">Staff Internal Note</span>
+                          <Lock className="h-3.5 w-3.5 text-warning" />
+                          <span className="text-foreground font-semibold">Staff Internal Note</span>
                         </>
                       ) : (
                         <>
                           <User className="h-3.5 w-3.5" />
-                          <span>{isInitial ? 'Initial Parent Query' : 'Public Message'}</span>
+                          <span>{isInitial ? 'The complaint' : 'Reply (the parent can see this)'}</span>
                         </>
                       )}
                     </span>
-                    <span>{new Date(m.created_at).toLocaleString()}</span>
+                    <span>{formatDateTimePk(m.created_at)}</span>
                   </div>
                   <p className="text-sm whitespace-pre-wrap leading-relaxed text-foreground/90">
                     {m.body}

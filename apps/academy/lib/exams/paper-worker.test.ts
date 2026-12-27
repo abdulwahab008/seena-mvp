@@ -1,8 +1,12 @@
-import { describe, expect, it, vi } from 'vitest';
+import { existsSync, readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import {
+  AiPaperWorker,
   DevStubPaperWorker,
   HttpPaperWorker,
+  PAPER_CALLBACK_PATH,
   UnconfiguredPaperWorker,
   dispatchDueJobs,
   resolvePaperWorker,
@@ -53,24 +57,51 @@ describe('resolvePaperWorker', () => {
   it('uses the HTTP worker when it is configured', () => {
     expect(resolvePaperWorker(ingest, { EXAM_WORKER_URL: 'https://w', EXAM_WORKER_TOKEN: 't', NODE_ENV: 'production' } as NodeJS.ProcessEnv).name).toBe('http');
   });
+  it('writes papers with AI when an OpenRouter key is set', () => {
+    expect(resolvePaperWorker(ingest, { OPENROUTER_API_KEY: 'k', NODE_ENV: 'production' } as NodeJS.ProcessEnv).name).toBe('ai');
+  });
   it('falls back to the development stub outside production', () => {
     expect(resolvePaperWorker(ingest, { NODE_ENV: 'development' } as NodeJS.ProcessEnv).name).toBe('dev-stub');
   });
   it('is unconfigured, never the stub, in production without a worker', async () => {
     const w = resolvePaperWorker(ingest, { NODE_ENV: 'production' } as NodeJS.ProcessEnv);
     expect(w).toBeInstanceOf(UnconfiguredPaperWorker);
-    await expect(w.submit(job)).rejects.toThrow(/no paper generation worker/);
+    await expect(w.submit(job)).rejects.toThrow(/no paper generator is configured/);
+  });
+});
+
+describe('where the worker sends a finished paper', () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  it('is an address a caller with no session can reach, and a route answers there', () => {
+    // The worker has no session. Only the prefixes listed in middleware.ts get past the sign-in gate;
+    // at any other address the gate answers 401 before the route can check the signature.
+    const gate = readFileSync(join(__dirname, '../../middleware.ts'), 'utf8');
+    const list = /const PUBLIC_PREFIXES = \[([\s\S]*?)\];/.exec(gate)?.[1] ?? '';
+    const open = [...list.matchAll(/'([^']+)'/g)].map((m) => m[1] as string);
+    expect(open.length).toBeGreaterThan(0);
+    expect(open.some((prefix) => PAPER_CALLBACK_PATH.startsWith(prefix))).toBe(true);
+    expect(existsSync(join(__dirname, '../../app', PAPER_CALLBACK_PATH, 'route.ts'))).toBe(true);
+  });
+
+  it('is the address the configured worker is given', async () => {
+    const fetchImpl = vi.fn(async () => new Response('{}', { status: 202 }));
+    vi.stubGlobal('fetch', fetchImpl);
+    const worker = resolvePaperWorker(async () => undefined, { EXAM_WORKER_URL: 'https://w/gen', EXAM_WORKER_TOKEN: 't', NEXT_PUBLIC_SITE_URL: 'https://school.example', NODE_ENV: 'production' } as NodeJS.ProcessEnv);
+    await worker.submit(job);
+    const [, init] = fetchImpl.mock.calls[0] as unknown as [string, RequestInit];
+    expect(JSON.parse(init.body as string).callback_url).toBe('https://school.example/api/webhooks/exam-paper');
   });
 });
 
 describe('HttpPaperWorker', () => {
   it('posts the job with the bearer token and the callback url', async () => {
     const fetchImpl = vi.fn(async () => new Response('{}', { status: 202 }));
-    await new HttpPaperWorker('https://worker/gen', 'tok', 'https://app/api/exam-paper/callback', fetchImpl as unknown as typeof fetch).submit(job);
+    await new HttpPaperWorker('https://worker/gen', 'tok', 'https://app/api/webhooks/exam-paper', fetchImpl as unknown as typeof fetch).submit(job);
     const [url, init] = fetchImpl.mock.calls[0] as unknown as [string, RequestInit];
     expect(url).toBe('https://worker/gen');
     expect((init.headers as Record<string, string>).authorization).toBe('Bearer tok');
-    expect(JSON.parse(init.body as string)).toMatchObject({ job: { jobId: 'job-1' }, callback_url: 'https://app/api/exam-paper/callback' });
+    expect(JSON.parse(init.body as string)).toMatchObject({ job: { jobId: 'job-1' }, callback_url: 'https://app/api/webhooks/exam-paper' });
   });
 
   it('throws when the worker refuses, so the attempt is recorded as failed', async () => {
@@ -90,6 +121,39 @@ describe('DevStubPaperWorker', () => {
   });
 });
 
+describe('AiPaperWorker', () => {
+  const aiReply = (skip?: string) => {
+    const questions = ['A', 'B'].flatMap((set) => [
+      ...[1, 2, 3, 4].map((n) => ({ id: `${set}-1-${n}`, text: `MCQ ${set}${n}?`, options: ['w', 'x', 'y', 'z'], answer: 'C' })),
+      { id: `${set}-2-1`, text: `Explain ${set}.`, answer: 'Because.' },
+    ]).filter((q) => q.id !== skip);
+    return vi.fn(async () => new Response(JSON.stringify({ choices: [{ message: { content: JSON.stringify({ questions }) } }] }), { status: 200 }));
+  };
+
+  it('ingests the AI-written text in the pattern structure', async () => {
+    let received: { sets: GeneratedPaperSet[] } | null = null;
+    const fetchImpl = aiReply();
+    await new AiPaperWorker(async (_id, payload) => { received = payload as { sets: GeneratedPaperSet[] }; }, 'k', 'm', 'https://ai', fetchImpl as unknown as typeof fetch).submit(job);
+    const [url, init] = fetchImpl.mock.calls[0] as unknown as [string, RequestInit];
+    expect(url).toBe('https://ai/chat/completions');
+    expect((init.headers as Record<string, string>).authorization).toBe('Bearer k');
+    expect(received!.sets.map((s) => s.set_code)).toEqual(['A', 'B']);
+    for (const s of received!.sets) expect(diffPaperAgainstPattern(pattern, s.questions)).toBeNull();
+    const first = received!.sets[0]!.questions[0]!;
+    expect(first).toMatchObject({ text: 'MCQ A1?', options: ['w', 'x', 'y', 'z'], answer: 'C', chapter: 'Ch.1' });
+  });
+
+  it('throws, so the job is retried, when a question is missing or the reply is not JSON', async () => {
+    const ingest = vi.fn();
+    await expect(new AiPaperWorker(ingest, 'k', 'm', 'https://ai', aiReply('B-2-1') as unknown as typeof fetch).submit(job)).rejects.toThrow('did not write question B-2-1');
+    const notJson = vi.fn(async () => new Response(JSON.stringify({ choices: [{ message: { content: 'sorry' } }] }), { status: 200 }));
+    await expect(new AiPaperWorker(ingest, 'k', 'm', 'https://ai', notJson as unknown as typeof fetch).submit(job)).rejects.toThrow('expected format');
+    const down = vi.fn(async () => new Response('', { status: 402 }));
+    await expect(new AiPaperWorker(ingest, 'k', 'm', 'https://ai', down as unknown as typeof fetch).submit(job)).rejects.toThrow('AI service answered 402');
+    expect(ingest).not.toHaveBeenCalled();
+  });
+});
+
 describe('dispatchDueJobs', () => {
   const row = { id: 'job-1', tenant_id: 't', exam_subject_id: 'es', pattern_snapshot: pattern, chapters: ['Ch.1'], total_marks: 6, set_count: 1 };
   const fakeAdmin = (jobs: unknown[]) => {
@@ -99,6 +163,7 @@ describe('dispatchDueJobs', () => {
         calls.push({ fn, args });
         return { data: fn === 'fn_claim_paper_jobs' ? jobs : null, error: null };
       }),
+      from: () => ({ select: () => ({ in: async () => ({ data: [], error: null }) }) }),
     } as unknown as SupabaseClient;
     return { admin, calls };
   };

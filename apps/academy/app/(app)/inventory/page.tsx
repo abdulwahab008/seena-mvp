@@ -1,24 +1,49 @@
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { supabaseServer } from '@/lib/supabase/server';
 import { Badge } from '@/components/ui/badge';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { PageHeader } from '@/components/ui/page-header';
 import { ActionForm } from '@/components/action-form';
 import { pkr } from '@/lib/rpc-action';
-import { createItem, createStore, postStockTake, receiveStock } from './actions';
+import { STOCK_REASON_CODES } from '@/lib/validation/inventory';
+import { createItem, createStore, postStockTake, receiveStock, transferStock, updateItem } from './actions';
+import { pickActiveCampus } from '@/lib/campus-context';
+import { allRows } from '@/lib/supabase/all-rows';
+import { canKeepStock, canMoveStock, VIEW_ONLY_STOCK } from '@/lib/stores-access';
+import { frameActor, frameCampuses } from '@/lib/frame';
+import { SortableHead } from '@/components/ui/list-controls';
+import { listHref, parseSort, sortParam, sortRows } from '@/lib/list-controls';
+
+export const metadata = { title: 'Stores and stock' };
+
+// The columns a heading sorts by (audit UX-07); one order for every store's table, with On hand
+// taken from that store.
+const SORT_KEYS = ['code', 'item', 'onhand', 'reorder', 'price'] as const;
+const DEFAULT_SORT = { key: 'code', dir: 'asc' } as const;
 
 const one = <T,>(v: T | T[] | null): T | null => (Array.isArray(v) ? (v[0] ?? null) : v);
 
-export default async function InventoryPage() {
+export default async function InventoryPage({ searchParams }: { searchParams: Promise<{ sort?: string }> }) {
+  const sp = await searchParams;
+  const sort = parseSort(sp.sort, SORT_KEYS, DEFAULT_SORT);
+  const sortHref = (order: string) => listHref('/inventory', sp, { sort: order === sortParam(DEFAULT_SORT) ? undefined : order });
   const supabase = await supabaseServer();
-  const [stores, items, onHand, classes, subjects, campuses, alerts] = await Promise.all([
+  const [actor, stores, items, onHand, classes, subjects, campuses, alerts] = await Promise.all([
+    frameActor(),
     supabase.from('inv_store').select('id, name, campus_id, campus:campus_id(name)').order('name'),
-    supabase.from('inv_item').select('id, item_code, name, category, size, uom, reorder_level, sale_price, active').order('item_code'),
-    supabase.from('v_stock_on_hand').select('store_id, item_id, on_hand, movement_count'),
+    // Both in full: an item (or its count in a store) past the first 1,000 rows read as "none in stock".
+    allRows((from, to) =>
+      supabase.from('inv_item').select('id, item_code, name, category, size, uom, reorder_level, sale_price, active').order('item_code').order('id').range(from, to),
+    ),
+    allRows((from, to) => supabase.from('v_stock_on_hand').select('store_id, item_id, on_hand, movement_count').order('store_id').order('item_id').range(from, to)),
     supabase.from('class_level').select('id, name_en').eq('is_active', true).order('ordinal'),
     supabase.from('subject').select('id, name_en').order('name_en'),
-    supabase.from('campus').select('id, name').order('name'),
+    frameCampuses('name'),
     supabase.from('inv_reorder_alert').select('store_id, item_id, on_hand, reorder_level').is('resolved_at', null),
   ]);
+  // Which forms to show. The database functions behind them make the same decision (lib/stores-access.ts).
+  const keepsStock = canKeepStock(actor?.role);
+  const movesStock = canMoveStock(actor?.role);
   const storeRows = stores.data ?? [];
   const itemRows = items.data ?? [];
   const balance = new Map((onHand.data ?? []).map((r) => [`${r.store_id}:${r.item_id}`, r]));
@@ -30,13 +55,13 @@ export default async function InventoryPage() {
     <div className="space-y-6">
       <PageHeader
         title="Stores and stock"
-        description="FR-R01 — uniform, textbook and stationery stock is an immutable ledger of movements per campus store. On-hand is always the sum of movements; a stock-take variance is posted as a new adjustment row, never an edit."
+        description="Uniform, textbook and stationery stock is an immutable ledger of movements per campus store. On-hand is always the sum of movements; a stock-take variance is posted as a new adjustment row, never an edit."
       />
 
       {storeRows.length === 0 && (
         <Card>
           <CardContent className="pt-6 text-sm text-muted-foreground" data-testid="no-store">
-            No store has been set up yet. Create one for a campus below.
+            No store has been set up yet.{keepsStock ? ' Create one for a campus below.' : ''}
           </CardContent>
         </Card>
       )}
@@ -49,44 +74,58 @@ export default async function InventoryPage() {
             </CardTitle>
           </CardHeader>
           <CardContent className="overflow-x-auto text-sm">
-            <table className="w-full">
-              <thead className="text-left text-muted-foreground">
-                <tr>
-                  <th className="py-1 pr-3">Code</th>
-                  <th className="pr-3">Item</th>
-                  <th className="pr-3">Size</th>
-                  <th className="pr-3 text-right">On hand</th>
-                  <th className="pr-3 text-right">Reorder at</th>
-                  <th className="pr-3 text-right">Price</th>
-                  <th />
-                </tr>
-              </thead>
-              <tbody>
-                {itemRows.map((i) => {
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <SortableHead label="Code" column="code" sort={sort} href={sortHref} />
+                  <SortableHead label="Item" column="item" sort={sort} href={sortHref} />
+                  <TableHead>Size</TableHead>
+                  <SortableHead label="On hand" column="onhand" sort={sort} href={sortHref} firstDir="desc" numeric />
+                  <SortableHead label="Reorder at" column="reorder" sort={sort} href={sortHref} firstDir="desc" numeric />
+                  <SortableHead label="Price" column="price" sort={sort} href={sortHref} firstDir="desc" numeric />
+                  <TableHead />
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {sortRows(itemRows, sort, {
+                  code: (i) => i.item_code,
+                  item: (i) => i.name,
+                  onhand: (i) => Number(balance.get(`${s.id}:${i.id}`)?.on_hand ?? 0),
+                  reorder: (i) => Number(i.reorder_level),
+                  price: (i) => (i.sale_price === null ? null : Number(i.sale_price)),
+                }).map((i) => {
                   const b = balance.get(`${s.id}:${i.id}`);
                   const qty = Number(b?.on_hand ?? 0);
                   return (
-                    <tr key={i.id} className="border-t" data-testid="stock-row">
-                      <td className="py-1 pr-3 font-mono">{i.item_code}</td>
-                      <td className="pr-3">{i.name}</td>
-                      <td className="pr-3">{i.size ?? '—'}</td>
-                      <td className="pr-3 text-right" data-testid={`on-hand-${i.item_code}`}>
+                    <TableRow key={i.id} data-testid="stock-row">
+                      <TableCell className="font-mono">{i.item_code}</TableCell>
+                      <TableCell>
+                        {i.name} {!i.active && <Badge variant="outline">Inactive</Badge>}
+                      </TableCell>
+                      <TableCell>{i.size ?? '—'}</TableCell>
+                      <TableCell className="text-end" data-testid={`on-hand-${i.item_code}`}>
                         {qty}
-                      </td>
-                      <td className="pr-3 text-right">{Number(i.reorder_level)}</td>
-                      <td className="pr-3 text-right">{pkr(i.sale_price)}</td>
-                      <td>{alerted.has(`${s.id}:${i.id}`) && <Badge variant="outline">Reorder</Badge>}</td>
-                    </tr>
+                      </TableCell>
+                      <TableCell className="text-end">{Number(i.reorder_level)}</TableCell>
+                      <TableCell className="text-end">{pkr(i.sale_price)}</TableCell>
+                      <TableCell>{alerted.has(`${s.id}:${i.id}`) && <Badge variant="outline">Reorder</Badge>}</TableCell>
+                    </TableRow>
                   );
                 })}
-              </tbody>
-            </table>
+              </TableBody>
+            </Table>
             {itemRows.length === 0 && <p className="text-muted-foreground">No items yet.</p>}
           </CardContent>
         </Card>
       ))}
 
-      <div className="grid gap-6 lg:grid-cols-2">
+      {!keepsStock && (
+        <p className="rounded-md border border-dashed p-3 text-sm text-muted-foreground" data-testid="stock-view-only">
+          {VIEW_ONLY_STOCK}
+        </p>
+      )}
+      {keepsStock && (
+      <div className="grid gap-6 lg:grid-cols-2" data-testid="stock-forms">
         <Card>
           <CardHeader>
             <CardTitle className="text-base">Add an item</CardTitle>
@@ -112,6 +151,33 @@ export default async function InventoryPage() {
         </Card>
 
         <div className="space-y-6">
+          {itemRows.length > 0 && (
+            <Card>
+              <CardHeader>
+                <CardTitle className="text-base">Edit an item</CardTitle>
+              </CardHeader>
+              <CardContent>
+                <ActionForm
+                  testId="item-edit-form"
+                  submitLabel="Save item"
+                  action={updateItem}
+                  fields={[
+                    {
+                      name: 'itemId',
+                      label: 'Item',
+                      type: 'select',
+                      required: true,
+                      options: itemRows.map((i) => ({ value: i.id, label: `${i.item_code} · ${i.name}${i.size ? ` (${i.size})` : ''} · ${pkr(i.sale_price)}${i.active ? '' : ' · inactive'}` })),
+                    },
+                    { name: 'name', label: 'New name (blank keeps it)' },
+                    { name: 'salePricePkr', label: 'New sale price (PKR)', type: 'number' },
+                    { name: 'reorderLevel', label: 'New reorder level', type: 'number' },
+                    { name: 'active', label: 'Status', type: 'select', options: [{ value: 'yes', label: 'Active' }, { value: 'no', label: 'Inactive (stop selling)' }] },
+                  ]}
+                />
+              </CardContent>
+            </Card>
+          )}
           <Card>
             <CardHeader>
               <CardTitle className="text-base">Receive stock</CardTitle>
@@ -130,6 +196,26 @@ export default async function InventoryPage() {
               />
             </CardContent>
           </Card>
+          {movesStock && storeRows.length > 1 && (
+            <Card>
+              <CardHeader>
+                <CardTitle className="text-base">Move stock between stores</CardTitle>
+              </CardHeader>
+              <CardContent>
+                <ActionForm
+                  testId="transfer-form"
+                  submitLabel="Move stock"
+                  action={transferStock}
+                  fields={[
+                    { name: 'fromStoreId', label: 'From store', type: 'select', required: true, options: storeOptions },
+                    { name: 'toStoreId', label: 'To store', type: 'select', required: true, options: storeOptions },
+                    { name: 'itemId', label: 'Item', type: 'select', required: true, options: itemOptions },
+                    { name: 'qty', label: 'Quantity', type: 'number' },
+                  ]}
+                />
+              </CardContent>
+            </Card>
+          )}
           <Card>
             <CardHeader>
               <CardTitle className="text-base">Physical stock take</CardTitle>
@@ -143,7 +229,7 @@ export default async function InventoryPage() {
                   { name: 'storeId', label: 'Store', type: 'select', required: true, options: storeOptions },
                   { name: 'itemId', label: 'Item', type: 'select', required: true, options: itemOptions },
                   { name: 'counted', label: 'Counted quantity', type: 'number' },
-                  { name: 'reasonCode', label: 'Reason', type: 'select', required: true, options: ['SHRINKAGE', 'DAMAGE', 'EXPIRED', 'FOUND', 'COUNT_ERROR', 'OTHER'].map((c) => ({ value: c, label: c })) },
+                  { name: 'reasonCode', label: 'Reason', type: 'select', required: true, options: STOCK_REASON_CODES.map((c) => ({ value: c, label: c.charAt(0) + c.slice(1).toLowerCase().replace('_', ' ') })) },
                 ]}
               />
             </CardContent>
@@ -158,7 +244,7 @@ export default async function InventoryPage() {
                 submitLabel="Add store"
                 action={createStore}
                 fields={[
-                  { name: 'campusId', label: 'Campus', type: 'select', required: true, options: (campuses.data ?? []).map((c) => ({ value: c.id, label: c.name })) },
+                  { name: 'campusId', label: 'Campus', type: 'select', required: true, defaultValue: (await pickActiveCampus(campuses.data))?.id, options: (campuses.data ?? []).map((c) => ({ value: c.id, label: c.name })) },
                   { name: 'name', label: 'Store name', defaultValue: 'Main Store' },
                 ]}
               />
@@ -166,6 +252,7 @@ export default async function InventoryPage() {
           </Card>
         </div>
       </div>
+      )}
     </div>
   );
 }

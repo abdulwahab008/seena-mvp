@@ -1,10 +1,10 @@
 import { test, expect } from '@playwright/test';
+import { pageReady } from './support/ready';
 import { seedFeesTenant, SEED_PASSWORD } from './support/fees-seed';
 
 // FR-R06: a PKR 250,000 requisition goes Principal then Director, becomes a PO, and a short delivery of 92 of 100 chairs leaves it partially fulfilled.
 
 test('requisition approval chain, purchase order and a short goods receipt', async ({ page, browser, baseURL }) => {
-  test.setTimeout(180000);
   const { db, owner$, email, tenant, campusId } = await seedFeesTenant(0, 'purchase-e2e');
 
   const mk = async (suffix: string, role: string) => {
@@ -26,7 +26,7 @@ test('requisition approval chain, purchase order and a short goods receipt', asy
 
   const signIn = async (p: import('@playwright/test').Page, mail: string) => {
     await p.goto('/login');
-    await p.waitForLoadState('networkidle');
+    await pageReady(p);
     await p.getByLabel('Email').fill(mail);
     await p.getByLabel('Password').fill(SEED_PASSWORD);
     await p.getByRole('button', { name: 'Sign in' }).click();
@@ -70,7 +70,7 @@ test('requisition approval chain, purchase order and a short goods receipt', asy
   // the Director approves, converts to a PO, and receives 92 of 100
   await page.goto(reqUrl);
   await page.getByTestId('req-approve').click();
-  await expect(page.getByTestId('req-status')).toHaveText('approved');
+  await expect(page.getByTestId('req-status')).toHaveText('Approved');
   await page.getByTestId('po-form').getByLabel('Vendor').selectOption({ label: 'Chair Traders' });
   // the PO is created by a server action: wait for that request to finish before navigating away, or the navigation cancels it
   const poSaved = page.waitForResponse((r) => r.request().method() === 'POST');

@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { pageReady } from './support/ready';
 import { seedFeesTenant, SEED_PASSWORD } from './support/fees-seed';
 
 // FR-I06: a Mid Term draft reuses two questions the class saw in the First Term. The builder flags them amber with
@@ -8,7 +9,6 @@ import { seedFeesTenant, SEED_PASSWORD } from './support/fees-seed';
 const paperOf = (texts: string[]) => ({ sets: [{ set_code: 'A', title: 'Paper', questions: texts.map((t, i) => ({ section_no: 1, question_no: i + 1, type: 'mcq', marks: 1, text: t, options: ['a', 'b'], answer: 'a', chapter: 'Ch.1', verbatim_ratio: 0 })) }] });
 
 test('reused questions are flagged; block mode needs an override reason that is recorded', async ({ page }) => {
-  test.setTimeout(150000);
   const { db, owner$, email, tenant, campusId } = await seedFeesTenant(0, 'cooldown-e2e');
   const { data: session } = await db.from('academic_session').select('id').eq('tenant_id', tenant).single();
   const { data: level } = await db.from('class_level').select('id').eq('tenant_id', tenant).eq('code', '1').single();
@@ -35,7 +35,7 @@ test('reused questions are flagged; block mode needs an override reason that is 
   const midTerm = await makePaper(es2 as string, ['What is velocity?', 'define   FORCE.', 'What is a vector quantity?']);
 
   await page.goto('/login');
-  await page.waitForLoadState('networkidle');
+  await pageReady(page);
   await page.getByLabel('Email').fill(email);
   await page.getByLabel('Password').fill(SEED_PASSWORD);
   await page.getByRole('button', { name: 'Sign in' }).click();

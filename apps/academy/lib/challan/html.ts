@@ -25,6 +25,14 @@ export const challanPayloadSchema = z.object({
   arrears_paisa: z.number(),
   net_paisa: z.number(),
   copies: z.array(z.string()),
+  // Historical report packets may only have the original issue snapshot.
+  payment: z.object({
+    status: z.enum(['unpaid', 'part_paid', 'paid']),
+    paid_paisa: z.number().int().nonnegative(),
+    due_paisa: z.number().int().nonnegative(),
+    pending: z.boolean(),
+    receipts: z.array(z.string()),
+  }).optional(),
   note: z.string().nullable().optional(),
 });
 export type ChallanPayload = z.infer<typeof challanPayloadSchema>;
@@ -44,7 +52,7 @@ const COPY_LABEL: Record<string, string> = { bank: 'Bank copy', school: 'School 
 export const CHALLAN_CSS = `
 @page { size: A4 portrait; margin: 10mm; }
 body { font: 11px/1.4 system-ui, sans-serif; color: #111; }
-.copy { border-bottom: 1px dashed #666; padding: 4mm 0; height: 88mm; box-sizing: border-box; overflow: hidden; }
+.copy { border-bottom: 1px dashed #666; padding: 4mm 0; min-height: 88mm; box-sizing: border-box; break-inside: avoid; }
 .copy header { display: flex; justify-content: space-between; font-size: 13px; }
 .copy p { margin: 1mm 0; }
 .copy table { width: 100%; border-collapse: collapse; margin: 2mm 0; }
@@ -74,18 +82,31 @@ export function challanCopiesHtml(p: ChallanPayload): string {
   const rows = p.lines
     .map((l) => `<tr><td>${escapeHtml(l.head_name)}</td><td class="n">${formatPkr(l.amount_paisa)}</td><td class="n">${formatPkr(-l.concession_paisa)}</td><td class="n">${formatPkr(l.net_paisa)}</td></tr>`)
     .join('');
-  const barcode = p.barcode_value ? safeBarcode(p.barcode_value) : '';
+  const payment = p.payment;
+  const settled = payment?.status === 'paid';
+  const canPay = payment && !settled && !payment.pending && payment.due_paisa > 0;
+  const summary = !payment
+    ? 'Original copy · Check the current balance with the school'
+    : settled
+      ? 'PAID · Due now ' + formatPkr(0)
+      : payment.pending
+        ? 'Payment under review · Do not pay again'
+        : 'Due now ' + formatPkr(payment.due_paisa);
+  const receipts = payment?.receipts.map(escapeHtml).join(', ');
+  const barcode = canPay && p.barcode_value ? safeBarcode(p.barcode_value) : '';
   const copy = (kind: string) => `
   <section class="copy">
     <header><strong>${escapeHtml(COPY_LABEL[kind] ?? kind)}</strong><span class="no">Challan ${escapeHtml(p.challan_no)}</span></header>
     <p>${escapeHtml(p.student.name_en)} · GR ${escapeHtml(p.student.gr_number)} · ${escapeHtml(p.student.class_name)} ${escapeHtml(p.student.section_name)}</p>
     <p>Period ${escapeHtml(p.billing_period)} · Due ${escapeHtml(p.due_date)}</p>
+    <p><strong>${summary}</strong>${payment ? ' · Paid toward this challan ' + formatPkr(payment.paid_paisa) : ''}</p>
+    ${receipts ? `<p>Receipt references · ${receipts}</p>` : ''}
     <table><thead><tr><th>Fee head</th><th class="n">Amount</th><th class="n">Concession</th><th class="n">Net</th></tr></thead><tbody>${rows}</tbody></table>
     ${p.note ? `<p class="note">${escapeHtml(p.note)}</p>` : ''}
-    <p>Arrears ${formatPkr(p.arrears_paisa)} · <strong>Payable ${formatPkr(p.net_paisa)}</strong></p>
+    <p>Arrears ${formatPkr(p.arrears_paisa)} · Original total ${formatPkr(p.net_paisa)}</p>
     ${barcode ? `<div class="barcode" data-barcode="${escapeHtml(p.barcode_value)}">${barcode}</div>` : ''}
-    <p class="bank">${escapeHtml(p.bank.bank_name)} · ${escapeHtml(p.bank.bank_account_title)} · ${escapeHtml(p.bank.bank_account_no)}</p>
-    <p class="foot">${escapeHtml(p.bank.footer_note_en)}</p>
+    ${canPay && p.bank.bank_account_no?.trim() ? `<p class="bank">${escapeHtml(p.bank.bank_name)} · ${escapeHtml(p.bank.bank_account_title)} · ${escapeHtml(p.bank.bank_account_no)}</p>
+    <p class="foot">${escapeHtml(p.bank.footer_note_en)}</p>` : ''}
   </section>`;
   return p.copies.map(copy).join('');
 }

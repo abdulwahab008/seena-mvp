@@ -7,7 +7,8 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { ROOM_TYPES, type RoomType } from '@/lib/validation';
+import { FieldErrorsForm, useFieldErrors } from '@/components/ui/field-errors';
+import { ROOM_TYPES } from '@/lib/validation/academic-setup';
 import { updateRoom } from './actions';
 import { Building, Hash, Users, Layers } from 'lucide-react';
 
@@ -32,6 +33,12 @@ export function EditRoomModal({
   room: RoomItem | null;
 }) {
   const [pending, startTransition] = useTransition();
+  // Each problem goes under its own field (audit UX-08); the database's refusals stay in the toast.
+  const fields = useFieldErrors();
+  const fail = (name: string, message: string) => {
+    const rest = fields.take({ error: message, fieldErrors: { [name]: message } });
+    if (rest) toast.error(rest);
+  };
 
   const [code, setCode] = useState(room?.code || '');
   const [name, setName] = useState(room?.name || '');
@@ -45,15 +52,15 @@ export function EditRoomModal({
     e.preventDefault();
 
     if (!code.trim()) {
-      toast.error('Room code is required');
+      fail('code', 'Enter a room code.');
       return;
     }
     if (!name.trim()) {
-      toast.error('Room name is required');
+      fail('name', 'Enter a room name.');
       return;
     }
     if (!capacity || Number(capacity) < 1) {
-      toast.error('Capacity must be at least 1');
+      fail('capacity', 'Seats must be at least 1.');
       return;
     }
 
@@ -71,9 +78,11 @@ export function EditRoomModal({
     startTransition(async () => {
       const result = await updateRoom(room.id, { error: null }, fd);
       if (result.error) {
-        toast.error(result.error);
+        const rest = fields.take(result);
+        if (rest) toast.error(rest);
       } else {
-        toast.success(`Room "${name.trim()}" updated successfully.`);
+        toast.success(`${name.trim()} saved.`);
+        fields.reset();
         onClose();
       }
     });
@@ -83,19 +92,20 @@ export function EditRoomModal({
     <Modal
       open={open}
       onClose={onClose}
-      title={`Edit Room (${room.code})`}
-      description="Update room details, seating capacity, and physical building block."
+      title={`Edit room (${room.code})`}
+      description="Change the room's name, type, seats or block."
       size="md"
     >
-      <form onSubmit={handleSubmit} className="space-y-4 pt-2">
+      <FieldErrorsForm fields={fields} onSubmit={handleSubmit} className="space-y-4 pt-2">
         <div className="grid grid-cols-2 gap-3">
           <div className="space-y-1.5">
             <Label htmlFor="edit-code" className="flex items-center gap-1.5 text-xs font-semibold text-foreground/80">
               <Hash className="h-3.5 w-3.5 text-muted-foreground" />
-              Room Code
+              Room code
             </Label>
             <Input
               id="edit-code"
+              name="code"
               placeholder="e.g. SL-1, 101"
               value={code}
               onChange={(e) => setCode(e.target.value)}
@@ -107,9 +117,9 @@ export function EditRoomModal({
           <div className="space-y-1.5">
             <Label htmlFor="edit-type" className="flex items-center gap-1.5 text-xs font-semibold text-foreground/80">
               <Layers className="h-3.5 w-3.5 text-muted-foreground" />
-              Room Type
+              Room type
             </Label>
-            <Select value={roomType} onValueChange={(val) => val && setRoomType(val)}>
+            <Select name="roomType" value={roomType} onValueChange={(val) => val && setRoomType(val)}>
               <SelectTrigger id="edit-type" className="h-9">
                 <SelectValue />
               </SelectTrigger>
@@ -127,10 +137,11 @@ export function EditRoomModal({
         <div className="space-y-1.5">
           <Label htmlFor="edit-name" className="flex items-center gap-1.5 text-xs font-semibold text-foreground/80">
             <Building className="h-3.5 w-3.5 text-muted-foreground" />
-            Room Name
+            Room name
           </Label>
           <Input
             id="edit-name"
+            name="name"
             placeholder="e.g. Science Lab 1, Grade 9 Room"
             value={name}
             onChange={(e) => setName(e.target.value)}
@@ -143,10 +154,11 @@ export function EditRoomModal({
           <div className="space-y-1.5">
             <Label htmlFor="edit-capacity" className="flex items-center gap-1.5 text-xs font-semibold text-foreground/80">
               <Users className="h-3.5 w-3.5 text-muted-foreground" />
-              Seating Capacity
+              Seats
             </Label>
             <Input
               id="edit-capacity"
+              name="capacity"
               type="number"
               min={1}
               placeholder="30"
@@ -160,10 +172,11 @@ export function EditRoomModal({
           <div className="space-y-1.5">
             <Label htmlFor="edit-block" className="flex items-center gap-1.5 text-xs font-semibold text-foreground/80">
               <Building className="h-3.5 w-3.5 text-muted-foreground" />
-              Block / Wing (Optional)
+              Block (optional)
             </Label>
             <Input
               id="edit-block"
+              name="blockLabel"
               placeholder="e.g. Block C, Science Wing"
               value={blockLabel}
               onChange={(e) => setBlockLabel(e.target.value)}
@@ -175,10 +188,10 @@ export function EditRoomModal({
         {room.assignedSections && room.assignedSections.length > 0 && (
           <div className="rounded-md border border-primary/20 bg-primary/5 p-3">
             <p className="text-xs font-medium text-primary">
-              Home Room for: <span className="font-semibold text-foreground">{room.assignedSections.join(', ')}</span>
+              Home room for: <span className="font-semibold text-foreground">{room.assignedSections.join(', ')}</span>
             </p>
             <p className="text-[11px] text-muted-foreground mt-0.5">
-              Sections assigned to this room automatically use it in the timetable.
+              These sections use this room in the timetable.
             </p>
           </div>
         )}
@@ -188,10 +201,10 @@ export function EditRoomModal({
             Cancel
           </Button>
           <Button type="submit" size="sm" disabled={pending} className="px-5">
-            {pending ? 'Saving Changes…' : 'Save Changes'}
+            {pending ? 'Saving…' : 'Save'}
           </Button>
         </div>
-      </form>
+      </FieldErrorsForm>
     </Modal>
   );
 }

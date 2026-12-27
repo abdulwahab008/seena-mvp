@@ -1,5 +1,7 @@
 import { test, expect } from '@playwright/test';
+import { pageReady } from './support/ready';
 import { seedFeesTenant, SEED_PASSWORD } from './support/fees-seed';
+import { todayPk } from './support/today';
 
 // FR-S08: request -> background build -> notification -> download -> dedupe -> retention (410).
 
@@ -13,19 +15,18 @@ test('the worker routes reject calls without the secret', async ({ request }) =>
 });
 
 test('a student export is queued, built in the background, notified, downloadable, deduplicated and purged', async ({ page, request }) => {
-  test.setTimeout(120000);
   const { db, email, tenant, owner$ } = await seedFeesTenant(3, 'export-e2e');
   const { data: me } = await owner$.auth.getUser();
 
   await page.goto('/login');
-  await page.waitForLoadState('networkidle');
+  await pageReady(page);
   await page.getByLabel('Email').fill(email);
   await page.getByLabel('Password').fill(SEED_PASSWORD);
   await page.getByRole('button', { name: 'Sign in' }).click();
   await expect(page).toHaveURL(/\/dashboard$/);
 
   await page.goto('/reports/exports');
-  await page.waitForLoadState('networkidle');
+  await pageReady(page);
   await page.locator('#datasetKey').selectOption('students');
   await page.getByRole('button', { name: 'Request Excel export' }).click();
   await expect(page.getByText('This export contains personal data')).toBeVisible();
@@ -35,7 +36,7 @@ test('a student export is queued, built in the background, notified, downloadabl
   await expect(page.getByText('Export queued')).toBeVisible();
 
   // The worker may already have been nudged; make sure it has run, then see the result.
-  await expect.poll(async () => (await runWorker(request)).status()).toBe(200);
+  await expect.poll(async () => (await runWorker(request)).status(), { timeout: 30_000 }).toBe(200);
   await page.reload();
   await expect(page.getByTestId('export-job').first()).toContainText('done', { timeout: 30000 });
   await expect(page.getByTestId('notifications')).toContainText('Your export is ready');
@@ -67,10 +68,12 @@ test('a student export is queued, built in the background, notified, downloadabl
 });
 
 test('45,000 rows build in the background in well under 3 minutes', async ({ request }) => {
+  // The only test with its own time limit (playwright.config.ts): it measures the export against
+  // its three-minute promise, so it must be allowed to run that long to fail on the promise itself.
   test.setTimeout(240000);
   const { db, tenant, campusId, challans, owner$ } = await seedFeesTenant(1, 'export-big');
   const enrolId = challans[0]!.enrolment_id;
-  const today = new Date().toISOString().slice(0, 10);
+  const today = todayPk();
 
   for (let c = 0; c < 9; c++) {
     const rows = Array.from({ length: 5000 }, (_, i) => ({ tenant_id: tenant, campus_id: campusId, enrolment_id: enrolId, amount_paisa: 100 + i, mode: 'cash', value_date: today, reference_no: `bulk-${c}-${i}` }));

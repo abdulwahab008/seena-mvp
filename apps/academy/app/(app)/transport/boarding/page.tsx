@@ -1,9 +1,13 @@
 import { supabaseServer } from '@/lib/supabase/server';
+import { requireSession } from '@/lib/auth/require-session';
 import { Badge } from '@/components/ui/badge';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { loose, pickCampus, todayPk } from '@/lib/transport/rpc';
+import { pickCampus, todayPk } from '@/lib/transport/rpc';
 import { BoardingSheet, type ManifestRow } from './boarding-sheet';
 import { LegOpener } from './leg-opener';
+import { PageHeader } from '@/components/ui/page-header';
+
+export const metadata = { title: 'Boarding attendance' };
 
 export const dynamic = 'force-dynamic';
 
@@ -11,7 +15,9 @@ type Leg = { id: string; route_id: string; leg_type: 'pickup' | 'drop'; status: 
 
 export default async function BoardingPage({ searchParams }: { searchParams: Promise<{ leg?: string; campus_id?: string }> }) {
   const sp = await searchParams;
-  const supabase = loose(await supabaseServer());
+  // Whose sheet this is: each person has their own offline queue on a shared phone.
+  const user = await requireSession();
+  const supabase = await supabaseServer();
   const campus = await pickCampus(supabase, sp.campus_id);
   if (!campus) return <p className="text-sm text-muted-foreground">No campus is assigned to you.</p>;
   const today = todayPk();
@@ -40,12 +46,7 @@ export default async function BoardingPage({ searchParams }: { searchParams: Pro
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-semibold">Boarding attendance</h1>
-        <p className="text-sm text-muted-foreground">
-          FR-P05 — open the trip, mark everyone boarded, tap the exceptions and submit once. Parents are told when their child boards or is dropped. A batch sent twice stores each student once.
-        </p>
-      </div>
+      <PageHeader title="Boarding attendance" description="Open the trip, mark everyone boarded, tap the exceptions and submit once. Parents are told when their child boards or is dropped. A batch sent twice stores each student once." />
 
       <Card>
         <CardHeader>
@@ -80,7 +81,7 @@ export default async function BoardingPage({ searchParams }: { searchParams: Pro
             </CardTitle>
           </CardHeader>
           <CardContent>
-            <BoardingSheet legId={selected.id} legType={selected.leg_type} rows={manifest} />
+            <BoardingSheet legId={selected.id} legType={selected.leg_type} rows={manifest} userId={user.id} />
           </CardContent>
         </Card>
       )}

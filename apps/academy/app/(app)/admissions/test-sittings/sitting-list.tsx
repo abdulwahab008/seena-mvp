@@ -2,22 +2,17 @@
 
 import { useState, useTransition } from 'react';
 import { toast } from 'sonner';
-import Link from 'next/link';
+import Link from '@/components/app-link';
 import {
   CalendarDays,
-  Users,
   MapPin,
-  CheckCircle2,
   Lock,
   Unlock,
   Printer,
   FileText,
   Search,
   Award,
-  BookOpen,
   Sparkles,
-  ClipboardList,
-  AlertCircle,
   ArrowUpRight,
   PlusCircle,
 } from 'lucide-react';
@@ -30,12 +25,14 @@ import {
   unlockTestScores,
   type RollSlipPayload,
 } from './actions';
-import { TEST_ATTENDANCES } from '@/lib/validation';
+import { TEST_ATTENDANCES } from '@/lib/validation/admissions';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Modal } from '@/components/ui/modal';
+import { FieldErrorsScope, useFieldErrors } from '@/components/ui/field-errors';
+import { formatTimePk, formatDateTimePk } from '@/lib/dates';
 
 export type CandidateRow = {
   id: string;
@@ -69,17 +66,12 @@ export type EligibleApplication = {
 function AllocateSeatForm({
   sittingId,
   applications,
-  capacity,
-  activeCount,
 }: {
   sittingId: string;
   applications: EligibleApplication[];
-  capacity: number;
-  activeCount: number;
 }) {
   const [pending, startTransition] = useTransition();
   const [applicationId, setApplicationId] = useState('');
-  const remaining = capacity - activeCount;
 
   const onAllocate = () => {
     if (!applicationId) {
@@ -126,7 +118,7 @@ function AllocateSeatForm({
   return (
     <div className="flex flex-wrap items-center gap-2">
       <Select value={applicationId} onValueChange={setApplicationId}>
-        <SelectTrigger className="h-8 w-60 text-xs bg-background" data-testid={`allocate-app-trigger-${sittingId}`}>
+        <SelectTrigger aria-label="Application to allocate" className="h-8 w-60 text-xs bg-background" data-testid={`allocate-app-trigger-${sittingId}`}>
           <SelectValue placeholder="Select candidate application" />
         </SelectTrigger>
         <SelectContent>
@@ -268,7 +260,7 @@ function RollSlipViewer({
                       <h4 className="font-bold text-sm tracking-tight text-foreground">{campusName}</h4>
                       <p className="text-[11px] text-muted-foreground uppercase font-semibold">Admission Entry Assessment</p>
                     </div>
-                    <div className="text-right">
+                    <div className="text-end">
                       <span className="rounded-full bg-primary/10 text-primary font-bold text-xs px-2.5 py-0.5 border border-primary/20">
                         ROLL / SEAT #{c.seat_no}
                       </span>
@@ -295,8 +287,8 @@ function RollSlipViewer({
                   </div>
 
                   <div className="rounded-lg bg-background p-2.5 text-[11px] text-muted-foreground border">
-                    <span className="font-semibold text-foreground mr-1">Instructions:</span>
-                    Arrive 15 minutes before scheduled start ({new Date(startsAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}). Bring clipboard, blue pen/pencil, and eraser. Electronic devices are strictly prohibited.
+                    <span className="font-semibold text-foreground me-1">Instructions:</span>
+                    Arrive 15 minutes before scheduled start ({formatTimePk(startsAt)}). Bring clipboard, blue pen/pencil, and eraser. Electronic devices are strictly prohibited.
                   </div>
                 </div>
               ))}
@@ -313,6 +305,8 @@ function ScoreEntryForm({ candidateId }: { candidateId: string }) {
   const [subjectCode, setSubjectCode] = useState('');
   const [obtained, setObtained] = useState('');
   const [total, setTotal] = useState('');
+  // Each problem goes under its own field (audit UX-08); the database's refusals stay in the toast.
+  const fields = useFieldErrors();
 
   const onSave = () => {
     const fd = new FormData();
@@ -322,9 +316,12 @@ function ScoreEntryForm({ candidateId }: { candidateId: string }) {
     fd.set('total', total);
     startTransition(async () => {
       const result = await setTestScore({ error: null }, fd);
-      if (result.error) toast.error(result.error);
-      else {
+      if (result.error) {
+        const rest = fields.take(result);
+        if (rest) toast.error(rest);
+      } else {
         toast.success('Score saved.');
+        fields.reset();
         setSubjectCode('');
         setObtained('');
         setTotal('');
@@ -333,59 +330,64 @@ function ScoreEntryForm({ candidateId }: { candidateId: string }) {
   };
 
   return (
-    <div className="flex flex-wrap items-center gap-1.5">
-      {/* Quick Subject Suggestions */}
-      <div className="hidden sm:flex items-center gap-1">
-        {['math', 'english', 'science'].map((sub) => (
-          <button
-            key={sub}
-            type="button"
-            onClick={() => {
-              setSubjectCode(sub);
-              setTotal('50');
-            }}
-            className="rounded bg-muted/60 px-1.5 py-0.5 text-[10px] font-medium uppercase tracking-wider text-muted-foreground hover:bg-muted"
-          >
-            {sub}
-          </button>
-        ))}
-      </div>
+    <FieldErrorsScope fields={fields}>
+      <div className="flex flex-wrap items-center gap-1.5">
+        {/* Quick Subject Suggestions */}
+        <div className="hidden sm:flex items-center gap-1">
+          {['math', 'english', 'science'].map((sub) => (
+            <button
+              key={sub}
+              type="button"
+              onClick={() => {
+                setSubjectCode(sub);
+                setTotal('50');
+              }}
+              className="rounded bg-muted/60 px-1.5 py-0.5 text-[10px] font-medium uppercase tracking-wider text-muted-foreground hover:bg-muted"
+            >
+              {sub}
+            </button>
+          ))}
+        </div>
 
-      <Input
-        placeholder="Subject"
-        className="h-7 w-22 text-xs font-medium"
-        value={subjectCode}
-        onChange={(e) => setSubjectCode(e.target.value)}
-        data-testid={`score-subject-${candidateId}`}
-      />
-      <Input
-        placeholder="Obt."
-        type="number"
-        className="h-7 w-15 text-xs font-semibold"
-        value={obtained}
-        onChange={(e) => setObtained(e.target.value)}
-        data-testid={`score-obtained-${candidateId}`}
-      />
-      <Input
-        placeholder="Total"
-        type="number"
-        className="h-7 w-15 text-xs font-semibold"
-        value={total}
-        onChange={(e) => setTotal(e.target.value)}
-        data-testid={`score-total-${candidateId}`}
-      />
-      <Button
-        type="button"
-        size="sm"
-        variant="outline"
-        disabled={pending}
-        onClick={onSave}
-        className="h-7 px-2.5 text-xs font-medium"
-        data-testid={`score-save-${candidateId}`}
-      >
-        {pending ? 'Saving…' : 'Save'}
-      </Button>
-    </div>
+        <Input aria-label="Subject"
+          name="subjectCode"
+          placeholder="Subject"
+          className="h-7 w-22 text-xs font-medium"
+          value={subjectCode}
+          onChange={(e) => setSubjectCode(e.target.value)}
+          data-testid={`score-subject-${candidateId}`}
+        />
+        <Input aria-label="Marks obtained"
+          name="obtained"
+          placeholder="Obt."
+          type="number"
+          className="h-7 w-15 text-xs font-semibold"
+          value={obtained}
+          onChange={(e) => setObtained(e.target.value)}
+          data-testid={`score-obtained-${candidateId}`}
+        />
+        <Input aria-label="Total marks"
+          name="total"
+          placeholder="Total"
+          type="number"
+          className="h-7 w-15 text-xs font-semibold"
+          value={total}
+          onChange={(e) => setTotal(e.target.value)}
+          data-testid={`score-total-${candidateId}`}
+        />
+        <Button
+          type="button"
+          size="sm"
+          variant="outline"
+          disabled={pending}
+          onClick={onSave}
+          className="h-7 px-2.5 text-xs font-medium"
+          data-testid={`score-save-${candidateId}`}
+        >
+          {pending ? 'Saving…' : 'Save'}
+        </Button>
+      </div>
+    </FieldErrorsScope>
   );
 }
 
@@ -401,14 +403,14 @@ function AttendanceSelect({ candidateId, attendance }: { candidateId: string; at
   };
 
   const getBadgeColor = (status: string) => {
-    if (status === 'present') return 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/20';
-    if (status === 'absent') return 'bg-rose-500/10 text-rose-600 dark:text-rose-400 border-rose-500/20';
-    return 'bg-amber-500/10 text-amber-600 dark:text-amber-400 border-amber-500/20';
+    if (status === 'present') return 'bg-success/10 text-success border-success/20';
+    if (status === 'absent') return 'bg-destructive/10 text-destructive border-destructive/20';
+    return 'bg-warning/10 text-warning border-warning/20';
   };
 
   return (
     <Select value={attendance} onValueChange={onChange} disabled={pending}>
-      <SelectTrigger
+      <SelectTrigger aria-label="Attendance"
         className={`h-7 w-26 text-xs font-medium capitalize border ${getBadgeColor(attendance)}`}
         data-testid={`attendance-trigger-${candidateId}`}
       >
@@ -463,7 +465,7 @@ function MeritPanel({
           <span
             className={`rounded-full px-2 py-0.5 text-[11px] font-semibold border ${
               lockedAt
-                ? 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/20'
+                ? 'bg-success/10 text-success border-success/20'
                 : 'bg-muted text-muted-foreground border-border'
             }`}
             data-testid={`sitting-lock-status-${sittingId}`}
@@ -479,7 +481,7 @@ function MeritPanel({
             variant="outline"
             disabled={pending}
             onClick={onUnlock}
-            className="h-8 gap-1 text-xs font-medium border-amber-500/30 text-amber-600 hover:bg-amber-500/10"
+            className="h-8 gap-1 text-xs font-medium border-warning/30 text-warning hover:bg-warning/10"
           >
             <Unlock className="h-3.5 w-3.5" />
             {pending ? 'Unlocking…' : 'Unlock'}
@@ -490,7 +492,7 @@ function MeritPanel({
             size="sm"
             disabled={pending}
             onClick={onPublish}
-            className="h-8 gap-1.5 text-xs font-semibold bg-emerald-600 hover:bg-emerald-700 text-white"
+            className="h-8 gap-1.5 text-xs font-semibold bg-success hover:bg-success/90 text-success-foreground"
           >
             <Award className="h-3.5 w-3.5" />
             {pending ? 'Publishing…' : 'Publish merit list'}
@@ -564,7 +566,6 @@ export function SittingList({
   sittings,
   applications,
   campusName = 'Main Campus',
-  sessionName = 'Academic Session',
 }: {
   sittings: SittingRow[];
   applications: EligibleApplication[];
@@ -610,7 +611,7 @@ export function SittingList({
           {pendingEvaluation > 0 && (
             <>
               <span className="text-muted-foreground/30">•</span>
-              <span className="text-amber-600 dark:text-amber-400 font-medium">
+              <span className="text-warning font-medium">
                 {pendingEvaluation} Needs Scoring
               </span>
             </>
@@ -618,7 +619,7 @@ export function SittingList({
           {totalPublished > 0 && (
             <>
               <span className="text-muted-foreground/30">•</span>
-              <span className="text-emerald-600 dark:text-emerald-400 font-medium">
+              <span className="text-success font-medium">
                 {totalPublished} Published
               </span>
             </>
@@ -669,12 +670,12 @@ export function SittingList({
             </div>
 
             <div className="relative w-44 sm:w-52">
-              <Search className="absolute left-2.5 top-2 h-3.5 w-3.5 text-muted-foreground" />
-              <Input
+              <Search className="absolute start-2.5 top-2 h-3.5 w-3.5 text-muted-foreground" />
+              <Input aria-label="Search sittings"
                 placeholder="Search sittings..."
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                className="h-7.5 pl-8 text-xs bg-card"
+                className="h-7.5 ps-8 text-xs bg-card"
               />
             </div>
           </div>
@@ -704,10 +705,7 @@ export function SittingList({
         <div className="space-y-3">
           {filteredSittings.map((s) => {
             const pctFilled = Math.min(100, Math.round((s.activeCount / s.capacity) * 100));
-            const formattedDate = new Date(s.startsAt).toLocaleString(undefined, {
-              dateStyle: 'medium',
-              timeStyle: 'short',
-            });
+            const formattedDate = formatDateTimePk(s.startsAt);
 
             return (
               <Card key={s.id} data-testid={`sitting-row-${s.id}`} className="overflow-hidden shadow-xs hover:border-primary/30 transition-all">
@@ -724,7 +722,7 @@ export function SittingList({
                           {formattedDate}
                         </span>
                         {s.lockedAt ? (
-                          <span className="flex items-center gap-1 rounded-full bg-emerald-500/10 px-2 py-0.2 text-[10px] font-semibold text-emerald-600 dark:text-emerald-400 border border-emerald-500/20">
+                          <span className="flex items-center gap-1 rounded-full bg-success/10 px-2 py-0.2 text-[10px] font-semibold text-success border border-success/20">
                             <Lock className="h-3 w-3" />
                             Merit Published
                           </span>
@@ -745,9 +743,9 @@ export function SittingList({
                         <span>
                           Capacity: <span data-testid={`sitting-seats-${s.id}`} className="font-semibold text-foreground">{s.activeCount}</span>/{s.capacity} seats ({pctFilled}%)
                         </span>
-                        <div className="w-20 bg-muted rounded-full h-1.5 overflow-hidden ml-1 inline-block align-middle">
+                        <div className="w-20 bg-muted rounded-full h-1.5 overflow-hidden ms-1 inline-block align-middle">
                           <div
-                            className={`h-1.5 rounded-full ${pctFilled >= 100 ? 'bg-amber-500' : 'bg-primary'}`}
+                            className={`h-1.5 rounded-full ${pctFilled >= 100 ? 'bg-warning' : 'bg-primary'}`}
                             style={{ width: `${pctFilled}%` }}
                           />
                         </div>
@@ -761,8 +759,6 @@ export function SittingList({
                         <AllocateSeatForm
                           sittingId={s.id}
                           applications={applications.filter((a) => a.classAppliedId === s.classLevelId)}
-                          capacity={s.capacity}
-                          activeCount={s.activeCount}
                         />
                       </div>
                     )}

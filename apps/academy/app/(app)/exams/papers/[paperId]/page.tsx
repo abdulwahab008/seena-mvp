@@ -1,10 +1,14 @@
-import Link from 'next/link';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+import Link from '@/components/app-link';
 import { notFound } from 'next/navigation';
 import { supabaseServer } from '@/lib/supabase/server';
 import { Badge } from '@/components/ui/badge';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { getExamOfficeScope } from '@/lib/exams/office-scope';
 import { PaperFilesPanel, PublishPaperPanel, ReplaceQuestionForm } from './paper-builder';
+import { formatDatePk } from '@/lib/dates';
+
+export const metadata = { title: 'Question paper' };
 
 /**
  * FR-I05 / FR-I06. One generated paper and its builder: sections and questions
@@ -63,18 +67,18 @@ export default async function PaperDetailPage({ params }: { params: Promise<{ pa
 
       {paper.status === 'draft' && (
         <div
-          className={flags.size > 0 ? 'rounded-md border border-amber-500 bg-amber-50 p-3 text-sm text-amber-900' : 'rounded-md border p-3 text-sm text-muted-foreground'}
+          className={flags.size > 0 ? 'rounded-md border border-warning bg-warning-muted p-3 text-sm text-foreground' : 'rounded-md border p-3 text-sm text-muted-foreground'}
           role="status"
           data-testid="flag-summary"
         >
           {flags.size > 0
             ? `${flags.size} question${flags.size === 1 ? '' : 's'} flagged: this class saw ${flags.size === 1 ? 'it' : 'them'} within the last ${settings?.question_cooldown_terms ?? 4} terms.`
-            : 'No question in this draft was used by this class within the cooldown.'}
+            : `None of these questions was used with this class in the last ${settings?.question_cooldown_terms ?? 4} terms.`}
         </div>
       )}
 
       {paper.status === 'published' && (
-        <div className={sealed || !release?.release_at ? 'rounded-md border border-amber-500 bg-amber-50 p-3 text-sm text-amber-900' : 'rounded-md border p-3 text-sm text-muted-foreground'} role="status" data-testid="seal-status">
+        <div className={sealed || !release?.release_at ? 'rounded-md border border-warning bg-warning-muted p-3 text-sm text-foreground' : 'rounded-md border p-3 text-sm text-muted-foreground'} role="status" data-testid="seal-status">
           {!release?.release_at
             ? 'Sealed: this paper has no scheduled exam, so it is not released.'
             : sealed
@@ -85,7 +89,7 @@ export default async function PaperDetailPage({ params }: { params: Promise<{ pa
 
       {override && (
         <div className="rounded-md border p-3 text-sm" data-testid="override-record">
-          Published with an override by {overrider?.full_name ?? 'a controller'} on {new Date(override.created_at).toLocaleDateString('en-GB')}: {override.reason} ({override.flagged_count} flagged question{override.flagged_count === 1 ? '' : 's'}).
+          Published with an override by {overrider?.full_name ?? 'a controller'} on {formatDatePk(override.created_at)}: {override.reason} ({override.flagged_count} flagged question{override.flagged_count === 1 ? '' : 's'}).
         </div>
       )}
 
@@ -104,7 +108,7 @@ export default async function PaperDetailPage({ params }: { params: Promise<{ pa
                 const pages = Array.isArray(q.source_pages) ? (q.source_pages as number[]) : [];
                 const flag = flags.get(q.id);
                 return (
-                  <div key={q.id} className={`space-y-1 border-b pb-2 ${flag ? 'rounded-md border border-amber-400 bg-amber-50 p-2 text-amber-950' : ''}`} data-testid="paper-question" data-flagged={flag ? 'true' : 'false'}>
+                  <div key={q.id} className={`space-y-1 border-b pb-2 ${flag ? 'rounded-md border border-warning bg-warning-muted p-2 text-foreground' : ''}`} data-testid="paper-question" data-flagged={flag ? 'true' : 'false'}>
                     <p>
                       <span className="font-medium">Q{q.question_no}.</span> {q.question_text} <span className="text-muted-foreground">[{q.marks}]</span>
                     </p>
@@ -114,14 +118,16 @@ export default async function PaperDetailPage({ params }: { params: Promise<{ pa
                       </p>
                     )}
                     {options.length > 0 && (
-                      <ul className="list-disc pl-6 text-muted-foreground">
+                      <ol className="space-y-0.5 ps-6 text-muted-foreground">
                         {options.map((o, i) => (
-                          <li key={i}>{o}</li>
+                          <li key={i}>
+                            <span className="font-medium text-foreground">{String.fromCharCode(65 + i)}.</span> {o}
+                          </li>
                         ))}
-                      </ul>
+                      </ol>
                     )}
                     <p className="text-xs text-muted-foreground">
-                      {[q.chapter, q.topic_tag, q.slo_code, pages.length > 0 ? `pp. ${pages.join(', ')}` : null, q.answer ? `answer: ${q.answer}` : null].filter(Boolean).join(' · ')}
+                      {[q.chapter, q.topic_tag, q.slo_code, pages.length > 0 ? `pp. ${pages.join(', ')}` : null, q.answer ? `Answer: ${q.answer}` : null].filter(Boolean).join(' · ')}
                     </p>
                     {flag && scope.canWrite && paper.status === 'draft' && <ReplaceQuestionForm paperId={paper.id} itemId={q.id} />}
                   </div>
@@ -149,28 +155,28 @@ export default async function PaperDetailPage({ params }: { params: Promise<{ pa
                 <p className="text-muted-foreground" data-testid="set-divergence">
                   Set {paper.set_code} shares {Math.round(Number(divergence ?? 0) * 100)}% of its questions with Set {baseline.set_code}.
                 </p>
-                <table className="w-full text-xs" data-testid="set-report">
-                  <thead className="text-left text-muted-foreground">
-                    <tr>
-                      <th>Section</th>
-                      <th>Chapter</th>
-                      <th>Set {baseline.set_code}</th>
-                      <th>Set {paper.set_code}</th>
-                      <th>Identical</th>
-                    </tr>
-                  </thead>
-                  <tbody>
+                <Table className="text-xs" data-testid="set-report">
+                  <TableHeader>
+                    <TableRow>
+                      <TableHead>Section</TableHead>
+                      <TableHead>Chapter</TableHead>
+                      <TableHead>Set {baseline.set_code}</TableHead>
+                      <TableHead>Set {paper.set_code}</TableHead>
+                      <TableHead>Identical</TableHead>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
                     {report.map((r) => (
-                      <tr key={`${r.section_no}-${r.chapter}`}>
-                        <td>{r.section_no}</td>
-                        <td>{r.chapter ?? '—'}</td>
-                        <td>{r.count_a}</td>
-                        <td>{r.count_b}</td>
-                        <td>{r.identical}</td>
-                      </tr>
+                      <TableRow key={`${r.section_no}-${r.chapter}`}>
+                        <TableCell>{r.section_no}</TableCell>
+                        <TableCell>{r.chapter ?? '—'}</TableCell>
+                        <TableCell>{r.count_a}</TableCell>
+                        <TableCell>{r.count_b}</TableCell>
+                        <TableCell>{r.identical}</TableCell>
+                      </TableRow>
                     ))}
-                  </tbody>
-                </table>
+                  </TableBody>
+                </Table>
               </>
             )}
           </CardContent>

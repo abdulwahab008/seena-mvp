@@ -1,6 +1,6 @@
 -- pgTAP tests for FR-L12: petty cash imprest and reconciliation.
 begin;
-select plan(30);
+select plan(31);
 
 select public.provision_tenant('test-petty-co', 'Petty Co', 'owner@petty.test');
 select id as tenant_id from public.tenant where slug = 'test-petty-co' \gset
@@ -97,6 +97,10 @@ select throws_ok(format($$ select public.post_petty_cash(%L, 100, %L) $$, :'acct
 select is((select count(*) from public.petty_cash_account), 0::bigint, 'and cannot see it');
 select set_config('request.jwt.claims', json_build_object('sub', :'owner_uid', 'tenant_id', :'other_tenant_id', 'app_role', 'owner', 'campus_ids', '[]'::jsonb)::text, true);
 select throws_ok(format($$ select public.post_petty_cash(%L, 100, %L) $$, :'acct', :'other_head_id'), 'PETTY_CASH_ACCOUNT_NOT_FOUND', 'another school cannot reach this account');
+
+select set_config('request.jwt.claims', json_build_object('sub', :'owner_uid', 'tenant_id', :'tenant_id', 'app_role', 'owner', 'campus_ids', json_build_array(:'campus_id'))::text, true);
+select public.request_petty_cash_replenishment(:'acct'::uuid, public.petty_cash_ledger_balance(:'acct'::uuid)) as r_own \gset
+select lives_ok(format($$ select public.decide_petty_cash_replenishment(%L, true, 'Owner-only school') $$, (:'r_own'::jsonb ->> 'reconciliation_id')), 'an owner can sign off a count they made');
 
 select * from finish();
 rollback;

@@ -2,6 +2,13 @@ import { supabaseServer } from '@/lib/supabase/server';
 import { Badge } from '@/components/ui/badge';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { AutoRefresh, ExportForm, type DatasetOption } from './export-form';
+import { formatDateTimePk } from '@/lib/dates';
+import { ActionButton } from '@/components/spec-form';
+import { markNotificationsRead } from './actions';
+import { LatestOnly } from '@/components/ui/list-controls';
+import { PageHeader } from '@/components/ui/page-header';
+
+export const metadata = { title: 'Excel exports' };
 
 const KEYS = new Set(['students', 'fee_collection', 'fee_defaulters']);
 
@@ -10,11 +17,18 @@ export default async function ExportsPage() {
   const { data: user } = await supabase.auth.getUser();
   const [datasetsRes, jobsRes, notesRes] = await Promise.all([
     supabase.from('report_dataset').select('dataset_key, display_name').order('display_name'),
-    supabase.from('v_report_export_job').select('id, requested_by, dataset_key, format, page_count, status, row_count, error, created_at, finished_at, expires_at, downloadable').order('created_at', { ascending: false }).limit(30),
+    // This person's own exports, asked of the database: the latest 30 of everyone's used to be read
+    // and then narrowed to theirs, so in a busy office their own could all be missing.
+    supabase
+      .from('v_report_export_job')
+      .select('id, requested_by, dataset_key, format, page_count, status, row_count, error, created_at, finished_at, expires_at, downloadable')
+      .eq('requested_by', user.user?.id ?? '00000000-0000-0000-0000-000000000000')
+      .order('created_at', { ascending: false })
+      .limit(30),
     supabase.from('user_notification').select('id, title, body, link, created_at, read_at').order('created_at', { ascending: false }).limit(5),
   ]);
 
-  const when = (v: string | null) => (v ? new Date(v).toLocaleString() : '');
+  const when = (v: string | null) => (v ? formatDateTimePk(v) : '');
   const datasets: DatasetOption[] = (datasetsRes.data ?? []).filter((d) => KEYS.has(d.dataset_key)).map((d) => ({ key: d.dataset_key as DatasetOption['key'], label: d.display_name }));
   const jobs = (jobsRes.data ?? []).filter((j) => j.requested_by === user.user?.id);
   const pending = jobs.some((j) => j.status === 'queued' || j.status === 'running');
@@ -22,22 +36,21 @@ export default async function ExportsPage() {
   return (
     <div className="space-y-6">
       <AutoRefresh active={pending} />
-      <div>
-        <h1 className="text-2xl font-semibold">Excel exports</h1>
-        <p className="text-sm text-muted-foreground">FR-S08 — large exports are built in the background. Request one, carry on working, and download it here when it is ready (kept for 30 days).</p>
-      </div>
+      <PageHeader title="Excel exports" description="Large exports are built in the background. Request one, carry on working, and download it here when it is ready (kept for 30 days)." />
 
       {(notesRes.data ?? []).length > 0 && (
         <Card>
-          <CardHeader>
+          <CardHeader className="flex flex-row items-center justify-between gap-2">
             <CardTitle className="text-base">Recent notifications</CardTitle>
+            {(notesRes.data ?? []).some((n) => !n.read_at) && <ActionButton label="Mark all read" action={markNotificationsRead} testId="mark-notifications-read" />}
           </CardHeader>
           <CardContent className="space-y-1 text-sm" data-testid="notifications">
             {(notesRes.data ?? []).map((n) => (
-              <p key={n.id}>
-                <strong>{n.title}</strong> — {n.body} <span className="text-muted-foreground">{new Date(n.created_at).toLocaleString()}</span>
+              <p key={n.id} className={n.read_at ? 'text-muted-foreground' : undefined} data-unread={n.read_at ? undefined : 'true'}>
+                <strong>{n.title}</strong> — {n.body} <span className="text-muted-foreground">{formatDateTimePk(n.created_at)}</span>
               </p>
             ))}
+            <LatestOnly shown={(notesRes.data ?? []).length} limit={5} what="notifications" />
           </CardContent>
         </Card>
       )}
@@ -74,6 +87,7 @@ export default async function ExportsPage() {
               </span>
             </div>
           ))}
+          <LatestOnly shown={jobs.length} limit={30} what="exports" />
         </CardContent>
       </Card>
     </div>

@@ -1,8 +1,19 @@
+import { NoChild } from '../no-child';
 import { supabaseServer } from '@/lib/supabase/server';
 import { PortalConsentForm, type PortalPurpose } from './portal-consent-form';
+import { todayPk } from '@/lib/dates';
+import { getLang } from '@/lib/i18n/server';
+import { t } from '@/lib/i18n/messages';
+import { portalTitle } from '@/lib/portal/page-title';
+import { pickChildFromAddress } from '@/lib/portal/children';
+import { rememberedChildId } from '@/lib/portal/children-server';
+import { RememberChild } from '@/components/portal/remember-child';
+
+export const generateMetadata = portalTitle('nav.consent');
 
 export default async function PortalConsentPage({ searchParams }: { searchParams: Promise<{ child?: string }> }) {
   const { child: childParam } = await searchParams;
+  const lang = await getLang();
   const supabase = await supabaseServer();
   const {
     data: { user },
@@ -12,7 +23,9 @@ export default async function PortalConsentPage({ searchParams }: { searchParams
   // signed-in guardian's own children.
   const { data: studentRows } = await supabase.from('student').select('id, name_en').eq('status', 'active').order('name_en');
   const children = studentRows ?? [];
-  const selectedId = childParam ?? children[0]?.id;
+  // The child the address names, else the one chosen last on any portal page, else the first.
+  // Matched against the parent's own children, so an id that is not theirs opens their own child.
+  const selectedId = pickChildFromAddress(children, { child: childParam }, { studentId: (c) => c.id }, await rememberedChildId())?.id;
 
   // Which guardian row is this login? record_consent() re-checks it, but the
   // form needs the id to submit and the parent has exactly one.
@@ -32,10 +45,10 @@ export default async function PortalConsentPage({ searchParams }: { searchParams
       : Promise.resolve({ data: [] as never[] }),
   ]);
 
-  const today = new Date().toISOString().slice(0, 10);
+  const today = todayPk();
   const currentText = new Map<string, string>();
-  for (const t of textRows ?? []) {
-    if (t.effective_from <= today && !currentText.has(t.purpose_code)) currentText.set(t.purpose_code, t.body_en);
+  for (const text of textRows ?? []) {
+    if (text.effective_from <= today && !currentText.has(text.purpose_code)) currentText.set(text.purpose_code, text.body_en);
   }
 
   // Every column of a view is nullable as far as the generated types are
@@ -63,24 +76,22 @@ export default async function PortalConsentPage({ searchParams }: { searchParams
   return (
     <div className="space-y-6">
       <div>
-        <h2 className="text-2xl font-semibold">Consent</h2>
+        <h2 className="text-xl font-semibold tracking-tight">{t(lang, 'consent.title')}</h2>
         <p className="text-sm text-muted-foreground">
-          FR-T15 — what you have agreed to for your child. Changing an answer here takes effect immediately: a withdrawn
-          photograph consent removes your child from the next marketing gallery, and a withdrawn messaging consent stops the next
-          broadcast to your number.
+          {t(lang, 'consent.intro')}
         </p>
       </div>
 
+      <RememberChild studentId={selectedId} />
       {children.length === 0 || !guardianRow ? (
-        <p className="text-sm text-muted-foreground" data-testid="portal-consent-empty">
-          No enrolled child found on this account.
-        </p>
+        <NoChild testId="portal-consent-empty" />
       ) : (
         <PortalConsentForm
           childOptions={children.map((c) => ({ id: c.id, name: c.name_en }))}
           selectedId={selectedId!}
           guardianId={guardianRow.id}
           purposes={purposes}
+          lang={lang}
         />
       )}
     </div>

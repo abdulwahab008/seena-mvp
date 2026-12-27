@@ -1,5 +1,8 @@
 import { supabaseServer } from '@/lib/supabase/server';
 import { SubjectCatalog } from './subject-catalog';
+import { frameRole } from '@/lib/frame';
+
+export const metadata = { title: 'Subjects' };
 
 export const dynamic = 'force-dynamic';
 
@@ -13,7 +16,7 @@ export default async function SubjectsPage() {
   } = await supabase.auth.getUser();
 
   const { data: appUser } = user
-    ? await supabase.from('app_user').select('app_role').eq('user_id', user.id).single()
+    ? await frameRole()
     : { data: null };
 
   const role = appUser?.app_role ?? 'none';
@@ -21,7 +24,7 @@ export default async function SubjectsPage() {
 
   const { data: subjects } = await supabase
     .from('subject')
-    .select('id, code, name_en, subject_type, is_examinable, default_max_marks, is_active')
+    .select('id, code, name_en, subject_type, is_examinable, default_max_marks, is_active, needs_room_type, double_periods')
     .order('name_en');
 
   return (

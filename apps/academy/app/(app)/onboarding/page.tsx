@@ -1,44 +1,49 @@
+import Link from '@/components/app-link';
 import { supabaseServer } from '@/lib/supabase/server';
-import { OnboardingView, type StepRow, type PresetOption } from './onboarding-view';
-import { STEP_META } from './step-meta';
+import { PageHeader } from '@/components/ui/page-header';
+import { pickActiveCampus, pickSessionForCampus } from '@/lib/campus-context';
+import { loadSetupGuide, requiredSteps } from '@/lib/setup-guide';
+import { SetupGuideView } from './setup-guide-view';
+import { frameCampuses } from '@/lib/frame';
+
+export const metadata = { title: 'Set up your school' };
 
 export default async function OnboardingPage() {
   const supabase = await supabaseServer();
 
-  const [{ data: tenant }, { data: progress }, { data: presets }, { data: campuses }, { data: sessions }] = await Promise.all([
-    supabase.from('tenant').select('id').single(),
-    supabase.from('onboarding_progress').select('step_key, status, completed_at'),
+  const [{ data: tenant }, { data: presets }, { data: campuses }, { data: sessions }] = await Promise.all([
+    supabase.from('tenant').select('id, setup_finished_at').single(),
     supabase.from('class_structure_preset').select('code, label').order('code'),
-    supabase.from('campus').select('id').eq('status', 'active').order('code').limit(1),
-    supabase.from('academic_session').select('id').eq('is_current', true).limit(1),
+    frameCampuses(),
+    supabase.from('academic_session').select('id, campus_id').eq('is_current', true),
   ]);
 
-  const byKey = new Map((progress ?? []).map((r) => [r.step_key, r]));
-  const steps: StepRow[] = STEP_META.map((meta) => {
-    const row = byKey.get(meta.key);
-    return { key: meta.key, status: row?.status ?? 'pending', completedAt: row?.completed_at ?? null };
-  });
+  const campus = await pickActiveCampus(campuses);
+  const sessionId = pickSessionForCampus(sessions, campus?.id)?.id ?? null;
+  const parts = await loadSetupGuide(supabase, campus?.id ?? null, sessionId);
 
-  const presetOptions: PresetOption[] = (presets ?? []).map((p) => ({ code: p.code, label: p.label }));
+  // The first time every required step is done, Setup leaves the top of the menu for good.
+  if (tenant && !tenant.setup_finished_at && requiredSteps(parts).every((s) => s.done)) {
+    await supabase.rpc('finish_school_setup');
+  }
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-semibold">Setup checklist</h1>
-        <p className="text-sm text-muted-foreground">
-          FR-A03 — a resumable 7-step checklist from an empty tenant to your first enrolled student. Nothing here blocks
-          you from using the rest of the app.
-        </p>
-      </div>
-      {tenant && (
-        <OnboardingView
-          steps={steps}
-          presets={presetOptions}
-          tenantId={tenant.id}
-          campusId={campuses?.[0]?.id ?? null}
-          sessionId={sessions?.[0]?.id ?? null}
-        />
-      )}
+      <PageHeader
+        title="Set up your school"
+        description="Follow the steps in order. Each one ticks itself when it's done, and you can stop and come back any time."
+      />
+      <SetupGuideView
+        parts={parts}
+        classCtx={tenant && campus && sessionId ? { tenantId: tenant.id, campusId: campus.id, sessionId, presets: presets ?? [] } : null}
+      />
+      <p className="mx-auto max-w-3xl text-sm text-muted-foreground">
+        Moving from another system?{' '}
+        <Link href="/onboarding/move" className="font-medium text-primary underline">
+          Bring your staff, students and fee balances over in three uploads
+        </Link>
+        .
+      </p>
     </div>
   );
 }

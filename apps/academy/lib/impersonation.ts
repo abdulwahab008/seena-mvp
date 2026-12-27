@@ -1,5 +1,6 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 import type { Database } from './database.types';
+import { unexpected } from '@/lib/observability/unexpected';
 
 /**
  * FR-A16. The `imp` claim the custom access token hook adds to a support
@@ -93,7 +94,7 @@ export function consentError(message: string): string {
     return 'Owners, platform admins, parents and students can never be impersonated.';
   }
   if (message.includes('FORBIDDEN')) return 'Only the school’s Owner can grant or withdraw support access.';
-  return 'Could not change support access.';
+  return unexpected(message, 'impersonation/consentError', 'Could not change support access.');
 }
 
 export function startImpersonationError(message: string): string {
@@ -112,7 +113,7 @@ export function startImpersonationError(message: string): string {
   if (message.includes('IMPERSONATION_TARGET_UNKNOWN')) return 'That user is not an active member of this school.';
   if (message.includes('IMPERSONATION_WINDOW_INVALID')) return 'A session lasts between 1 and 60 minutes.';
   if (message.includes('FORBIDDEN')) return 'Only platform support can impersonate.';
-  return 'Could not start the session.';
+  return unexpected(message, 'impersonation/startImpersonationError', 'Could not start the session.');
 }
 
 /** mm:ss, floored at zero — a negative countdown reads as a bug, not as urgency. */

@@ -37,3 +37,43 @@ describe('verifyWebhookSignature', () => {
     expect(verifyWebhookSignature(body, sign(body, 'short'))).toBe(false);
   });
 });
+
+describe('signatureMatches and keyMatches (a school\'s own receipt key)', () => {
+  const key = 'a'.repeat(64);
+  const body = '{"message_id":"m-1","status":"delivered"}';
+
+  it('accepts the signature made with that key and no other', async () => {
+    const { signatureMatches } = await import('./comm-webhook-verifier');
+    expect(signatureMatches(key, body, sign(body, key))).toBe(true);
+    expect(signatureMatches(key, body, `sha256=${sign(body, key)}`)).toBe(true);
+    expect(signatureMatches(key, body, sign(body, 'b'.repeat(64)))).toBe(false);
+    expect(signatureMatches(key, `${body} `, sign(body, key))).toBe(true); // a trailing space or line break
+    expect(signatureMatches(key, body.replace('m-1', 'm-2'), sign(body, key))).toBe(false);
+  });
+
+  it('never accepts anything when there is no key', async () => {
+    const { signatureMatches, keyMatches } = await import('./comm-webhook-verifier');
+    for (const none of [null, undefined, '']) {
+      expect(signatureMatches(none, body, sign(body, ''))).toBe(false);
+      expect(keyMatches(none, '')).toBe(false);
+      expect(keyMatches(none, null)).toBe(false);
+    }
+  });
+
+  it('accepts the key itself, sent whole, and nothing close to it', async () => {
+    const { keyMatches } = await import('./comm-webhook-verifier');
+    expect(keyMatches(key, key)).toBe(true);
+    expect(keyMatches(key, ` ${key}\n`)).toBe(true);
+    expect(keyMatches(key, key.slice(0, 63))).toBe(false);
+    expect(keyMatches(key, `${key}a`)).toBe(false);
+    expect(keyMatches(key, key.toUpperCase())).toBe(false);
+    expect(keyMatches(key, null)).toBe(false);
+  });
+
+  it('refuses a signature that is not 64 hex characters', async () => {
+    const { signatureMatches } = await import('./comm-webhook-verifier');
+    expect(signatureMatches(key, body, 'abcd')).toBe(false);
+    expect(signatureMatches(key, body, 'z'.repeat(64))).toBe(false);
+    expect(signatureMatches(key, body, null)).toBe(false);
+  });
+});

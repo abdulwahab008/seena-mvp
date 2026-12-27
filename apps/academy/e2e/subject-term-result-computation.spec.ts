@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { pageReady } from './support/ready';
 import { createClient } from '@supabase/supabase-js';
 import { randomUUID } from 'node:crypto';
 
@@ -278,7 +279,7 @@ async function seed() {
 
 async function signIn(page: import('@playwright/test').Page, email: string) {
   await page.goto('/login');
-  await page.waitForLoadState('networkidle');
+  await pageReady(page);
   await page.getByLabel('Email').fill(email);
   await page.getByLabel('Password').fill(PASSWORD);
   await page.getByRole('button', { name: 'Sign in' }).click();
@@ -287,7 +288,7 @@ async function signIn(page: import('@playwright/test').Page, email: string) {
 
 async function openResults(page: import('@playwright/test').Page) {
   await page.goto('/exams/results');
-  await page.waitForLoadState('networkidle');
+  await pageReady(page);
   await page.getByTestId('result-section-select').selectOption({ label: 'Class 9 — A' });
   await page.getByTestId('open-results').click();
   await expect(page.getByTestId('result-sheet')).toBeVisible();
@@ -424,6 +425,8 @@ test('signing off the last paper computes every candidate, and the four ways a s
 
   await openResults(page);
   await page.getByTestId('recompute-results').click();
+  // The recompute answers first, then the sheet is read again: wait for each in turn.
+  await expect(page.getByText(/subject results computed\./)).toBeVisible();
   await expect(page.getByTestId('result-stale-banner')).toHaveCount(0);
   await expect(page.getByTestId(`result-${ayesha.grNumber}-Physics`)).toContainText('66.00');
   await expect(page.getByTestId(`result-${ayesha.grNumber}-Physics`)).toContainText('77.65%');
