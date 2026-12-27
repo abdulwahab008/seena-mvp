@@ -51,6 +51,27 @@ On a developer machine and in CI `pg_cron` is off on purpose, so nothing fires d
    select * from app.schedule_health() where problem is not null;   -- should return no rows
    ```
 
+### When Vercel stores a write-only worker secret
+
+For the Classora production site, first check that the two worker settings are missing from
+Vault, that the four schedules are registered, and that the queued work is safe to process.
+The setup command can update existing values. It does not enable any additional jobs.
+
+Run the following once as the Vercel Build Command for a redeploy of the current production
+commit. Replace the three placeholders with the full Git SHA, a UTC ISO timestamp within the
+next hour and the expected Supabase project reference. Restore the original Build Command
+as soon as Vercel has started that build.
+
+```sh
+pnpm run build && node scripts/configure-workers.mjs <commit> <expiry> <project-ref>
+```
+
+The script requires a production build of `main`, checks the live app accepts the worker
+secret and calls the existing Vault setup function. Both credentials stay in the build
+environment until sent to their respective services. Never enter them in the command.
+Look for `Worker setup: stored` in the build log, then confirm the four workers have returned
+HTTP 200 and the strict health check succeeds. A skipped run does not write to Vault.
+
 ## Checking that it is running
 
 - Use `GET /api/health?strict=1` for the release check and for monitors that only read the
