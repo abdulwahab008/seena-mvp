@@ -160,6 +160,8 @@ export function AppHeader({
   approvalsWaiting?: number | null;
 }) {
   const [drawer, setDrawer] = React.useState(false);
+  const navDialog = React.useRef<HTMLDialogElement>(null);
+  const navOpener = React.useRef<HTMLButtonElement>(null);
   const pathname = usePathname();
   const pages = React.useMemo(() => {
     const forRole = navSectionsForRole(NAV_SECTIONS, role, navState?.actsAs);
@@ -179,9 +181,20 @@ export function AppHeader({
   React.useEffect(() => setDrawer(false), [pathname]);
 
   React.useEffect(() => {
-    document.body.style.overflow = drawer ? 'hidden' : '';
+    const el = navDialog.current;
+    if (!drawer || !el) return;
+    const opener = navOpener.current;
+    const overflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    el.showModal();
+    const desktop = window.matchMedia('(min-width: 1024px)');
+    const resize = () => { if (desktop.matches) setDrawer(false); };
+    desktop.addEventListener('change', resize);
     return () => {
-      document.body.style.overflow = '';
+      desktop.removeEventListener('change', resize);
+      el.close();
+      document.body.style.overflow = overflow;
+      opener?.focus({ preventScroll: true });
     };
   }, [drawer]);
 
@@ -199,6 +212,9 @@ export function AppHeader({
           size="icon"
           className="lg:hidden"
           onClick={() => setDrawer(true)}
+          ref={navOpener}
+          aria-haspopup="dialog"
+          aria-expanded={drawer}
           aria-label="Open navigation"
           data-testid="open-nav"
         >
@@ -243,14 +259,14 @@ export function AppHeader({
       </header>
 
       {drawer ? (
-        <div className="fixed inset-0 z-50 lg:hidden" role="dialog" aria-modal="true" aria-label="Navigation">
-          <button
-            type="button"
-            className="absolute inset-0 animate-fade-in bg-foreground/40 backdrop-blur-[1px]"
-            onClick={() => setDrawer(false)}
-            aria-label="Close navigation"
-          />
-          <div className={cn('absolute inset-y-0 left-0 w-72 animate-slide-in-left shadow-lg')}>
+        <dialog
+          ref={navDialog}
+          aria-label="Navigation"
+          className="fixed inset-0 m-0 h-dvh max-h-none w-full max-w-none bg-transparent p-0 backdrop:bg-foreground/40 lg:hidden"
+          onCancel={event => { event.preventDefault(); setDrawer(false); }}
+          onClick={event => { if (event.target === event.currentTarget) setDrawer(false); }}
+        >
+          <div className="absolute inset-y-0 start-0 w-72 max-w-full animate-slide-in-left shadow-lg">
             <Button
               type="button"
               variant="ghost"
@@ -272,7 +288,7 @@ export function AppHeader({
               reserveCloseSpace
             />
           </div>
-        </div>
+        </dialog>
       ) : null}
     </>
   );

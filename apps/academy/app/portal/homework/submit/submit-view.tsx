@@ -100,7 +100,7 @@ export async function SubmitHomeworkView({ sp, backHref, lang = 'en' }: { sp: Se
 
       <Card>
         <CardHeader>
-          <CardTitle className="text-base">{live ? t(lang, 'hw.replace') : t(lang, 'hw.submitYours')}</CardTitle>
+          <CardTitle className="text-base">{submission?.status === 'checked' ? t(lang, 'hw.reviewed') : live ? t(lang, 'hw.replace') : t(lang, 'hw.submitYours')}</CardTitle>
         </CardHeader>
         <CardContent>
           <SubmitForm homeworkId={hw.id} enrolmentId={ids.data.enrolment} locked={submission?.status === 'checked'} lang={lang} />

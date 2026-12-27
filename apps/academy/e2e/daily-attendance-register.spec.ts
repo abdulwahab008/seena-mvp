@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { todayPk } from '../lib/dates';
 import { pageReady } from './support/ready';
 import { createClient } from '@supabase/supabase-js';
 import { randomUUID } from 'node:crypto';
@@ -89,11 +90,15 @@ async function seedOwnerAndClassTeacherWithSection() {
   });
   if (e8) throw e8;
 
-  return { ownerEmail, teacherEmail, password };
+  const setDays = async (working_days: number[]) => {
+    const { error } = await admin.from('campus').update({ working_days }).eq('id', campus!.id);
+    if (error) throw error;
+  };
+  return { ownerEmail, teacherEmail, password, setDays };
 }
 
 test('a class teacher marks the daily register for their assigned section', async ({ page, browser }) => {
-  const { ownerEmail, teacherEmail, password } = await seedOwnerAndClassTeacherWithSection();
+  const { ownerEmail, teacherEmail, password, setDays } = await seedOwnerAndClassTeacherWithSection();
 
   // The owner admits and enrols two students through the real UI first —
   // create_student()/enrol_student() both check JWT claims a service-role
@@ -121,6 +126,9 @@ test('a class teacher marks the daily register for their assigned section', asyn
   }
 
   // A fully separate session for the class teacher.
+  const days = [1, 2, 3, 4, 5, 6, 7];
+  const today = new Date(todayPk()).getUTCDay() || 7;
+  await setDays(days.filter((d) => d !== today));
   const teacherContext = await browser.newContext();
   const teacherPage = await teacherContext.newPage();
   await teacherPage.goto('/login');
@@ -130,7 +138,15 @@ test('a class teacher marks the daily register for their assigned section', asyn
   await teacherPage.getByRole('button', { name: 'Sign in' }).click();
   await expect(teacherPage).toHaveURL(/\/dashboard$/);
 
-  await teacherPage.goto('/attendance/register');
+  const registerLink = teacherPage.locator('[data-testid^="teacher-register-link-"]');
+  await expect(teacherPage.getByTestId('teacher-register-unavailable')).toHaveText('School closed today');
+  await expect(registerLink).toHaveCount(0);
+  await expect(teacherPage.getByRole('link', { name: 'Mark attendance', exact: true })).toHaveCount(0);
+  await setDays(days);
+  await teacherPage.reload();
+  await expect(registerLink).toContainText('mark today');
+  await registerLink.click();
+  await expect(teacherPage).toHaveURL(/\/attendance\/register\?section=/);
   await pageReady(teacherPage);
 
   await teacherPage.getByTestId('register-load').click();
@@ -140,7 +156,9 @@ test('a class teacher marks the daily register for their assigned section', asyn
   // Two taps lands on "late".
   const lateRow = teacherPage.locator('[data-testid^="register-row-"]').filter({ hasText: 'Late Kid' });
   const lateTap = lateRow.getByTestId('register-status-tap');
+  await expect(lateTap).toHaveAccessibleName(/present.*Late Kid/i);
   await lateTap.click();
+  await expect(lateTap).toHaveAccessibleName(/absent.*Late Kid/i);
   await lateTap.click();
   await expect(lateTap).toHaveText('late');
 

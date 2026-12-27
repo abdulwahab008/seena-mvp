@@ -24,12 +24,12 @@ const familyPaymentSchema = z.object({
   amountRupees: z.coerce.number().positive('Enter an amount'),
   mode: z.enum(COUNTER_PAYMENT_MODES),
   referenceNo: z.string().trim().max(100).optional(),
-  clientIdempotencyKey: z.string().min(1),
+  clientIdempotencyKey: z.string().uuid(),
 });
 
 type Receipt = { receipt_no: string; student_name: string; amount_paisa: number; is_replay: boolean };
 
-export async function collectFamilyPayment(input: z.input<typeof familyPaymentSchema>): Promise<{ error: string | null; receipts: Receipt[] }> {
+export async function collectFamilyPayment(input: z.input<typeof familyPaymentSchema>): Promise<{ error: string | null; uncertain?: boolean; receipts: Receipt[] }> {
   const p = familyPaymentSchema.safeParse(input);
   if (!p.success) return { error: p.error.issues[0]?.message ?? 'Invalid input.', ...withFieldErrors(p.error), receipts: [] };
   const supabase = await supabaseServer();
@@ -46,7 +46,7 @@ export async function collectFamilyPayment(input: z.input<typeof familyPaymentSc
     if (m.includes('AMOUNT_EXCEEDS_DUES')) return { error: 'That is more than the family owes.', receipts: [] };
     if (m.includes('NOTHING_DUE')) return { error: 'This family has nothing due.', receipts: [] };
     if (m.includes('COUNTER_SESSION_REQUIRED')) return { error: 'Open a counter shift first.', receipts: [] };
-    return { error: 'Could not collect the payment.', receipts: [] };
+    return { error: 'Could not collect the payment.', uncertain: !error.code || !/^[A-Z0-9]{5}$/.test(error.code), receipts: [] };
   }
   revalidatePath('/fees/challans');
   return { error: null, receipts: ((data as { receipts: Receipt[] }).receipts) ?? [] };

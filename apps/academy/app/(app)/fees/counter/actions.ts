@@ -1,5 +1,7 @@
 'use server';
 
+import { z } from 'zod';
+import { frameActor } from '@/lib/frame';
 import { revalidatePath } from 'next/cache';
 import { lookupChallanSchema, collectCashPaymentSchema, printReceiptSchema } from '@/lib/validation/fees';
 import { supabaseServer } from '@/lib/supabase/server';
@@ -68,7 +70,7 @@ export async function lookupChallan(_prev: LookupResult, formData: FormData): Pr
   };
 }
 
-export type CollectResult = { error: string | null; receiptId?: string; isReplay?: boolean };
+export type CollectResult = { error: string | null; receiptId?: string; receiptNo?: string; isReplay?: boolean; uncertain?: boolean };
 
 type CollectResponse = { receipt_id: string; receipt_no: string; payment_id: string; is_replay: boolean };
 
@@ -103,12 +105,31 @@ export async function collectCashPayment(_prev: CollectResult, formData: FormDat
     if (error.message.includes('CHALLAN_NOT_FOUND')) return { error: 'Challan not found.' };
     if (error.message.includes('COUNTER_SESSION_REQUIRED')) return { error: 'Open a counter session first.' };
     if (error.message.includes('COUNTER_SESSION_CLOSED')) return { error: 'That counter session is closed. Record this against a session that is open.' };
-    return { error: 'Could not collect the payment.' };
+    return { error: 'Could not collect the payment.', uncertain: !error.code || !/^[A-Z0-9]{5}$/.test(error.code) };
   }
 
   revalidatePath('/fees/challans');
   const result = data as CollectResponse;
-  return { error: null, receiptId: result.receipt_id, isReplay: result.is_replay };
+  return { error: null, receiptId: result.receipt_id, receiptNo: result.receipt_no, isReplay: result.is_replay };
+}
+
+// Never call the printing RPC to check a payment. It consumes the original copy.
+// Both the exact key and the family prefix are generated UUIDs, never free text.
+export async function checkPayment(key: string, family: boolean) {
+  const actor = await frameActor();
+  if (!actor || !['super_admin', 'owner', 'accountant'].includes(actor.role) || !z.string().uuid().safeParse(key).success) return null;
+  const db = await supabaseServer();
+  const query = db.from('fee_receipt')
+    .select('receipt_no, voided_at, payment:fee_payment!inner(amount_paisa, reversed_at, collected_by)')
+    .eq('tenant_id', actor.tenantId)
+    .eq('payment.collected_by', actor.userId);
+  const { data, error } = await (family ? query.like('client_idempotency_key', key + ':%') : query.eq('client_idempotency_key', key));
+  if (error || !data) return null;
+  return data.map(row => ({
+    number: row.receipt_no,
+    amount: row.payment.amount_paisa,
+    voided: Boolean(row.voided_at || row.payment.reversed_at),
+  }));
 }
 
 export type PrintResult = {

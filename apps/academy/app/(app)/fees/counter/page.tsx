@@ -1,9 +1,8 @@
 import { supabaseServer } from '@/lib/supabase/server';
 import { activeCampusFirst } from '@/lib/campus-context';
-import { CounterView } from './counter-view';
-import { FamilyCounterView } from './family-view';
+import { PaymentDesk } from './payment-desk';
 import { ManagePanel, ShiftPanel, type CounterOption, type OpenSession, type RecentSession } from './shift-panel';
-import { frameCampuses, frameRole } from '@/lib/frame';
+import { frameCampuses, frameActor } from '@/lib/frame';
 import { allRows } from '@/lib/supabase/all-rows';
 import { PageHeader } from '@/components/ui/page-header';
 
@@ -19,8 +18,8 @@ export default async function CashCounterPage({ searchParams }: { searchParams: 
   const {
     data: { user },
   } = await supabase.auth.getUser();
-  const { data: appUser } = await frameRole();
-  const role = appUser?.app_role;
+  const actor = await frameActor();
+  const role = actor?.role;
   // Front-desk staff run a shift for admission-fee cash; only fee collectors take challan payments here.
   const canCollect = role === 'super_admin' || role === 'owner' || role === 'accountant';
   const runsShift = canCollect || role === 'admissions_officer' || role === 'receptionist';
@@ -109,11 +108,8 @@ export default async function CashCounterPage({ searchParams }: { searchParams: 
       <PageHeader title="Cash counter" description="Open the counter, take fee cash, then count the cash and close the counter." />
       {runsShift && <ShiftPanel counters={counters} openSession={openSession} canManage={canManage} />}
       {firstCounter && management}
-      {canCollect ? (
-        <>
-          <CounterView initialChallanNo={initialChallanNo} />
-          <FamilyCounterView />
-        </>
+      {canCollect && actor ? (
+        <PaymentDesk key={actor.userId} scope={actor.tenantId + ':' + actor.userId} initialChallanNo={initialChallanNo} />
       ) : (
         !canManage &&
         !runsShift && <p className="text-sm text-muted-foreground">Only finance and front-desk staff use the cash counter.</p>

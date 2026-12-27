@@ -550,7 +550,7 @@ const SECTIONS: NavSection[] = [
       { href: '/staff/org-chart', label: 'Org Chart' },
       { href: '/leave', label: 'Leave' },
       { href: '/staff/biometric', label: 'Biometric Attendance', roles: HR_ROLES },
-      { href: '/staff/workload', label: 'Teacher Workload', roles: [...ACADEMIC_LEADS, 'exam_controller'] },
+      { href: '/staff/workload', label: 'Teacher Workload', roles: [...HR_ROLES, 'exam_controller'] },
       {
         href: '/staff/appraisals',
         label: 'Development',

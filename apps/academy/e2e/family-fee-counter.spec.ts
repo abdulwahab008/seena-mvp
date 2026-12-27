@@ -18,8 +18,26 @@ test('a cashier takes one payment for two siblings at the family counter', async
   await expect(page.getByTestId('family-heading')).toContainText(`Family ${family!.family_no}`);
   await expect(page.getByTestId('family-total')).toHaveText('PKR 17,000.00');
 
+  // Starting a lookup for another family must take the old charge off the screen.
+  const query = page.locator('#family-query');
+  await query.fill(String(Number(family!.family_no) + 1));
+  await expect(page.getByTestId('family-heading')).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Receive payment' })).toHaveCount(0);
+  await query.fill(String(family!.family_no));
+  await page.getByRole('button', { name: 'Find family' }).click();
   await page.getByLabel('Amount (Rs)').fill('10000');
+  await page.locator('#family-ref').fill('Desk A');
   await page.getByRole('button', { name: 'Receive payment' }).click();
   await expect(page.getByTestId('family-receipts').locator('li')).toHaveCount(2);
   await expect(page.getByTestId('family-total')).toHaveText('PKR 7,000.00');
+  await expect(page.getByRole('button', { name: 'Receive payment' })).toHaveCount(0);
+  await page.getByRole('button', { name: 'Take another payment' }).click();
+  await expect(page.getByLabel('Amount (Rs)')).toHaveValue('');
+  await expect(page.locator('#family-ref')).toHaveValue('');
+  await page.getByLabel('Amount (Rs)').fill('10000');
+  await page.getByRole('button', { name: 'Receive payment' }).click();
+  await expect(page.getByText('That is more than the family owes.')).toBeVisible();
+  await expect(page.getByTestId('family-total')).toHaveText('PKR 7,000.00');
+  const { data } = await seed.db.from('fee_payment').select('amount_paisa').eq('tenant_id', seed.tenant);
+  expect(data?.map(r => r.amount_paisa).sort((a,b) => a-b)).toEqual([150000,850000]);
 });

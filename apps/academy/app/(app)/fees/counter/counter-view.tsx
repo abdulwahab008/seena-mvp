@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState, useTransition } from 'react';
 import { toast } from 'sonner';
-import { lookupChallan, collectCashPayment, printReceipt, findReceipt, type PrintResult } from './actions';
+import { lookupChallan, printReceipt, findReceipt, type PrintResult } from './actions';
 import { COUNTER_PAYMENT_MODES } from '@/lib/validation/common';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
@@ -14,7 +14,10 @@ import { ThermalReceipt } from './thermal-receipt';
 import { useConfirm } from '@/components/use-confirm';
 import { formatPkr } from '@/lib/format-money';
 
+import type { SavePayment } from './payment-desk';
+
 type LookupState = {
+  number: string;
   challanId: string;
   studentName: string;
   grNumber: string;
@@ -28,7 +31,7 @@ type LookupState = {
 
 const AUTO_PRINT_KEY = 'academy.counter.autoPrint';
 
-export function CounterView({ initialChallanNo = '' }: { initialChallanNo?: string }) {
+export function CounterView({ initialChallanNo = '', save }: { initialChallanNo?: string; save: SavePayment }) {
   const [ask, confirmDialog] = useConfirm();
   const [pending, startTransition] = useTransition();
   const [challanNo, setChallanNo] = useState(initialChallanNo);
@@ -51,7 +54,8 @@ export function CounterView({ initialChallanNo = '' }: { initialChallanNo?: stri
   });
   const [lookup, setLookup] = useState<LookupState | null>(null);
   const [amount, setAmount] = useState('');
-  const [mode, setMode] = useState<string>('cash');
+  const [mode, setMode] = useState<(typeof COUNTER_PAYMENT_MODES)[number]>('cash');
+  const [confirmation, setConfirmation] = useState('');
   // Each problem with a payment goes under its own field (audit UX-08); the database's refusals stay in the toast.
   const fields = useFieldErrors();
   const [idemKey, setIdemKey] = useState<string | null>(null);
@@ -88,6 +92,7 @@ export function CounterView({ initialChallanNo = '' }: { initialChallanNo?: stri
   const [reprintChoices, setReprintChoices] = useState<{ id: string; campusName: string }[]>([]);
 
   const onLookup = (number = challanNo) => {
+    if (pending) return;
     if (!number) {
       toast.error('Scan or enter a challan number.');
       return;
@@ -102,7 +107,9 @@ export function CounterView({ initialChallanNo = '' }: { initialChallanNo?: stri
         wantFocus.current = 'challan';
         return;
       }
+      setConfirmation('');
       setLookup({
+        number,
         challanId: result.challanId!,
         studentName: result.studentName!,
         grNumber: result.grNumber!,
@@ -145,7 +152,7 @@ export function CounterView({ initialChallanNo = '' }: { initialChallanNo?: stri
 
   const onCollect = async () => {
     if (!lookup || !idemKey) return;
-    if (!amount) {
+    if (!amount || Number(amount) <= 0) {
       const rest = fields.take({ error: 'Enter an amount.', fieldErrors: { amountRupees: 'Enter an amount.' } });
       if (rest) toast.error(rest);
       return;
@@ -161,13 +168,9 @@ export function CounterView({ initialChallanNo = '' }: { initialChallanNo?: stri
       }))
     )
       return;
-    const fd = new FormData();
-    fd.set('challanId', lookup.challanId);
-    fd.set('amountRupees', amount);
-    fd.set('mode', mode);
-    fd.set('clientIdempotencyKey', idemKey);
     startTransition(async () => {
-      const result = await collectCashPayment({ error: null }, fd);
+      const result = await save({ kind: 'bill', number: lookup.number, target: lookup.challanId, amount: Number(amount), mode, key: idemKey });
+      if (!result || result.kind !== 'bill') return;
       if (result.error) {
         const rest = fields.take(result);
         if (rest) toast.error(rest);
@@ -175,14 +178,16 @@ export function CounterView({ initialChallanNo = '' }: { initialChallanNo?: stri
       }
       fields.reset();
       toast.success(result.isReplay ? 'Already collected — showing the original receipt.' : 'Payment collected.');
+      setIdemKey(null);
+      setConfirmation(`Received ${formatPkr(Math.round(Number(amount) * 100))} · Receipt ${result.receiptNo}`);
       setReceiptId(result.receiptId!);
       setPrintResult(null);
       // Audit BUG-17: show the challan as it stands after this payment, so it cannot be collected
       // twice by mistake.
       const lfd = new FormData();
-      lfd.set('challanNo', challanNo);
-      const fresh = await lookupChallan({ error: null }, lfd);
-      if (!fresh.error) {
+      lfd.set('challanNo', lookup.number);
+      const fresh = await lookupChallan({ error: null }, lfd).catch(() => null);
+      if (fresh && !fresh.error && fresh.challanId === lookup.challanId) {
         setLookup((prev) =>
           prev
             ? {
@@ -199,6 +204,10 @@ export function CounterView({ initialChallanNo = '' }: { initialChallanNo?: stri
         setAmount((fresh.outstandingPaisa! / 100).toString());
         setIdemKey(crypto.randomUUID());
       }
+      else {
+        setLookup(null);
+        toast.warning('Payment recorded. Look up the challan again to see the balance.');
+      }
       // A payment that was already taken (the same click sent twice) is only shown again: its slip
       // may have been handed over, so printing it is left to the cashier.
       if (autoPrint && !result.isReplay) onPrint(result.receiptId!, true);
@@ -211,7 +220,11 @@ export function CounterView({ initialChallanNo = '' }: { initialChallanNo?: stri
     const fd = new FormData();
     fd.set('receiptId', id);
     startTransition(async () => {
-      const result = await printReceipt({ error: null }, fd);
+      const result = await printReceipt({ error: null }, fd).catch(() => null);
+      if (!result) {
+        toast.warning('Printing could not be confirmed. Check the printer before reprinting.');
+        return;
+      }
       if (result.error) {
         toast.error(result.error);
         return;
@@ -225,6 +238,7 @@ export function CounterView({ initialChallanNo = '' }: { initialChallanNo?: stri
 
   const reprint = (id: string) => {
     setReprintChoices([]);
+    setConfirmation('');
     setReceiptId(id);
     setPrintResult(null);
     onPrint(id);
@@ -261,7 +275,11 @@ export function CounterView({ initialChallanNo = '' }: { initialChallanNo?: stri
               ref={challanRef}
               data-testid="counter-challan-no-input"
               value={challanNo}
-              onChange={(e) => setChallanNo(e.target.value)}
+              disabled={pending}
+              onChange={(e) => {
+                setChallanNo(e.target.value);
+                if (lookup?.number !== e.target.value) setLookup(null);
+              }}
               autoComplete="off"
               enterKeyHint="search"
               className="w-56"
@@ -347,7 +365,7 @@ export function CounterView({ initialChallanNo = '' }: { initialChallanNo?: stri
               </div>
               <div className="space-y-1">
                 <Label>Paid by</Label>
-                <Select name="mode" value={mode} onValueChange={setMode}>
+                <Select name="mode" value={mode} onValueChange={value => setMode(value as (typeof COUNTER_PAYMENT_MODES)[number])}>
                   <SelectTrigger aria-label="Paid by" data-testid="counter-mode-trigger" className="w-36">
                     <SelectValue />
                   </SelectTrigger>
@@ -360,7 +378,7 @@ export function CounterView({ initialChallanNo = '' }: { initialChallanNo?: stri
                   </SelectContent>
                 </Select>
               </div>
-              <Button type="submit" disabled={pending || lookup.outstandingPaisa <= 0} data-testid="counter-collect-button">
+              <Button type="submit" disabled={pending || !idemKey || lookup.outstandingPaisa <= 0} data-testid="counter-collect-button">
                 {pending ? 'Collecting…' : 'Collect payment'}
               </Button>
             </FieldErrorsForm>
@@ -381,6 +399,7 @@ export function CounterView({ initialChallanNo = '' }: { initialChallanNo?: stri
       {receiptId && (
         <Card data-testid="counter-receipt-card">
           <CardContent className="space-y-2 p-4 text-sm">
+            {confirmation && <p role="status" className="font-medium">{confirmation}</p>}
             <Button ref={printRef} type="button" variant="outline" disabled={pending} onClick={() => onPrint()} data-testid="counter-print-button">
               {pending ? 'Printing…' : printResult ? 'Reprint' : 'Print receipt'}
             </Button>

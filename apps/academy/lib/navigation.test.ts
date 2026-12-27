@@ -127,6 +127,13 @@ describe('pages outside a role', () => {
 describe('a teacher is not shown screens that only refuse them (audit UX-02)', () => {
   const hrefs = (role: string) => navSectionsForRole(NAV_SECTIONS, role).flatMap((s) => s.items.flatMap((i) => [i.href, ...(i.tabs?.map((t) => t.href) ?? [])]));
 
+  it('only offers the campus workload report to its readers', () => {
+    expect(hrefs('head_of_department')).not.toContain('/staff/workload');
+    for (const role of ['hr_manager', 'principal', 'vice_principal', 'owner', 'super_admin', 'exam_controller']) {
+      expect(hrefs(role), role).toContain('/staff/workload');
+    }
+  });
+
   it('keeps mark review to the roles its three pages accept', () => {
     // The sidebar's lists are written out there so the menu does not pull the whole validation file into every page.
     for (const role of ['class_teacher', 'subject_teacher', 'head_of_department']) {

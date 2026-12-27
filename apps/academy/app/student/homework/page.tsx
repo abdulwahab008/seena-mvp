@@ -1,3 +1,4 @@
+import { homeworkGroups } from '@/lib/portal/homework-groups';
 import Link from '@/components/app-link';
 import { supabaseServer } from '@/lib/supabase/server';
 import { BookOpen, Calendar, Clock, AlertCircle } from 'lucide-react';
@@ -39,8 +40,12 @@ export default async function StudentHomeworkPage() {
     is_overdue: boolean;
   }>;
 
-  const overdue = assignments.filter((a) => a.is_overdue);
-  const pending = assignments.filter((a) => !a.is_overdue);
+  const { data: submissions, error } = enrolment && assignments.length
+    ? await supabase.from('homework_submission').select('homework_id, status')
+        .eq('enrolment_id', enrolment.id).in('homework_id', assignments.map(item => item.id))
+    : { data: [], error: null };
+  if (error) throw new Error('Could not load homework status');
+  const groups = homeworkGroups(assignments, submissions ?? []);
 
   return (
     <div className="space-y-6">
@@ -57,51 +62,14 @@ export default async function StudentHomeworkPage() {
         </div>
       ) : (
         <div className="space-y-6">
-          {overdue.length > 0 && (
-            <div className="space-y-3">
-              <div className="flex items-center gap-2 text-sm font-semibold text-destructive">
-                <AlertCircle className="h-4 w-4" />
-                {t(lang, 'student.hw.overdueCount', { count: String(overdue.length) })}
-              </div>
+          {groups.map(({ state, tasks, action }) => tasks.length ? (
+            <section key={state} className="space-y-3" data-testid={`student-homework-${state}`}>
+              <h3 className="flex items-center gap-2 text-sm font-semibold">
+                {state === 'overdue' && <AlertCircle className="h-4 w-4 text-destructive" />}
+                {t(lang, `hw.${state}`)} ({tasks.length})
+              </h3>
               <div className="grid gap-3 sm:grid-cols-2">
-                {overdue.map((item) => (
-                  <div key={item.id} className="rounded-lg border border-destructive/30 bg-destructive/5 p-4 space-y-2">
-                    <div className="flex items-start justify-between gap-2">
-                      <span className="font-semibold text-foreground">{item.title}</span>
-                      <Badge variant="destructive">{t(lang, 'student.hw.overdue')}</Badge>
-                    </div>
-                    <div className="text-xs font-medium text-destructive">{item.subject_name_en}</div>
-                    {item.description && <p className="text-xs text-muted-foreground line-clamp-2">{item.description}</p>}
-                    <div className="flex items-center gap-4 text-xs text-muted-foreground pt-1">
-                      <span className="flex items-center gap-1">
-                        <Calendar className="h-3 w-3" /> {t(lang, 'student.hw.due', { date: item.due_date })}
-                      </span>
-                      {item.estimated_minutes && (
-                        <span className="flex items-center gap-1">
-                          <Clock className="h-3 w-3" /> {t(lang, 'student.hw.minutes', { minutes: String(item.estimated_minutes) })}
-                        </span>
-                      )}
-                    </div>
-                    <Link
-                      href={`/student/homework/submit?homework=${item.id}&enrolment=${enrolment?.id}`}
-                      className="inline-block text-xs font-medium text-primary underline"
-                      data-testid={`student-submit-${item.id}`}
-                    >
-                      {t(lang, 'student.hw.submit')}
-                    </Link>
-                  </div>
-                ))}
-              </div>
-            </div>
-          )}
-
-          {pending.length > 0 && (
-            <div className="space-y-3">
-              <div className="text-sm font-semibold text-foreground">
-                {t(lang, 'student.hw.upcomingCount', { count: String(pending.length) })}
-              </div>
-              <div className="grid gap-3 sm:grid-cols-2">
-                {pending.map((item) => (
+                {tasks.map((item) => (
                   <div key={item.id} className="rounded-lg border bg-card p-4 space-y-2 shadow-sm">
                     <div className="flex items-start justify-between gap-2">
                       <span className="font-semibold text-foreground">{item.title}</span>
@@ -120,16 +88,16 @@ export default async function StudentHomeworkPage() {
                     </div>
                     <Link
                       href={`/student/homework/submit?homework=${item.id}&enrolment=${enrolment?.id}`}
-                      className="inline-block text-xs font-medium text-primary underline"
+                      className="inline-flex min-h-11 items-center text-sm font-medium text-primary underline"
                       data-testid={`student-submit-${item.id}`}
                     >
-                      {t(lang, 'student.hw.submit')}
+                      {t(lang, action)}
                     </Link>
                   </div>
                 ))}
               </div>
-            </div>
-          )}
+            </section>
+          ) : null)}
         </div>
       )}
     </div>

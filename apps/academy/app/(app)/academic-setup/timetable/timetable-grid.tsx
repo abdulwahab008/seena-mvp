@@ -152,7 +152,11 @@ function WriteSlotForm({
   });
 
   const formRef = useRef<HTMLFormElement>(null);
+  const prefillRequest = useRef(0);
+  const [loadingDefaults, setLoadingDefaults] = useState(false);
   useEffect(() => {
+    prefillRequest.current++;
+    setLoadingDefaults(false);
     if (!cell) return;
     reset({ weekday: cell.weekday, periodNo: cell.periodNo, subjectId: cell.subjectId, staffId: cell.staffId, roomId: cell.roomId });
     formRef.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
@@ -173,30 +177,35 @@ function WriteSlotForm({
     setElectiveBucket('');
   }, [weekday, periodNo]);
 
-  // Prefill is async — if the user manually picks a teacher/room while
-  // this fetch is still in flight, applying the fetched defaults
-  // unconditionally on resolution would silently overwrite their choice.
-  // Tracked as an explicit "did the user touch this field" flag rather
-  // than a before/after value comparison — comparing values breaks the
-  // moment the user's own pick happens to match whatever was already
-  // there (e.g. re-selecting the same room for a second section), which
-  // looks identical to "untouched" under a value diff.
+  // Clear the old defaults at once. Picking the previous room again must
+  // count as an explicit selection even when the new defaults arrive late.
   const staffTouchedRef = useRef(false);
   const roomTouchedRef = useRef(false);
 
   const onSubjectChange = async (subjectId: string) => {
+    const request = ++prefillRequest.current;
     setValue('subjectId', subjectId);
+    setValue('staffId', undefined);
+    setValue('roomId', undefined);
     setNeedsOverride(false);
     setOverrideReason('');
-    if (!subjectId) return;
     staffTouchedRef.current = false;
     roomTouchedRef.current = false;
-    const prefill = await getSlotPrefill(sectionId, subjectId);
+    setLoadingDefaults(!!subjectId);
+    if (!subjectId) return;
+    const prefill = await getSlotPrefill(sectionId, subjectId).catch(() => null);
+    if (request !== prefillRequest.current) return;
+    setLoadingDefaults(false);
+    if (!prefill) {
+      toast.warning('Could not load defaults. Check the teacher and room before saving.');
+      return;
+    }
     if (!staffTouchedRef.current) setValue('staffId', prefill?.staffId ?? undefined);
     if (!roomTouchedRef.current) setValue('roomId', prefill?.roomId ?? undefined);
   };
 
   const onSubmit = handleSubmit((values) => {
+    if (loadingDefaults || pending) return;
     // A period the bell timings don't have was saved and showed up as an extra row.
     if (periodNos.length > 0 && !periodNos.includes(Number(values.periodNo))) {
       toast.error(`The school day has periods ${periodNos[0]} to ${periodNos[periodNos.length - 1]}. Change School Timings to add more.`);
@@ -399,8 +408,8 @@ function WriteSlotForm({
           />
         </div>
       )}
-      <Button type="submit" disabled={pending} data-testid="save-slot-button" className="col-span-full w-fit">
-        {pending ? 'Saving…' : needsOverride ? 'Save anyway' : 'Save'}
+      <Button type="submit" disabled={pending || loadingDefaults} data-testid="save-slot-button" className="col-span-full w-fit">
+        {loadingDefaults ? 'Loading defaults…' : pending ? 'Saving…' : needsOverride ? 'Save anyway' : 'Save'}
       </Button>
     </form>
   );
@@ -790,6 +799,7 @@ export function TimetableGrid({
       <div className="space-y-4 print:hidden">
       {selectedSectionId && isDraft && (
         <WriteSlotForm
+          key={selectedVersionId + ':' + selectedSectionId}
           versionId={selectedVersionId}
           sectionId={selectedSectionId}
           subjects={subjects}

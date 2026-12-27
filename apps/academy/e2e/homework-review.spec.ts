@@ -59,5 +59,12 @@ test('a teacher checks a submission with a score and the parent sees it live', a
   await expect(page.getByTestId('teacher-feedback')).toContainText('Neat and complete', { timeout: 5000 });
   await expect(page.getByTestId('teacher-feedback')).toContainText('8 / 10');
   await expect(page.getByTestId('teacher-feedback')).toContainText('good');
+  await page.goto('/portal/homework');
+  const reviewed = page.getByTestId('homework-reviewed');
+  await expect(reviewed).toContainText('Review E2E');
+  await expect(page.getByText('Submit work', { exact: true })).toHaveCount(0);
+  await reviewed.getByRole('link', { name: 'View feedback' }).click();
+  await expect(page.getByTestId('teacher-feedback')).toContainText('8 / 10');
+  await expect(page.getByText('Replace your submission')).toHaveCount(0);
   await teacher.close();
 });
