@@ -1,3 +1,4 @@
+import { homeworkGroups } from '@/lib/portal/homework-groups';
 import { NoChild } from '../no-child';
 import { childHref, pickChildFromAddress } from '@/lib/portal/children';
 import { rememberedChildId } from '@/lib/portal/children-server';
@@ -66,12 +67,12 @@ export default async function PortalHomeworkPage({ searchParams }: { searchParam
     ? await supabase.from('homework_attachment').select('id, homework_id, original_filename').in('homework_id', feedIds).order('created_at')
     : { data: [] as never[] };
   const attachmentsFor = (id: string | null) => (attachmentRows ?? []).filter((a) => a.homework_id === id);
-  const { data: mySubmissions } = selectedChild && feedIds.length
+  const { data: mySubmissions, error: statusError } = selectedChild && feedIds.length
     ? await supabase.from('homework_submission').select('homework_id, status, feedback_code').eq('enrolment_id', selectedChild.enrolmentId).in('homework_id', feedIds)
-    : { data: [] as never[] };
+    : { data: [] as never[], error: null };
+  if (statusError) throw new Error('Could not load homework status');
   const submissionFor = (id: string | null) => (mySubmissions ?? []).find((m) => m.homework_id === id);
-  const overdue = (feedRows ?? []).filter((r) => r.is_overdue);
-  const pending = (feedRows ?? []).filter((r) => !r.is_overdue);
+  const groups = homeworkGroups(feedRows ?? [], mySubmissions ?? []);
 
   return (
     <div className="space-y-6">
@@ -105,23 +106,24 @@ export default async function PortalHomeworkPage({ searchParams }: { searchParam
           {selectedSectionId && <HomeworkRealtimeRefresher sectionId={selectedSectionId} />}
           {selectedChild && <SubmissionRealtimeRefresher enrolmentId={selectedChild.enrolmentId} />}
 
-          {overdue.length > 0 && (
-            <div className="space-y-2">
-              <h3 className="text-sm font-semibold text-destructive">{t(lang, 'hw.overdue')}</h3>
-              {overdue.map((h) => (
-                <div key={h.id} className="rounded-lg border border-destructive p-3" data-testid={`homework-feed-${h.title}`}>
+          {groups.map(({ state, tasks, action }) => tasks.length ? (
+            <section className="space-y-2" key={state} data-testid={`homework-${state}`}>
+              <h3 className={state === 'overdue' ? 'text-sm font-semibold text-destructive' : 'text-sm font-semibold'}>{t(lang, `hw.${state}`)}</h3>
+              {tasks.map((h) => (
+                <div key={h.id} className={`rounded-lg border p-3 ${state === 'overdue' ? 'border-destructive' : ''}`} data-testid={`homework-feed-${h.title}`}>
                   <p className="font-medium">
                     {h.title} <span className="text-muted-foreground">({h.subject_name_en})</span>
                   </p>
                   <p className="text-sm text-muted-foreground">{t(lang, 'hw.due', { date: h.due_date ?? '' })}</p>
+                  {h.description && <p className="mt-1 text-sm">{h.description}</p>}
                   {submissionFor(h.id) && (
                     <span className="ms-2 rounded bg-muted px-2 py-0.5 text-xs capitalize" data-testid={`feed-status-${h.title}`}>
                       {submissionFor(h.id)?.feedback_code ? tCode(lang, 'hw.feedback', submissionFor(h.id)?.feedback_code) : tCode(lang, 'hw.status', submissionFor(h.id)?.status)}
                     </span>
                   )}
                   {selectedChild && (
-                    <Link href={`/portal/homework/submit?homework=${h.id}&enrolment=${selectedChild.enrolmentId}`} className="mt-1 inline-block text-sm underline" data-testid={`homework-submit-${h.title}`}>
-                      {t(lang, 'hw.submitWork')}
+                    <Link href={`/portal/homework/submit?homework=${h.id}&enrolment=${selectedChild.enrolmentId}`} className="mt-1 flex min-h-11 items-center text-sm font-medium text-primary underline" data-testid={`homework-submit-${h.title}`}>
+                      {t(lang, action)}
                     </Link>
                   )}
                   {attachmentsFor(h.id).length > 0 && (
@@ -135,44 +137,9 @@ export default async function PortalHomeworkPage({ searchParams }: { searchParam
                   )}
                 </div>
               ))}
-            </div>
-          )}
-
-          <div className="space-y-2">
-            <h3 className="text-sm font-semibold">{t(lang, 'hw.pending')}</h3>
-            {pending.length === 0 ? (
-              <p className="text-sm text-muted-foreground">{t(lang, 'hw.nonePending')}</p>
-            ) : (
-              pending.map((h) => (
-                <div key={h.id} className="rounded-lg border p-3" data-testid={`homework-feed-${h.title}`}>
-                  <p className="font-medium">
-                    {h.title} <span className="text-muted-foreground">({h.subject_name_en})</span>
-                  </p>
-                  <p className="text-sm text-muted-foreground">{t(lang, 'hw.due', { date: h.due_date ?? '' })}</p>
-                  {h.description && <p className="mt-1 text-sm">{h.description}</p>}
-                  {submissionFor(h.id) && (
-                    <span className="ms-2 rounded bg-muted px-2 py-0.5 text-xs capitalize" data-testid={`feed-status-${h.title}`}>
-                      {submissionFor(h.id)?.feedback_code ? tCode(lang, 'hw.feedback', submissionFor(h.id)?.feedback_code) : tCode(lang, 'hw.status', submissionFor(h.id)?.status)}
-                    </span>
-                  )}
-                  {selectedChild && (
-                    <Link href={`/portal/homework/submit?homework=${h.id}&enrolment=${selectedChild.enrolmentId}`} className="mt-1 inline-block text-sm underline" data-testid={`homework-submit-${h.title}`}>
-                      {t(lang, 'hw.submitWork')}
-                    </Link>
-                  )}
-                  {attachmentsFor(h.id).length > 0 && (
-                    <p className="mt-1 text-sm" data-testid="homework-feed-attachments">
-                      {attachmentsFor(h.id).map((a) => (
-                        <a key={a.id} href={`/api/homework-attachments/${a.id}`} className="me-3 underline" target="_blank" rel="noreferrer">
-                          {a.original_filename}
-                        </a>
-                      ))}
-                    </p>
-                  )}
-                </div>
-              ))
-            )}
-          </div>
+            </section>
+          ) : null)}
+          {!feedRows?.length && <p className="text-sm text-muted-foreground">{t(lang, 'hw.nonePending')}</p>}
         </>
       )}
     </div>

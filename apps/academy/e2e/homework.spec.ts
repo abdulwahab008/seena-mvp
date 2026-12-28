@@ -179,6 +179,8 @@ test('a teacher publishes homework and a parent sees it live in the portal feed,
   await expect(teacherPage.getByText('Overdue lab report (Chemistry)')).toBeVisible();
 
   // Pending item, published immediately too.
+  await expect(teacherPage.getByLabel('Title')).toHaveValue('');
+  await expect(teacherPage.getByLabel('Publish now')).not.toBeChecked();
   await teacherPage.getByLabel('Title').fill('Chapter 3 exercises');
   await teacherPage.getByLabel('Assigned date').fill(today);
   await teacherPage.getByLabel('Due date').fill(futureDue);

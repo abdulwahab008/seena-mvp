@@ -5,7 +5,8 @@ import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { toast } from 'sonner';
-import { collectFamilyPayment, lookupFamily, type FamilyChild } from './family-actions';
+import type { SavePayment } from './payment-desk';
+import { lookupFamily, type FamilyChild } from './family-actions';
 import { COUNTER_PAYMENT_MODES } from '@/lib/validation/common';
 import { formatPkr } from '@/lib/challan/html';
 import { formatDatePk } from '@/lib/dates';
@@ -28,10 +29,12 @@ const MODE_LABEL: Record<string, string> = { cash: 'Cash', bank_challan: 'Bank c
 
 type Receipt = { receipt_no: string; student_name: string; amount_paisa: number; is_replay: boolean };
 
-export function FamilyCounterView() {
+export function FamilyCounterView({ save }: { save: SavePayment }) {
   const [pending, startTransition] = useTransition();
   const [children, setChildren] = useState<FamilyChild[]>([]);
   const [receipts, setReceipts] = useState<Receipt[]>([]);
+  const [another, setAnother] = useState(false);
+  const [refreshFailed, setRefreshFailed] = useState(false);
   const [idemKey, setIdemKey] = useState(() => crypto.randomUUID());
   const search = useForm<z.infer<typeof searchSchema>>({ resolver: zodResolver(searchSchema) });
   const pay = useForm<z.input<typeof paySchema>, unknown, PayValues>({ resolver: zodResolver(paySchema), defaultValues: { mode: 'cash' } });
@@ -39,10 +42,19 @@ export function FamilyCounterView() {
   const family = children[0];
   const total = children.reduce((sum, c) => sum + Math.max(c.balance_paisa, 0), 0);
 
+  // A different search must never leave the old family's payment form active.
+  const clearFamily = () => {
+    setChildren([]);
+    setReceipts([]);
+    setAnother(false);
+    setRefreshFailed(false);
+  };
+
   const onSearch = search.handleSubmit(({ query }) =>
     startTransition(async () => {
-      const r = await lookupFamily(query);
-      setReceipts([]);
+      const r = await lookupFamily(query).catch(() => null);
+      clearFamily();
+      if (!r) return void toast.error('Could not look up this family. Check your connection and try again.');
       setChildren(r.children);
       if (r.error) return void toast.error(r.error);
       const due = r.children.reduce((s, c) => s + Math.max(c.balance_paisa, 0), 0);
@@ -53,14 +65,31 @@ export function FamilyCounterView() {
 
   const onPay = pay.handleSubmit((v) =>
     startTransition(async () => {
-      if (!family) return;
-      const r = await collectFamilyPayment({ ...v, familyGroupId: family.family_group_id, clientIdempotencyKey: idemKey });
+      if (!family || pending || (receipts.length && !another)) return;
+      const cents = Math.round(v.amountRupees * 100);
+      if (cents > total) {
+        pay.setError('amountRupees', { message: 'That is more than the family owes.' }, { shouldFocus: true });
+        return;
+      }
+      const r = await save({
+        kind: 'family', target: family.family_group_id, number: String(family.family_no), amount: v.amountRupees,
+        mode: v.mode, reference: v.referenceNo, key: idemKey,
+      });
+      if (!r || r.kind !== 'family') return;
       if (r.error) return void toast.error(r.error);
+      pay.reset({ amountRupees: '', mode: 'cash', referenceNo: '' });
+      setAnother(false);
       setReceipts(r.receipts);
-      toast.success(`Collected for ${r.receipts.length} ${r.receipts.length === 1 ? 'child' : 'children'}.`);
-      const refreshed = await lookupFamily(String(family.family_no));
-      setChildren(refreshed.children);
       setIdemKey(crypto.randomUUID());
+      const allocated = r.receipts.reduce((sum, item) => sum + item.amount_paisa, 0);
+      if (allocated !== cents) toast.warning('The receipts do not cover the full amount. Check the balance with a supervisor.');
+      const refreshed = await lookupFamily(String(family.family_no)).catch(() => null);
+      if (!refreshed || refreshed.error || refreshed.children[0]?.family_group_id !== family.family_group_id) {
+        setChildren([]);
+        setRefreshFailed(true);
+      } else {
+        setChildren(refreshed.children);
+      }
     }),
   );
 
@@ -73,7 +102,7 @@ export function FamilyCounterView() {
         <form onSubmit={onSearch} className="flex flex-col gap-2 sm:flex-row sm:items-end" noValidate>
           <div className="flex-1 space-y-1">
             <Label htmlFor="family-query">Family no, parent CNIC, mobile or a child&apos;s GR number</Label>
-            <Input id="family-query" {...search.register('query')} />
+            <Input id="family-query" readOnly={pending} {...search.register('query', { onChange: clearFamily })} />
             {search.formState.errors.query && <p className="text-sm text-destructive">{search.formState.errors.query.message}</p>}
           </div>
           <Button type="submit" variant="outline" disabled={pending}>
@@ -119,16 +148,16 @@ export function FamilyCounterView() {
               </TableBody>
             </Table>
 
-            {total > 0 && (
+            {total > 0 && (!receipts.length || another) && (
               <form onSubmit={onPay} className="grid gap-2 sm:grid-cols-[1fr_1fr_1fr_auto] sm:items-end" noValidate>
                 <div className="space-y-1">
                   <Label htmlFor="family-amount">Amount (Rs)</Label>
-                  <Input id="family-amount" type="number" step="1" {...pay.register('amountRupees')} />
+                  <Input id="family-amount" readOnly={pending} type="number" step="0.01" {...pay.register('amountRupees')} />
                   {pay.formState.errors.amountRupees && <p className="text-sm text-destructive">{pay.formState.errors.amountRupees.message}</p>}
                 </div>
                 <div className="space-y-1">
                   <Label htmlFor="family-mode">Paid by</Label>
-                  <select id="family-mode" className={SELECT} {...pay.register('mode')}>
+                  <select id="family-mode" disabled={pending} className={SELECT} {...pay.register('mode')}>
                     {COUNTER_PAYMENT_MODES.map((m) => (
                       <option key={m} value={m}>
                         {MODE_LABEL[m] ?? m}
@@ -138,7 +167,7 @@ export function FamilyCounterView() {
                 </div>
                 <div className="space-y-1">
                   <Label htmlFor="family-ref">Cheque or slip no. (optional)</Label>
-                  <Input id="family-ref" {...pay.register('referenceNo')} />
+                  <Input id="family-ref" readOnly={pending} {...pay.register('referenceNo')} />
                 </div>
                 <Button type="submit" disabled={pending}>
                   Receive payment
@@ -149,9 +178,14 @@ export function FamilyCounterView() {
           </>
         )}
 
+        {refreshFailed && <p role="alert">The balance could not be refreshed. Check the receipts below and find the family again.</p>}
         {receipts.length > 0 && (
           <div className="rounded-md border p-3 text-sm" data-testid="family-receipts">
-            <p className="mb-1 font-medium">Receipts</p>
+            <p role="status" className="mb-1 font-medium">
+              Received {formatPkr(receipts.reduce((sum, item) => sum + item.amount_paisa, 0))}
+              {family && ` · ${formatPkr(total)} remaining`}
+            </p>
+            <p>Receipts</p>
             <ul className="space-y-0.5">
               {receipts.map((r) => (
                 <li key={r.receipt_no}>
@@ -160,6 +194,12 @@ export function FamilyCounterView() {
                 </li>
               ))}
             </ul>
+            {total > 0 && !another && (
+              <Button type="button" className="mt-3" variant="outline" disabled={pending} onClick={() => {
+                setAnother(true);
+                requestAnimationFrame(() => pay.setFocus('amountRupees'));
+              }}>Take another payment</Button>
+            )}
           </div>
         )}
       </CardContent>

@@ -39,17 +39,27 @@ export async function TeacherDashboard({ userId }: { userId: string }) {
     supabase.from('homework').select('id').eq('teacher_id', userId).gte('due_date', today).lte('due_date', weekAhead),
   ]);
 
-  const registerIds = (classTeacher ?? []).map((r) => r.section_id);
-  const { data: marked } = registerIds.length
-    ? await supabase.from('attendance_day').select('section_id').eq('attendance_date', today).in('section_id', registerIds)
-    : { data: [] };
-  const markedIds = new Set((marked ?? []).map((m) => m.section_id));
-  const unmarked = (classTeacher ?? []).filter((r) => !markedIds.has(r.section_id));
-
-  const [{ data: week }, { data: holiday }] = await Promise.all([
+  // Ask the register itself. Each section may belong to a different campus or school year.
+  const sections = classTeacher ?? [];
+  const [registers, { data: week }, { data: holiday }] = await Promise.all([
+    Promise.all(sections.map(async r => {
+      const { data, error } = await supabase.rpc('register_day_info', { p_section_id: r.section_id, p_date: today });
+      const day = data as { holiday: string | null; weekly_off: boolean; outside_session: boolean; future: boolean; can_mark: boolean; marked_count: number } | null;
+      if (error || !day) return 'Calendar unavailable';
+      if (day.holiday) return 'Holiday · ' + day.holiday;
+      if (day.weekly_off) return 'School closed today';
+      if (day.outside_session || day.future) return 'Outside the school year';
+      if (!day.can_mark) return 'No register assigned today';
+      return day.marked_count ? 'done' : 'due';
+    })),
     supabase.rpc('teacher_timetable', { p_staff_id: userId, p_week_start: today }),
     supabase.rpc('holidays_between', { p_from: today, p_to: today }),
   ]);
+  const due = registers.filter(status => status === 'due').length;
+  const done = registers.filter(status => status === 'done').length;
+  const unavailable = registers.includes('Calendar unavailable');
+  const registerHint = unavailable ? 'Some calendars could not be checked' : due + done > 0
+    ? `${done} of ${due + done} done` : sections.length ? 'No registers due today' : 'You are not a class teacher';
   const lessonsToday = (week ?? [])
     .filter((l) => l.occurs_on === today && l.start_time)
     .sort((a, b) => a.start_time.localeCompare(b.start_time));
@@ -69,9 +79,9 @@ export async function TeacherDashboard({ userId }: { userId: string }) {
       <div className="grid gap-4 sm:grid-cols-3">
         <Stat
           label="Registers to mark today"
-          value={unmarked.length}
-          hint={registerIds.length ? `${registerIds.length - unmarked.length} of ${registerIds.length} done` : 'You are not a class teacher'}
-          tone={unmarked.length ? 'warning' : 'success'}
+          value={unavailable && !due ? '—' : due}
+          hint={registerHint}
+          tone={due || unavailable ? 'warning' : 'success'}
           icon={BadgeCheck}
         />
         <Stat label="Subjects you teach" value={(subjects ?? []).length} hint="Section and subject pairs" icon={ClipboardList} />
@@ -105,7 +115,7 @@ export async function TeacherDashboard({ userId }: { userId: string }) {
           <CardTitle className="text-base">Quick actions</CardTitle>
         </CardHeader>
         <CardContent className="flex flex-wrap gap-2">
-          {QUICK.map((q) => (
+          {QUICK.filter(q => q.href !== '/attendance/register' || due > 0).map((q) => (
             <Button key={q.href} asChild variant="outline" size="sm">
               <Link href={q.href}>
                 <q.icon className="h-4 w-4" />
@@ -125,16 +135,18 @@ export async function TeacherDashboard({ userId }: { userId: string }) {
             <p className="text-muted-foreground">No classes are assigned to you yet. Ask the principal to add you as a class or subject teacher.</p>
           ) : (
             <>
-              {(classTeacher ?? []).map((r) => (
+              {sections.map((r, i) => (
                 <p key={`ct-${r.section_id}`}>
                   {sectionLabel(one(r.class_section))} · class teacher
-                  <Link
+                  {registers[i] !== 'due' && registers[i] !== 'done' ? (
+                    <span className="ms-2 text-muted-foreground" data-testid="teacher-register-unavailable">{registers[i]}</span>
+                  ) : <Link
                     href={`/attendance/register?section=${r.section_id}`}
                     className="ms-2 text-primary underline"
                     data-testid={`teacher-register-link-${r.section_id}`}
                   >
-                    {markedIds.has(r.section_id) ? 'open today’s register' : 'mark today’s register'}
-                  </Link>
+                    {registers[i] === 'done' ? 'open today’s register' : 'mark today’s register'}
+                  </Link>}
                 </p>
               ))}
               {(subjects ?? []).map((r, i) => (

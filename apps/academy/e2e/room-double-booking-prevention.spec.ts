@@ -164,11 +164,34 @@ test('a different subject clashes with an occupied room, but the same subject co
   await expect(page.getByTestId('grid-cell-1-1')).toContainText('Free');
 
   // AC2: the SAME subject for section B is a deliberate combined lecture
-  // — it saves, no clash.
-  await selectOption(page, 'slot-subject-trigger', 'Islamiyat');
-  await selectOption(page, 'slot-room-trigger', 'The Hall (HALL)');
+  // — it saves, no clash. Hold the prefill until the user has chosen
+  // the SAME room again. A late response must not clear that choice.
+  let release!: () => void;
+  const pause = new Promise<void>((resolve) => { release = resolve; });
+  let held = false;
+  const timetable = '**/academic-setup/timetable*';
+  await page.route(timetable, async (route) => {
+    if (!held && route.request().headers()['next-action']) {
+      held = true;
+      await pause;
+    }
+    await route.continue();
+  });
+  try {
+    await selectOption(page, 'slot-subject-trigger', 'Islamiyat');
+    await expect.poll(() => held).toBe(true);
+    await selectOption(page, 'slot-room-trigger', 'The Hall (HALL)');
+    await expect(page.getByTestId('slot-room-trigger')).toContainText('The Hall (HALL)');
+    await expect(page.getByTestId('save-slot-button')).toBeDisabled();
+  } finally {
+    release();
+  }
+  // Wait for the held request to finish before removing its route handler.
+  await expect(page.getByTestId('save-slot-button')).toBeEnabled();
+  await page.unroute(timetable);
   await selectOption(page, 'slot-weekday-trigger', 'Monday', true);
   await page.getByTestId('slot-period-input').fill('1');
+  await expect(page.getByTestId('slot-room-trigger')).toContainText('The Hall (HALL)');
   await page.getByTestId('save-slot-button').click();
   await expect(page.getByText('Period saved.').last()).toBeVisible();
   await expect(page.getByTestId('grid-cell-1-1')).toContainText('Islamiyat');

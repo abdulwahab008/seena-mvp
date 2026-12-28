@@ -232,7 +232,7 @@ export function ShiftPanel({ counters, openSession, canManage = false }: { count
                 {openSession.counterName} is open
               </p>
               <p className="text-xs text-muted-foreground">
-                Started with {formatPkrCompact(openSession.openingFloatPaisa)} · {openSession.receiptCount} cash receipts, total {formatPkrCompact(openSession.cashTotalPaisa)}
+                Started with {formatPkrCompact(openSession.openingFloatPaisa)} · {openSession.receiptCount} cash {openSession.receiptCount === 1 ? 'receipt' : 'receipts'}, total {formatPkrCompact(openSession.cashTotalPaisa)}
                 {openSession.libraryFinePaisa > 0 && ` (library fines ${formatPkrCompact(openSession.libraryFinePaisa)})`}
               </p>
             </div>

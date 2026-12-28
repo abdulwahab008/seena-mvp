@@ -43,7 +43,7 @@ test('a new school is led through setup in order, with Setup first in the menu, 
   // FR-A03's own Notes: login must never be gated on onboarding — a fresh
   // owner lands on the normal dashboard, not forced into the wizard.
   await signIn(page, email, password);
-  await expect(page.getByTestId('dashboard-setup-card')).toContainText('Next: Check your school name and address');
+  await expect(page.getByTestId('dashboard-setup-card')).toContainText('Next: Confirm your branch name and city');
 
   const menu = page.getByRole('navigation', { name: 'Main' }).first();
   await expect(menu.getByRole('link').first()).toHaveText('Setup');
@@ -54,7 +54,7 @@ test('a new school is led through setup in order, with Setup first in the menu, 
   await expect(page).toHaveURL(/\/onboarding$/);
   await expect(page.getByTestId('setup-progress')).toHaveText('0 of 14 steps done');
   const next = page.getByTestId('setup-next');
-  await expect(next).toContainText('Check your school name and address');
+  await expect(next).toContainText('Confirm your branch name and city');
 
   await page.getByTestId('setup-confirm-school').click();
   await expect(next).toContainText('Check the school year dates');

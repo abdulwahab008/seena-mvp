@@ -73,7 +73,10 @@ export function CreateHomeworkForm({
         // alone won't touch it — left checked, the next assignment would
         // silently publish too instead of defaulting back to draft.
         setPublishNow(false);
-        reset({ sectionId: values.sectionId, subjectId: values.subjectId, assignedDate: todayIso(), dueDate: '' });
+        reset({
+          sectionId: values.sectionId, subjectId: values.subjectId, assignedDate: todayIso(),
+          dueDate: '', title: '', description: '', estimatedMinutes: '',
+        });
       }
     });
   });

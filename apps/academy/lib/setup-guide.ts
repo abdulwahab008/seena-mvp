@@ -64,7 +64,7 @@ export async function loadSetupGuide(supabase: Db, campusId: string | null, sess
     {
       title: 'Your school',
       steps: [
-        { key: 'school', title: 'Check your school name and address', why: 'They print on fee slips, report cards and certificates.', href: '/campuses', done: confirmed('campus_details'), confirmKey: 'campus_details' },
+        { key: 'school', title: 'Confirm your branch name and city', why: 'Open your branch and check its code, name and city.', href: '/campuses', done: confirmed('campus_details'), confirmKey: 'campus_details' },
         { key: 'year', title: 'Check the school year dates', why: 'Attendance, fees and exams all belong to a school year.', href: '/sessions', done: confirmed('academic_session'), confirmKey: 'academic_session' },
         { key: 'logo', title: 'Add your logo', why: 'It shows on every printout and on the parent app.', href: '/branding', done: n(logo) > 0, optional: true },
       ],

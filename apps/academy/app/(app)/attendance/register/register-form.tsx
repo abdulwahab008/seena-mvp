@@ -33,7 +33,7 @@ const SAVED_ON_DEVICE = 'Saved on device — will upload when online';
 // Why there is no register to take on the chosen day.
 const DAY_BLOCK_TEXT: Record<Exclude<DayBlock, null>, string> = {
   future: 'This date has not come yet. Attendance can only be marked for today or earlier.',
-  weekly_off: 'This is not a school day for this campus, so there is no register to take. School days are set under Academic Setup, Bell Templates.',
+  weekly_off: 'This is not a school day for this campus, so there is no register to take. Choose a school day instead.',
   outside_session: "This date is outside the section's school year, so there is no register to take.",
 };
 
@@ -45,7 +45,7 @@ function s_onLeave(students: RosterStudent[], enrolmentId: string): boolean {
   return students.some((s) => s.enrolmentId === enrolmentId && s.onLeave);
 }
 
-function StatusButton({ status, onTap }: { status: string; onTap: () => void }) {
+function StatusButton({ student, status, onTap }: { student: RosterStudent; status: string; onTap: () => void }) {
   const colors: Record<string, string> = {
     present: 'bg-success-muted text-success border-success/30',
     absent: 'bg-destructive-muted text-destructive border-destructive/30',
@@ -57,6 +57,7 @@ function StatusButton({ status, onTap }: { status: string; onTap: () => void }) 
       type="button"
       onClick={onTap}
       className={`min-h-11 min-w-11 rounded-md border px-3 py-2 text-sm font-medium capitalize ${colors[status] ?? ''}`}
+      aria-label={`${status.replace(/_/g, ' ')} · ${student.name} (${student.grNumber}) · Change attendance`}
       data-testid="register-status-tap"
     >
       {status.replace(/_/g, ' ')}
@@ -442,7 +443,7 @@ export function RegisterForm({
                     )}
                   </span>
                   {locked && backfilling && s.currentStatus === null ? (
-                    <StatusButton status={marks[s.enrolmentId] ?? 'present'} onTap={() => onTap(s.enrolmentId)} />
+                    <StatusButton student={s} status={marks[s.enrolmentId] ?? 'present'} onTap={() => onTap(s.enrolmentId)} />
                   ) : locked ? (
                     <div className="flex items-center gap-2">
                       <span className="text-xs capitalize text-muted-foreground" data-testid={`register-current-status-${s.enrolmentId}`}>
@@ -453,7 +454,7 @@ export function RegisterForm({
                   ) : (
                     <div className="flex items-center gap-2">
                       {marks[s.enrolmentId] === 'late' && (
-                        <Input aria-label="Arrival"
+                        <Input aria-label={`Arrival for ${s.name} (${s.grNumber})`}
                           type="time"
                           className="h-9 w-28"
                           placeholder="Arrival"
@@ -462,7 +463,7 @@ export function RegisterForm({
                           data-testid={`register-arrival-time-${s.enrolmentId}`}
                         />
                       )}
-                      <StatusButton status={marks[s.enrolmentId] ?? 'present'} onTap={() => onTap(s.enrolmentId)} />
+                      <StatusButton student={s} status={marks[s.enrolmentId] ?? 'present'} onTap={() => onTap(s.enrolmentId)} />
                     </div>
                   )}
                 </li>
